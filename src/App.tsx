@@ -4,6 +4,9 @@ import RegisterPage from './pages/RegisterPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
+import HomePage from './pages/HomePage';
+import HubsPage from './pages/HubsPage';
+import ProfilePage from './pages/ProfilePage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import { AppShell } from './components/layout/AppShell';
 import { ProtectedRoute, PublicOnlyRoute } from './routes/ProtectedRoute';
@@ -61,11 +64,11 @@ export default function App() {
         }
       >
         {/* Main sections */}
-        <Route path="/home" element={<PlaceholderPage title="Home" mobileScreen="src/screens/HomeScreen.tsx" />} />
+        <Route path="/home" element={<HomePage />} />
         <Route path="/tournaments" element={<PlaceholderPage title="Tournaments" mobileScreen="src/screens/TournamentsScreen.tsx" />} />
-        <Route path="/hubs" element={<PlaceholderPage title="Hubs" mobileScreen="src/screens/HubsScreen.tsx" />} />
+        <Route path="/hubs" element={<HubsPage />} />
         <Route path="/social" element={<PlaceholderPage title="Social" mobileScreen="src/screens/SocialScreen.tsx" />} />
-        <Route path="/profile" element={<PlaceholderPage title="Profile" mobileScreen="src/screens/ProfileScreen.tsx" />} />
+        <Route path="/profile" element={<ProfilePage />} />
 
         {/* Detail screens — same paths as the mobile share/deep links */}
         <Route path="/tournament/:id" element={<PlaceholderPage title="Tournament" mobileScreen="src/screens/TournamentDetailsScreen.tsx" />} />
