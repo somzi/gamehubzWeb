@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family:
+      Inter,
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      'Helvetica Neue',
+      Arial,
+      sans-serif;
+    /* The mobile app is dark-only; keep native form controls (date pickers,
+       scrollbars, autofill) in the same scheme instead of light-on-dark. */
+    color-scheme: dark;
+  }
+
+  /* Chrome paints autofilled inputs with a hard-coded light background that
+     overrides bg-*; the inset shadow trick is the only way to keep the dark
+     card surface on the login form. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #f8fafc;
+    -webkit-box-shadow: 0 0 0 1000px #131b2e inset;
+    transition: background-color 9999s ease-in-out 0s;
+  }
+}
+
+@layer utilities {
+  /* Used by scrollable panels that shouldn't show a scrollbar (chat, tab strips) —
+     the mobile equivalent of showsVerticalScrollIndicator={false}. */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}

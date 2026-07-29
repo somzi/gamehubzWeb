@@ -1,0 +1,85 @@
+import { useEffect } from 'react';
+import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
+import { Button } from '../ui/Button';
+
+/** Web port of gamehubz-mobile/src/components/modals/StatusModal.tsx. */
+export interface StatusModalProps {
+    visible: boolean;
+    onClose: () => void;
+    type?: 'success' | 'error' | 'info';
+    title: string;
+    message: string;
+    buttonText?: string;
+}
+
+const ICONS = {
+    success: { Icon: CheckCircle2, color: '#10B981' },
+    error: { Icon: AlertCircle, color: '#EF4444' },
+    info: { Icon: Info, color: '#3B82F6' },
+} as const;
+
+export function StatusModal({
+    visible,
+    onClose,
+    type = 'success',
+    title,
+    message,
+    buttonText = 'Okay',
+}: StatusModalProps) {
+    // Escape closes, matching the mobile modal's hardware-back behaviour.
+    useEffect(() => {
+        if (!visible) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [visible, onClose]);
+
+    if (!visible) return null;
+
+    const { Icon, color } = ICONS[type];
+
+    return (
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6 animate-fade-in"
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+        >
+            <button
+                type="button"
+                aria-label="Close"
+                className="absolute inset-0 cursor-default"
+                onClick={onClose}
+            />
+
+            <div className="relative bg-card w-full max-w-sm rounded-[32px] overflow-hidden border border-white/10 shadow-2xl animate-scale-in">
+                <div className="p-8 flex flex-col items-center">
+                    <div
+                        className="w-20 h-20 rounded-full flex items-center justify-center mb-6"
+                        style={{ backgroundColor: `${color}15` }}
+                    >
+                        <Icon size={48} color={color} />
+                    </div>
+
+                    <h2 className="text-2xl font-bold text-foreground mb-2 text-center">{title}</h2>
+
+                    {/* whitespace-pre-line: getApiErrorMessage appends "\n(Ref: …)" on server errors. */}
+                    <p className="text-muted-foreground text-center leading-6 mb-8 text-base px-2 whitespace-pre-line">
+                        {message}
+                    </p>
+
+                    <Button
+                        className="w-full h-14 rounded-2xl"
+                        onClick={onClose}
+                        variant={type === 'error' ? 'destructive' : 'default'}
+                        autoFocus
+                    >
+                        {buttonText}
+                    </Button>
+                </div>
+            </div>
+        </div>
+    );
+}
