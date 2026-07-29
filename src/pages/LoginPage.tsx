@@ -5,6 +5,7 @@ import { ChevronRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { StatusModal } from '../components/modals/StatusModal';
+import { AuthLayout } from '../components/layout/AuthLayout';
 import { useAuth } from '../context/AuthContext';
 import logo from '../assets/logo.png';
 
@@ -54,19 +55,8 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="relative min-h-full bg-background overflow-hidden">
-            {/* Ambient emerald glow behind the hero — decoration only */}
-            <div
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 top-0 h-[280px]"
-                style={{
-                    background:
-                        'linear-gradient(to bottom, rgba(16, 185, 129, 0.12), rgba(15, 23, 42, 0))',
-                }}
-            />
-
-            <div className="relative flex min-h-screen flex-col items-center justify-center px-6 py-10">
-                {/* ── Hero: centered brand logo ── */}
+        <AuthLayout>
+            {/* ── Hero: centered brand logo ── */}
                 <div className="flex flex-col items-center mb-10 mt-4">
                     <div className="mb-5 rounded-[28px] shadow-2xl shadow-primary/20">
                         <img
@@ -145,7 +135,6 @@ export default function LoginPage() {
                         Sign Up
                     </Link>
                 </div>
-            </div>
 
             <StatusModal
                 visible={showStatusModal}
@@ -154,6 +143,6 @@ export default function LoginPage() {
                 title={statusModalConfig.title}
                 message={statusModalConfig.message}
             />
-        </div>
+        </AuthLayout>
     );
 }
