@@ -41,6 +41,7 @@ import {
     renameTeam,
     swapLineupMember,
 } from '../lib/teamApi';
+import { shareTeam } from '../lib/share';
 import { TEAM_LABELS } from '../lib/teamConstants';
 import { COLORS } from '../lib/theme';
 import { cn } from '../lib/utils';
@@ -69,9 +70,9 @@ type ConfirmConfig = {
  *    those honestly, so the page reads them from `useTournamentOverview(tournamentId)` — already
  *    cached from the tournament page the user arrives from — and falls back to the team payload.
  *  - `expo-linear-gradient` becomes CSS `linear-gradient`.
- *  - `shareTeam` (native share sheet + clipboard toast) becomes the same `navigator.share` →
- *    clipboard fallback the tournament page already uses. The link points at this app, not at
- *    share.codespheresolutions.dev, because that host renders the mobile share cards.
+ *  - `shareTeam` keeps its name but comes from `lib/share.ts`, the web port of the mobile module:
+ *    `navigator.share` with a clipboard fallback, pointing at this app rather than at
+ *    share.codespheresolutions.dev. There is no team *card* — mobile doesn't ship one either.
  *  - Leaving or deleting the team navigates back to the tournament rather than `goBack()`, which
  *    on a deep-linked page would have nowhere to go.
  */
@@ -307,16 +308,10 @@ export default function TeamDashboardPage() {
 
     const handleShare = async () => {
         if (!team) return;
-        const url = `${window.location.origin}/team/${team.teamId}`;
-        try {
-            if (navigator.share) {
-                await navigator.share({ title: team.teamName, url });
-                return;
-            }
-            await navigator.clipboard.writeText(url);
+        // 'dismissed' is the user closing the share sheet, and 'shared' needs no announcement.
+        const result = await shareTeam(team.teamId, team.teamName);
+        if (result === 'copied') {
             setStatusModal({ type: 'success', title: 'Link copied', message: 'The team link is on your clipboard.' });
-        } catch {
-            // A dismissed share sheet rejects too — nothing to report in that case.
         }
     };
 

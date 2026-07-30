@@ -33,6 +33,7 @@ import { AdminHelpRequestsModal } from '../components/modals/AdminHelpRequestsMo
 import type { AdminHelpRequestItem } from '../components/modals/AdminHelpRequestsModal';
 import { PendingApprovalsModal } from '../components/modals/PendingApprovalsModal';
 import type { PendingApprovalItem } from '../components/modals/PendingApprovalsModal';
+import { ShareTournamentCardModal } from '../components/modals/ShareTournamentCardModal';
 import { TournamentHero } from '../components/tournament/TournamentHero';
 import { OverviewTab } from '../components/tournament/OverviewTab';
 import { BracketTab } from '../components/tournament/BracketTab';
@@ -209,6 +210,8 @@ export default function TournamentDetailsPage() {
     const [pendingApprovals, setPendingApprovals] = useState<PendingApprovalItem[]>([]);
     const [showApprovalsModal, setShowApprovalsModal] = useState(false);
     const [isLoadingApprovals, setIsLoadingApprovals] = useState(false);
+
+    const [shareCardVisible, setShareCardVisible] = useState(false);
 
     const showResult = useCallback((type: 'success' | 'error' | 'info', title: string, message: string) => {
         setStatusModalConfig({ type, title, message });
@@ -906,23 +909,14 @@ export default function TournamentDetailsPage() {
     };
 
     /**
-     * Mobile renders a shareable tournament card image (ShareTournamentCardModal + expo-sharing).
-     * The web equivalent is the platform share sheet where it exists, falling back to copying the
-     * link — the image card is not ported.
+     * One Share button, opening the card. It used to share the link directly; now it matches
+     * mobile's `handleShare` and raises ShareTournamentCardModal, which offers "Share Link" as its
+     * secondary action. Two header buttons for "share the picture" and "share the link" would be
+     * an odd split of one intent, and this header is already carrying four controls.
      */
-    const handleShare = async () => {
-        const url = `${window.location.origin}/tournament/${id}`;
-        const title = tournament?.name || 'Tournament';
-        try {
-            if (navigator.share) {
-                await navigator.share({ title, url });
-                return;
-            }
-            await navigator.clipboard.writeText(url);
-            showResult('success', 'Link copied', 'The tournament link is on your clipboard.');
-        } catch {
-            // A dismissed share sheet rejects too — nothing to report in that case.
-        }
+    const handleShare = () => {
+        if (!tournament) return;
+        setShareCardVisible(true);
     };
 
     const handleRefresh = useCallback(() => {
@@ -1419,6 +1413,27 @@ export default function TournamentDetailsPage() {
                 isLoading={isLoadingApprovals}
                 onSelect={handleApprovalSelect}
             />
+
+            {tournament && (
+                <ShareTournamentCardModal
+                    visible={shareCardVisible}
+                    onClose={() => setShareCardVisible(false)}
+                    tournamentId={id}
+                    name={tournament.name || 'Tournament'}
+                    status={Number(tournament.status)}
+                    isTeam={isTeamTournament}
+                    participants={isTeamTournament ? teams.length : (tournament.numberOfParticipants || 0)}
+                    teamSize={tournament.teamSize}
+                    prize={tournament.prize && Number(tournament.prize) > 0 ? tournament.prize : null}
+                    prizeCurrency={tournament.prizeCurrency}
+                    format={tournament.format}
+                    startDate={tournament.startDate}
+                    region={tournament.region}
+                    countries={tournament.countries}
+                    countryFlags={tournament.countryFlags}
+                    hubName={tournament.hubName || null}
+                />
+            )}
         </div>
     );
 }

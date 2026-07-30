@@ -29,6 +29,11 @@ export async function downloadAuthenticatedFile(url: string, filename: string): 
         throw new Error(getApiErrorMessage(data, err?.message || 'Download failed'));
     }
 
+    downloadBlob(blob, filename);
+}
+
+/** Hands a blob we already hold to the browser as a download. */
+export function downloadBlob(blob: Blob, filename: string): void {
     const objectUrl = URL.createObjectURL(blob);
     try {
         const a = document.createElement('a');

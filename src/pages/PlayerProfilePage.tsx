@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, BarChart3, Gamepad2, Loader2, Trophy, WifiOff } from 'lucide-react';
+import { AlertCircle, BarChart3, Gamepad2, Loader2, Share2, Trophy, WifiOff } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { PremiumTabs } from '../components/ui/PremiumTabs';
@@ -9,6 +9,7 @@ import { ProfileIdentityCard } from '../components/profile/ProfileIdentityCard';
 import { ProfileStatsPanel } from '../components/profile/ProfileStatsPanel';
 import { ProfileMatchesTab, ProfileTournamentsTab } from '../components/profile/ProfileTabLists';
 import { FriendActionBar } from '../components/profile/FriendActionBar';
+import { SharePlayerCardModal } from '../components/modals/SharePlayerCardModal';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../lib/api';
 import { mapSocialsToLinks, withDiscordProfileLink } from '../lib/social';
@@ -35,8 +36,6 @@ const tabs: PremiumTabItem[] = [
  * of AuthContext, and the FriendActionBar.
  *
  * Deviations from mobile, all deliberate:
- *  - The share button (SharePlayerCardModal) is omitted — share cards are a later phase, and a
- *    button that opens nothing is worse than no button.
  *  - Mobile clears the previous player's rows by hand when `id` changes; here each player's pages
  *    live under their own query key, so switching profiles can't show the previous player's rows.
  *  - Opening your own /player/:id URL shows the profile without the friend bar (the backend
@@ -47,6 +46,7 @@ export default function PlayerProfilePage() {
     const navigate = useNavigate();
     const { user } = useAuth();
     const [activeTab, setActiveTab] = useState('stats');
+    const [shareCardVisible, setShareCardVisible] = useState(false);
 
     const openTournament = useCallback((tid: string) => navigate(`/tournament/${tid}`), [navigate]);
 
@@ -116,7 +116,22 @@ export default function PlayerProfilePage() {
 
     return (
         <div className="pb-8">
-            <PageHeader title="Player Profile" showBack backTo="/social" />
+            <PageHeader
+                title="Player Profile"
+                showBack
+                backTo="/social"
+                rightElement={
+                    <button
+                        type="button"
+                        onClick={() => setShareCardVisible(true)}
+                        aria-label="Share profile"
+                        title="Share profile"
+                        className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-foreground hover:bg-white/10 transition-colors"
+                    >
+                        <Share2 size={18} />
+                    </button>
+                }
+            />
 
             {/* Same split as the own-profile page: identity parks in a sticky left column on
                 desktop, the tabs take the rest. */}
@@ -168,6 +183,22 @@ export default function PlayerProfilePage() {
                     )}
                 </div>
             </div>
+
+            <SharePlayerCardModal
+                visible={shareCardVisible}
+                onClose={() => setShareCardVisible(false)}
+                playerId={id}
+                name={userInfo.nickName || username || 'Player'}
+                avatarUrl={userInfo.avatarUrl}
+                stats={{
+                    matches: stats?.stats?.totalMatches ?? 0,
+                    winRate: stats?.stats?.winRate ?? 0,
+                    wins: stats?.stats?.wins ?? 0,
+                    draws: stats?.stats?.draws ?? 0,
+                    losses: stats?.stats?.losses ?? 0,
+                    trophies: stats?.stats?.tournamentsWon ?? 0,
+                }}
+            />
         </div>
     );
 }

@@ -15,6 +15,7 @@ import {
     Radio,
     RefreshCw,
     Settings,
+    Share2,
     Trophy,
     User as UserIcon,
     Users,
@@ -29,6 +30,7 @@ import { TournamentCard } from '../components/cards/TournamentCard';
 import { CardSurface, RingAvatar, SocialSearchBar } from '../components/social/SocialPrimitives';
 import { ConfirmationModal } from '../components/modals/ConfirmationModal';
 import { StatusModal } from '../components/modals/StatusModal';
+import { ShareHubCardModal } from '../components/modals/ShareHubCardModal';
 import { HubHero } from '../components/hub/HubHero';
 import { HubRoleBadge } from '../components/hub/HubRoleBadge';
 import { useAuth } from '../context/AuthContext';
@@ -59,8 +61,6 @@ const EMPTY_MEMBERS: HubMemberListItem[] = [];
  * Web port of gamehubz-mobile/src/screens/HubProfileScreen.tsx.
  *
  * Deviations from mobile, all deliberate:
- *  - The share button (ShareHubCardModal) is omitted — share cards are a later phase, and a
- *    button that opens nothing is worse than no button.
  *  - `handleUpdateHub` is dropped: it is declared on the mobile screen but never called from
  *    it (hub editing lives in ManageHub / EditHubModal).
  *  - Region labels come from `getTournamentRegionName` instead of the mobile screen's inline
@@ -86,6 +86,7 @@ export default function HubProfilePage() {
     const [isRequestingJoin, setIsRequestingJoin] = useState(false);
     const [isUnfollowing, setIsUnfollowing] = useState(false);
     const [showUnfollowConfirm, setShowUnfollowConfirm] = useState(false);
+    const [shareCardVisible, setShareCardVisible] = useState(false);
     // Alert.alert on mobile — a result message, so StatusModal rather than a confirm dialog.
     const [errorModal, setErrorModal] = useState<{ title: string; message: string } | null>(null);
 
@@ -331,6 +332,15 @@ export default function HubProfilePage() {
                         >
                             <RefreshCw size={18} className={hubQuery.isFetching ? 'animate-spin' : undefined} />
                         </button>
+                        <button
+                            type="button"
+                            onClick={() => setShareCardVisible(true)}
+                            aria-label="Share hub"
+                            title="Share hub"
+                            className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-foreground hover:bg-white/10 transition-colors"
+                        >
+                            <Share2 size={18} />
+                        </button>
                         {(isOwner || isAdmin) && (
                             <button
                                 type="button"
@@ -558,6 +568,21 @@ export default function HubProfilePage() {
                     )}
                 </div>
             )}
+
+            <ShareHubCardModal
+                visible={shareCardVisible}
+                onClose={() => setShareCardVisible(false)}
+                hubId={id}
+                name={hubName}
+                avatarUrl={hubAvatarUrl}
+                isVerified={!!(hub.isVerified || hub.IsVerified)}
+                isPublic={isPublic}
+                ownerName={ownerName || null}
+                stats={{
+                    followers: hub.numberOfUsers ?? hub.NumberOfUsers ?? 0,
+                    tournaments: hub.numberOfTournaments ?? hub.NumberOfTournaments ?? 0,
+                }}
+            />
 
             <ConfirmationModal
                 visible={showUnfollowConfirm}
