@@ -48,6 +48,38 @@ export type SocialPlatform =
 
 export type MappedSocialLink = { platform: SocialPlatform; username: string; url?: string };
 
+/** SocialType enum value → the platform key `SocialLinks` renders. Unknown values are dropped. */
+const SOCIAL_TYPE_TO_PLATFORM: Record<number, SocialPlatform> = {
+    1: 'instagram',
+    2: 'twitter',   // SocialType.X
+    3: 'facebook',
+    4: 'tiktok',
+    5: 'youtube',
+    6: 'discord',
+    7: 'telegram',
+    8: 'twitch',
+    9: 'kick',
+};
+
+/**
+ * Ported from the `mapSocialsToLinks` helper the mobile profile/hub screens each declare inline:
+ * read `socialType` (older payloads: `type`), keep a real url if the row carries one, otherwise
+ * build it from the username. Rows with an unrecognised type are dropped.
+ */
+export const mapSocialsToLinks = (
+    socials: Array<{ socialType?: number; type?: number; username?: string; url?: string }> | null | undefined,
+): MappedSocialLink[] => {
+    if (!socials || socials.length === 0) return [];
+    return socials.flatMap(s => {
+        const type = s.socialType !== undefined ? s.socialType : s.type;
+        const platform = type !== undefined ? SOCIAL_TYPE_TO_PLATFORM[type] : undefined;
+        if (!platform) return [];
+        const username = s.username ?? '';
+        const url = s.url && s.url !== '#' ? s.url : getSocialUrl(platform, username);
+        return [{ platform, username, url }];
+    });
+};
+
 /**
  * Folds the OAuth-linked Discord into a profile's mapped social links: it becomes the Discord chip
  * (a real user id → a working discord.com/users profile link, which a manual username never yields)

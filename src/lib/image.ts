@@ -25,6 +25,16 @@ export const getOptimizedCloudinaryUrl = (url: string | undefined, width: number
 
 export const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB in bytes
 
+/**
+ * Web counterpart of the mobile `isFileSizeValid(asset)`. A real browser `File` always reports
+ * its size, so the missing-size branch is only insurance for hand-built or synthetic objects —
+ * it treats unknown as valid rather than blocking an upload we can't measure, same as mobile.
+ */
+export const isFileSizeValid = (file: { size?: number }, maxSize: number = MAX_FILE_SIZE): boolean => {
+    if (file.size === undefined) return true;
+    return file.size <= maxSize;
+};
+
 /** Formats a byte size into a human-readable string (e.g., "1.2 MB"). */
 export const formatFileSize = (bytes: number): string => {
     if (bytes === 0) return '0 Bytes';

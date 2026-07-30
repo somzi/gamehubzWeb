@@ -47,6 +47,35 @@ Mobile-only pieces get web equivalents rather than direct ports:
 | React Navigation stack/tabs | react-router routes (`src/App.tsx`) |
 | `expo-notifications` push | dropped for now (Web Push is a later decision) |
 | Ionicons | lucide-react |
+| `FlatList` `onEndReached` | `useInfiniteScroll` sentinel (`src/hooks/useInfiniteScroll.ts`) |
+| `Alert.alert` confirmations | `ConfirmationModal` |
+| `RefreshControl` pull-to-refresh | an explicit refresh button |
+| `expo-image-picker` | hidden `<input type="file">` |
+| RN `WebView` stream player | `<iframe>` (Twitch/YouTube/Kick) or `<video>` + hls.js (HLS) |
+| `expo-file-system` + `Sharing` download | authenticated blob + `<a download>` (`src/lib/download.ts`) |
+
+## Two things that bite
+
+**A query that can't reach the network reports `fetchStatus: 'paused'`, not `'error'`.**
+react-query parks it and resumes when the connection returns. Any full-screen loading state
+must check `paused` *before* `isPending`, or it spins forever with no explanation. See
+`src/pages/HubsPage.tsx` and the `TabList` component in `src/pages/ProfilePage.tsx`.
+
+**Every route except the login page is `lazy()`-loaded** (`src/App.tsx`). Adding a static
+import for a page there puts it back in the initial bundle — the tournament details page and
+the match modal alone are ~245 kB, and a signed-out visitor should not download them. The
+Suspense boundary lives in `AppShell` so the sidebar survives a chunk load.
+
+**Never trust `video.canPlayType` for HLS.** Chromium returns the truthy `"maybe"` for
+`application/vnd.apple.mpegurl` and then fails to play it. `src/components/match/HlsVideo.tsx`
+therefore prefers hls.js whenever MSE exists and only falls back to the native element when it
+doesn't (iOS Safari). hls.js is a lazy `import()`, so it lands in its own chunk — that chunk trips
+the 500 kB build warning on purpose; it is third-party, unshrinkable and only fetched when someone
+presses play on a replay.
+
+Backend timestamps always carry an explicit `Z` (`UtcDateTimeJsonConverter` is registered for
+both controllers and SignalR), so `new Date(value)` is safe; `parseUtcDate` is a no-op belt
+for values that somehow arrive without it.
 
 ## Layout
 

@@ -1,0 +1,514 @@
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import {
+    AlertCircle,
+    ArrowLeftRight,
+    ChevronDown,
+    ChevronUp,
+    Clock,
+    Loader2,
+    Medal,
+    RefreshCw,
+    Trophy,
+    WifiOff,
+} from 'lucide-react';
+import { Button } from '../ui/Button';
+import { BracketMatch, teamProgressFrom } from '../bracket/BracketMatch';
+import { TournamentBracket } from '../bracket/TournamentBracket';
+import { LosersBracket } from '../bracket/LosersBracket';
+import { TournamentGroups } from '../bracket/TournamentGroups';
+import { pickDefaultStageIndex, readKnockoutState } from '../../lib/bracket';
+import { cn } from '../../lib/utils';
+import { MatchStage } from '../../types/tournament';
+import { StageType } from '../../types/bracket';
+import type {
+    BracketMatchData,
+    BracketRound,
+    RoundScheduleTarget,
+    TournamentStage,
+} from '../../types/bracket';
+import type { TournamentOverview } from '../../types/tournament';
+import type { User } from '../../types/auth';
+
+interface BracketTabProps {
+    tournament: TournamentOverview;
+    stages: TournamentStage[];
+    user: User | null;
+    canManage: boolean;
+    isPending: boolean;
+    isOffline: boolean;
+    isError: boolean;
+    onRetry: () => void;
+    /** Wired in phase 5d — until then a card's participants link to their profiles instead. */
+    onMatchClick?: (match: BracketMatchData) => void;
+    onEditDeadline: (target: RoundScheduleTarget) => void;
+    /** Admin pills row (help requests / approvals) — phase 5d. */
+    headerLeft?: ReactNode;
+    isCreatingBracket: boolean;
+    isResettingBracket: boolean;
+    onCreateBracket: () => void;
+    onDrawBracket: () => void;
+    onResetBracket: (knockoutMatchCount: number) => void;
+    onSwapSeeds: () => void;
+    swappableTeamCount: number;
+}
+
+/**
+ * Bracket tab of the tournament details page — the `renderStages` +
+ * `renderBracketAdminActions` half of gamehubz-mobile/src/screens/TournamentDetailsScreen.tsx.
+ *
+ * It owns which stage / group is on screen (including the "open on the stage actually being
+ * played" default) and picks the right renderer per stage type; every mutation and modal stays on
+ * the page, same split as the other tabs.
+ */
+export function BracketTab({
+    tournament,
+    stages,
+    user,
+    canManage,
+    isPending,
+    isOffline,
+    isError,
+    onRetry,
+    onMatchClick,
+    onEditDeadline,
+    headerLeft,
+    isCreatingBracket,
+    isResettingBracket,
+    onCreateBracket,
+    onDrawBracket,
+    onResetBracket,
+    onSwapSeeds,
+    swappableTeamCount,
+}: BracketTabProps) {
+    const [selectedStageIndex, setSelectedStageIndex] = useState(0);
+    const [selectedGroupIndex, setSelectedGroupIndex] = useState(0);
+    const [isThirdPlaceExpanded, setIsThirdPlaceExpanded] = useState(false);
+
+    // Which tournament we've already auto-selected a stage for. The default only applies to the
+    // first structure load per tournament — later refetches must not yank the user off a stage
+    // they picked by hand.
+    const autoSelectedStageForId = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (autoSelectedStageForId.current === tournament.id || stages.length === 0) return;
+        autoSelectedStageForId.current = tournament.id;
+        const defaultStage = pickDefaultStageIndex(stages);
+        if (defaultStage > 0) {
+            setSelectedStageIndex(defaultStage);
+            setSelectedGroupIndex(0);
+        }
+    }, [tournament.id, stages]);
+
+    // A bracket reset / regeneration can shrink the stage list under a selection made earlier,
+    // which would leave the tab blank (the renderer bails on a missing stage).
+    useEffect(() => {
+        if (stages.length > 0 && selectedStageIndex >= stages.length) {
+            setSelectedStageIndex(0);
+            setSelectedGroupIndex(0);
+        }
+    }, [stages, selectedStageIndex]);
+
+    // ─── Full-tab states ─────────────────────────────────────────────────
+    if (isOffline) {
+        return (
+            <div className="flex flex-col items-center justify-center py-20 px-6">
+                <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center mb-4">
+                    <WifiOff size={28} className="text-warning" />
+                </div>
+                <p className="text-sm text-amber-400 text-center font-semibold mb-1">You appear to be offline</p>
+                <p className="text-xs text-slate-600 text-center">The bracket will load as soon as the connection is back.</p>
+            </div>
+        );
+    }
+
+    if (isPending) {
+        return (
+            <div className="flex flex-col items-center justify-center py-20">
+                <Loader2 size={24} className="animate-spin text-primary" />
+                <p className="text-sm text-slate-500 mt-3">Loading bracket...</p>
+            </div>
+        );
+    }
+
+    if (isError) {
+        return (
+            <div className="flex flex-col items-center justify-center py-20 px-6">
+                <AlertCircle size={32} className="text-destructive" />
+                <p className="text-sm text-slate-400 mt-3 text-center">Failed to load bracket structure</p>
+                <Button onClick={onRetry} variant="outline" className="mt-5">Try Again</Button>
+            </div>
+        );
+    }
+
+    // ─── No bracket yet ──────────────────────────────────────────────────
+    if (stages.length === 0) {
+        const isRegClosed = tournament.status === 2;
+
+        return (
+            <div className="py-20 flex flex-col items-center justify-center px-6">
+                <Trophy size={48} className="text-[#71717A]" />
+                <p className="text-muted-foreground mt-4 text-center max-w-sm">
+                    {canManage
+                        ? (isRegClosed
+                            ? 'Registration is closed! You can now generate the bracket.'
+                            : 'The bracket can be generated once registration is closed.')
+                        : 'Bracket not available yet'}
+                </p>
+
+                {canManage && isRegClosed && (
+                    <Button className="mt-6 w-full sm:w-auto sm:min-w-[16rem]" onClick={onCreateBracket} loading={isCreatingBracket}>
+                        Create Bracket
+                    </Button>
+                )}
+            </div>
+        );
+    }
+
+    const currentStage = stages[selectedStageIndex];
+    if (!currentStage) return null;
+
+    const stageType = currentStage.type ?? currentStage.Type;
+    const isLosersBracket = stageType === StageType.LosersBracket;
+
+    // Swiss qualification zones for the standings table: top D direct to knockout (green),
+    // D+1 .. D+2(N-D) into the play-in (amber). Pure Swiss (no knockout) highlights nothing.
+    const swissKnockoutSize = Number(tournament.swissKnockoutQualifiers ?? 0) || 0;
+    const swissDirectCount = swissKnockoutSize > 0
+        ? Math.min(Number(tournament.swissDirectQualifiers ?? swissKnockoutSize), swissKnockoutSize)
+        : 0;
+    const swissPlayInEnd = swissKnockoutSize > 0
+        ? swissDirectCount + 2 * (swissKnockoutSize - swissDirectCount)
+        : 0;
+    const swissZones = stageType === StageType.Swiss
+        ? { direct: swissDirectCount, playInEnd: swissPlayInEnd }
+        : undefined;
+
+    // Classic group stage: top N per group advance to the knockout, N = QualifiersPerGroup.
+    // direct === playInEnd → green zone only, no amber play-in row. Missing/0 value falls back to
+    // the legacy top-2 highlight inside TournamentGroups.
+    const groupQualifiers = Number(tournament.qualifiersPerGroup ?? 0) || 0;
+    const groupZones = stageType === StageType.GroupStage && groupQualifiers > 0
+        ? { direct: groupQualifiers, playInEnd: groupQualifiers }
+        : undefined;
+
+    // Total Swiss rounds for the "Round X of Y" header — mirrors backend GetSwissTotalRounds:
+    // configured value (clamped to the no-rematch maximum) or ceil(log2(N)). N comes from the
+    // Swiss group's standings (the exact participant count); maxPlayers is only a last-resort
+    // fallback since it is the registration cap, not the real entrant count.
+    const swissParticipantCount = currentStage.groups?.[0]?.standings?.length
+        || Number(tournament.numberOfParticipants ?? 0)
+        || Number(tournament.maxPlayers ?? 0)
+        || 0;
+    const swissMaxRounds = swissParticipantCount >= 2
+        ? (swissParticipantCount % 2 === 0 ? swissParticipantCount - 1 : swissParticipantCount)
+        : 0;
+    const swissConfiguredRounds = Number(tournament.swissRoundsCount ?? 0)
+        || (swissParticipantCount >= 2 ? Math.ceil(Math.log2(swissParticipantCount)) : 0);
+    const swissTotalRounds = stageType === StageType.Swiss && swissMaxRounds > 0
+        ? Math.max(1, Math.min(swissConfiguredRounds, swissMaxRounds))
+        : undefined;
+
+    // The binary-tree bracket can't place a third-place play-off or a Grand Final inline (the GF is
+    // fed by the LB winner from a different stage, not by another WB feeder), so we pull both out of
+    // the round list and render them on their own below.
+    const stageRounds: BracketRound[] = currentStage.rounds || [];
+    const allStageMatches = stageRounds.flatMap(r => r.matches || []);
+    const thirdPlaceMatch = allStageMatches.find(m => m.stage === MatchStage.ThirdPlace);
+    const grandFinalMatch = allStageMatches.find(m => m.stage === MatchStage.GrandFinal);
+    // Reset Grand Final exists only when the LB champion won the first GF (true double-elim).
+    const grandFinalResetMatch = allStageMatches.find(m => m.stage === MatchStage.GrandFinalReset);
+
+    const bracketRounds: BracketRound[] = (thirdPlaceMatch || grandFinalMatch || grandFinalResetMatch)
+        ? stageRounds
+            .map(r => ({
+                ...r,
+                matches: (r.matches || []).filter(
+                    m => m.stage !== MatchStage.ThirdPlace
+                        && m.stage !== MatchStage.GrandFinal
+                        && m.stage !== MatchStage.GrandFinalReset,
+                ),
+            }))
+            .filter(r => r.matches.length > 0)
+        : stageRounds;
+
+    /**
+     * Both bracket components hand back a whole round; TournamentGroups hands back the round
+     * numbers it knows. Normalize either into the schedule target, and scope it to the stage on
+     * screen — in double-elimination the WB and LB share round numbers.
+     */
+    const editDeadline = (
+        round: BracketRound | { roundNumber: number; roundDeadline?: string | null; roundOpenAt?: string | null },
+    ) => {
+        const matches = (round as BracketRound).matches;
+        const roundOpenAt = round.roundOpenAt
+            ?? (matches && matches.length > 0 ? (matches[0].matchOpensAt ?? (matches[0] as any).roundOpenAt) : null)
+            ?? null;
+
+        onEditDeadline({
+            roundNumber: round.roundNumber,
+            currentDeadline: round.roundDeadline ?? null,
+            roundOpenAt,
+            stageId: currentStage.stageId ?? null,
+        });
+    };
+
+    const knockout = readKnockoutState(stages);
+    // Reset / Draw only apply to a Groups+Bracket tournament, where the knockout is a second phase
+    // that can be torn down without touching the group standings.
+    const showReset = knockout.hasGroupStage && knockout.knockoutDrawn && !knockout.anyKnockoutPlayed;
+    const showDraw = knockout.hasGroupStage && !knockout.knockoutDrawn && knockout.groupComplete;
+    const canSwap = knockout.hasGroupStage && knockout.knockoutDrawn && swappableTeamCount >= 2;
+    const showAdminActions = canManage && (showReset || showDraw);
+
+    const bracketProps = {
+        rounds: bracketRounds,
+        onMatchClick,
+        currentUserId: user?.id,
+        currentUsername: user?.username,
+        isAdmin: canManage,
+        onEditDeadline: editDeadline,
+        tournamentStatus: tournament.status,
+        isTeamTournament: tournament.isTeamTournament,
+        headerLeft,
+    };
+
+    return (
+        <div className="py-4 pb-12">
+            {showAdminActions && (
+                <div className="px-4 mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                    {showDraw && (
+                        <Button className="w-full sm:w-auto sm:min-w-[14rem]" onClick={onDrawBracket} loading={isResettingBracket}>
+                            Draw Bracket
+                        </Button>
+                    )}
+                    {canSwap && (
+                        <button
+                            type="button"
+                            onClick={onSwapSeeds}
+                            className="w-full sm:w-auto flex flex-row items-center justify-center gap-2 py-3 px-5 rounded-2xl border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 transition-colors"
+                        >
+                            <ArrowLeftRight size={16} className="text-indigo-400" />
+                            <span className="text-sm font-bold text-indigo-300">Swap Seeds</span>
+                        </button>
+                    )}
+                    {showReset && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={() => onResetBracket(knockout.knockoutMatches.length)}
+                                disabled={isResettingBracket}
+                                className="w-full sm:w-auto flex flex-row items-center justify-center gap-2 py-3 px-5 rounded-2xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 transition-colors disabled:opacity-60"
+                            >
+                                {isResettingBracket
+                                    ? <Loader2 size={16} className="animate-spin text-red-400" />
+                                    : <RefreshCw size={16} className="text-red-400" />}
+                                <span className="text-sm font-bold text-red-400">Reset Bracket</span>
+                            </button>
+                            <p className="text-[11px] text-slate-500 text-center sm:text-left sm:basis-full">
+                                Clears the knockout so you can correct a group result. Group standings are kept.
+                            </p>
+                        </>
+                    )}
+                </div>
+            )}
+
+            <div key={currentStage.stageId || selectedStageIndex} className="mb-8">
+                {stages.length > 1 && (
+                    <div className="flex flex-row gap-2 overflow-x-auto px-4 mb-6 pb-1">
+                        {stages.map((stage, idx) => (
+                            <button
+                                key={stage.stageId || idx}
+                                type="button"
+                                onClick={() => {
+                                    setSelectedStageIndex(idx);
+                                    setSelectedGroupIndex(0); // Reset group on stage change
+                                }}
+                                className={cn(
+                                    'shrink-0 px-4 py-2 rounded-full border text-xs font-bold transition-colors',
+                                    selectedStageIndex === idx
+                                        ? 'bg-primary border-primary text-primary-foreground'
+                                        : 'bg-white/[0.03] border-white/[0.06] text-muted-foreground hover:bg-white/[0.06]',
+                                )}
+                            >
+                                {stage.name || `Stage ${idx + 1}`}
+                            </button>
+                        ))}
+                    </div>
+                )}
+
+                {stageRounds.length > 0 ? (
+                    <>
+                        {isLosersBracket ? <LosersBracket {...bracketProps} /> : <TournamentBracket {...bracketProps} />}
+
+                        {grandFinalMatch && (
+                            <SideMatch
+                                title="Grand Final"
+                                icon={<Trophy size={16} style={{ color: '#FBBF24' }} />}
+                                match={grandFinalMatch}
+                                tournament={tournament}
+                                user={user}
+                                canManage={canManage}
+                                onMatchClick={onMatchClick}
+                            />
+                        )}
+
+                        {grandFinalResetMatch && (
+                            <SideMatch
+                                title="Grand Final (Reset)"
+                                icon={<Trophy size={16} style={{ color: '#FBBF24' }} />}
+                                match={grandFinalResetMatch}
+                                tournament={tournament}
+                                user={user}
+                                canManage={canManage}
+                                onMatchClick={onMatchClick}
+                            />
+                        )}
+
+                        {thirdPlaceMatch && (thirdPlaceMatch.home || thirdPlaceMatch.away) && (
+                            <div className="px-4 mt-4">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsThirdPlaceExpanded(prev => !prev)}
+                                    aria-expanded={isThirdPlaceExpanded}
+                                    className="w-full flex flex-row items-center justify-between mb-3 max-w-[320px]"
+                                >
+                                    <span className="flex flex-row items-center gap-1.5">
+                                        <Medal size={16} style={{ color: '#CD7F32' }} />
+                                        <span className="text-sm font-bold text-white">Third Place Match</span>
+                                    </span>
+                                    <span className="text-slate-400">
+                                        {isThirdPlaceExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                    </span>
+                                </button>
+                                {isThirdPlaceExpanded && (
+                                    <div className="max-w-[320px]">
+                                        <BracketMatch
+                                            home={thirdPlaceMatch.home}
+                                            away={thirdPlaceMatch.away}
+                                            startTime={thirdPlaceMatch.startTime}
+                                            status={thirdPlaceMatch.status}
+                                            onClick={onMatchClick ? () => onMatchClick(thirdPlaceMatch) : undefined}
+                                            currentUserId={user?.id}
+                                            currentUsername={user?.username}
+                                            isAdmin={canManage}
+                                            isTeamTournament={tournament.isTeamTournament}
+                                            teamProgress={teamProgressFrom(thirdPlaceMatch)}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </>
+                ) : currentStage.groups && currentStage.groups.length > 0 ? (
+                    (() => {
+                        // Sort groups alphabetically by name (Group A, Group B, …)
+                        const sortedGroups = [...currentStage.groups].sort((a, b) =>
+                            (a.name || '').toLowerCase().localeCompare((b.name || '').toLowerCase()));
+
+                        return (
+                            <div>
+                                {/* Group stages have no zoom-controls row — show the admin pills on their own */}
+                                {headerLeft && <div className="px-4 mb-4 flex flex-row">{headerLeft}</div>}
+
+                                <div className="flex flex-row gap-2 overflow-x-auto px-4 mb-6 pb-1">
+                                    {sortedGroups.map((group, idx) => (
+                                        <button
+                                            key={group.groupId || idx}
+                                            type="button"
+                                            onClick={() => setSelectedGroupIndex(idx)}
+                                            className={cn(
+                                                'shrink-0 px-4 py-2 rounded-lg border text-xs font-bold transition-colors',
+                                                selectedGroupIndex === idx
+                                                    ? 'bg-accent/20 border-accent/40 text-accent'
+                                                    : 'bg-white/[0.03] border-white/[0.05] text-muted-foreground hover:bg-white/[0.06]',
+                                            )}
+                                        >
+                                            {group.name || `Group ${String.fromCharCode(65 + idx)}`}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {sortedGroups[selectedGroupIndex] && (
+                                    <TournamentGroups
+                                        groups={[sortedGroups[selectedGroupIndex]]}
+                                        onMatchClick={onMatchClick}
+                                        currentUserId={user?.id}
+                                        currentUsername={user?.username}
+                                        isAdmin={canManage}
+                                        onEditDeadline={editDeadline}
+                                        tournamentStatus={tournament.status}
+                                        qualificationZones={swissZones ?? groupZones}
+                                        totalRounds={swissTotalRounds}
+                                        isTeamTournament={tournament.isTeamTournament}
+                                    />
+                                )}
+                            </div>
+                        );
+                    })()
+                ) : (
+                    <div className="py-12 flex flex-col items-center justify-center px-6">
+                        <Clock size={32} className="text-slate-600" />
+                        <p className="text-sm font-bold text-slate-400 mt-3 text-center">
+                            {stageType === StageType.PlayIn
+                                ? 'Waiting for the Swiss rounds to finish'
+                                : stageType === StageType.SingleEliminationBracket && stages.length > 1
+                                    ? (stages.some(s => (s.type ?? s.Type) === StageType.PlayIn)
+                                        ? 'Waiting for the play-in matches to finish'
+                                        : 'Waiting for the previous stage to finish')
+                                    : 'No rounds or groups found for this stage'}
+                        </p>
+                        <p className="text-xs text-slate-600 mt-1 text-center">
+                            Matches will appear here once the previous stage completes.
+                        </p>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+/**
+ * The Grand Final / Grand Final (Reset) cards, which sit outside the binary tree because the
+ * bracket geometry can't feed them from a different stage.
+ */
+function SideMatch({
+    title,
+    icon,
+    match,
+    tournament,
+    user,
+    canManage,
+    onMatchClick,
+}: {
+    title: string;
+    icon: ReactNode;
+    match: BracketMatchData;
+    tournament: TournamentOverview;
+    user: User | null;
+    canManage: boolean;
+    onMatchClick?: (match: BracketMatchData) => void;
+}) {
+    return (
+        <div className="px-4 mt-6">
+            <div className="flex flex-row items-center gap-1.5 mb-3">
+                {icon}
+                <span className="text-sm font-bold text-white">{title}</span>
+            </div>
+            <div className="max-w-[320px]">
+                <BracketMatch
+                    home={match.home}
+                    away={match.away}
+                    startTime={match.startTime}
+                    status={match.status}
+                    onClick={onMatchClick ? () => onMatchClick(match) : undefined}
+                    currentUserId={user?.id}
+                    currentUsername={user?.username}
+                    isAdmin={canManage}
+                    isTeamTournament={tournament.isTeamTournament}
+                    teamProgress={teamProgressFrom(match)}
+                />
+            </div>
+        </div>
+    );
+}

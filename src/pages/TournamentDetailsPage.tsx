@@ -1,0 +1,1410 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+    AlertCircle,
+    CheckCheck,
+    FileDown,
+    GitMerge,
+    Hand,
+    LayoutGrid,
+    Loader2,
+    RefreshCw,
+    Share2,
+    Users,
+    WifiOff,
+} from 'lucide-react';
+import { PageHeader } from '../components/layout/PageHeader';
+import { Button } from '../components/ui/Button';
+import { PremiumTabs } from '../components/ui/PremiumTabs';
+import type { PremiumTabItem } from '../components/ui/PremiumTabs';
+import { StatusModal } from '../components/modals/StatusModal';
+import { ConfirmationModal } from '../components/modals/ConfirmationModal';
+import { SwapParticipantModal } from '../components/modals/SwapParticipantModal';
+import { TeamRegistrationModal } from '../components/modals/TeamRegistrationModal';
+import { BracketDrawModal } from '../components/modals/BracketDrawModal';
+import { SwapBracketModal } from '../components/modals/SwapBracketModal';
+import { RoundScheduleModal } from '../components/modals/RoundScheduleModal';
+import { ExportBracketModal } from '../components/modals/ExportBracketModal';
+import { MatchDetailsModal } from '../components/modals/MatchDetailsModal';
+import type { MatchStatus } from '../components/modals/MatchDetailsModal';
+import { AdminHelpRequestsModal } from '../components/modals/AdminHelpRequestsModal';
+import type { AdminHelpRequestItem } from '../components/modals/AdminHelpRequestsModal';
+import { PendingApprovalsModal } from '../components/modals/PendingApprovalsModal';
+import type { PendingApprovalItem } from '../components/modals/PendingApprovalsModal';
+import { TournamentHero } from '../components/tournament/TournamentHero';
+import { OverviewTab } from '../components/tournament/OverviewTab';
+import { BracketTab } from '../components/tournament/BracketTab';
+import { PlayersTab } from '../components/tournament/PlayersTab';
+import { TeamsTab } from '../components/tournament/TeamsTab';
+import type { TeamsSubTab } from '../components/tournament/TeamsTab';
+import { TeamMatchDetailModal } from '../components/modals/TeamMatchDetailModal';
+import type { SubMatchDto } from '../types/team';
+import { useAuth } from '../context/AuthContext';
+import { useBadges } from '../context/BadgesContext';
+import { ENDPOINTS, authenticatedFetch, getErrorMessage } from '../lib/api';
+import { cn, parseUtcDate } from '../lib/utils';
+import { downloadAuthenticatedFile, safeFileBase } from '../lib/download';
+import { rosterInfo } from '../lib/roster';
+import { SEEDING_CHOICE_FORMATS, getSwappableBracketTeams } from '../lib/bracket';
+import { joinTeam, requestJoinTeam } from '../lib/teamApi';
+import { BracketSeedingMode, TournamentFormat, getTournamentFormatLabel } from '../types/tournament';
+import type { BracketDrawOptions, BracketDrawPlan } from '../types/tournament';
+import { StageType } from '../types/bracket';
+import type { BracketMatchData, RoundScheduleTarget } from '../types/bracket';
+import {
+    tournamentKeys,
+    useTournamentOpenTeams,
+    useTournamentOverview,
+    useTournamentParticipants,
+    useTournamentPendingRegistrations,
+    useTournamentStructure,
+    useTournamentTeams,
+} from '../hooks/useTournamentDetails';
+
+const EMPTY_PARTICIPANTS: never[] = [];
+const EMPTY_REGISTRATIONS: never[] = [];
+const EMPTY_TEAMS: never[] = [];
+const EMPTY_STAGES: never[] = [];
+
+type MainTab = 'overview' | 'bracket' | 'players' | 'teams';
+
+/**
+ * The admin inboxes only know what their list rows carry, so they build the same partial match the
+ * mobile screen does before handing it to the modal — which then fills in the rest from
+ * /details/full. `canRevert: false` and `isRoundLocked: false` are deliberate: neither list reports
+ * them, and the modal's own permission checks (plus the backend) decide what's allowed.
+ */
+function inboxMatchShell(
+    matchId: string,
+    status: number,
+    groupName: string | null | undefined,
+    roundNumber: number | null | undefined,
+    scheduledStartTime: string | null | undefined,
+    sides: {
+        homeUserId?: string | null; homeUsername?: string | null;
+        awayUserId?: string | null; awayUsername?: string | null;
+    },
+): Partial<BracketMatchData> & { roundName: string } {
+    return {
+        id: matchId,
+        status,
+        roundName: [groupName, roundNumber ? `Round ${roundNumber}` : null].filter(Boolean).join(' · ') || 'Match',
+        startTime: scheduledStartTime ?? null,
+        home: sides.homeUserId
+            ? { participantId: '', userId: sides.homeUserId, username: sides.homeUsername || 'Player', score: null, isWinner: false, seed: 0 }
+            : null,
+        away: sides.awayUserId
+            ? { participantId: '', userId: sides.awayUserId, username: sides.awayUsername || 'Player', score: null, isWinner: false, seed: 0 }
+            : null,
+        canRevert: false,
+        isRoundLocked: false,
+    };
+}
+
+/**
+ * Bracket MatchStatus int → the string state the match modal renders. NoShow (5) maps to
+ * 'completed' too: it's a terminal, admin-set outcome, so the modal shows the result view (with its
+ * no-show framing) and its Edit / Delete actions instead of an empty "report your score" form.
+ */
+function toModalStatus(status?: number | null): MatchStatus {
+    const s = Number(status);
+    if (s === 3 || s === 4 || s === 5) return 'completed';
+    if (s === 2) return 'ready_phase';
+    if (s === 1) return 'scheduled';
+    if (s === 0) return 'pending_availability';
+    return 'ready_phase';
+}
+
+/**
+ * Web port of gamehubz-mobile/src/screens/TournamentDetailsScreen.tsx.
+ *
+ * The mobile screen is one ~3,700-line file; here it's this shell plus
+ * components/tournament/{TournamentHero,OverviewTab,PlayersTab,TeamsTab}. The shell owns the id,
+ * the tab state, every mutation and every modal — exactly the pieces the mobile file keeps at the
+ * top level — and the tabs are pure presentation over props.
+ *
+ * Out of scope in this pass (phase 5c / 5d): the Bracket tab body, the bracket-draw / swap-bracket
+ * / round-schedule modals, the admin-help and result-approval inboxes, and the match modal.
+ */
+export default function TournamentDetailsPage() {
+    const { id = '' } = useParams();
+    const { user } = useAuth();
+    const { tournamentApprovals, refresh: refreshBadges } = useBadges();
+    const queryClient = useQueryClient();
+
+    const [activeTab, setActiveTab] = useState<MainTab>('overview');
+    const [playersTab, setPlayersTab] = useState<'confirmed' | 'registrations'>('confirmed');
+    const [teamsTab, setTeamsTab] = useState<TeamsSubTab>('confirmed');
+    const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
+
+    // In-flight markers, mirroring the mobile screen's separate busy flags.
+    const [isRegistering, setIsRegistering] = useState(false);
+    const [isRegistrationBusy, setIsRegistrationBusy] = useState(false);
+    const [processingId, setProcessingId] = useState<string | null>(null);
+    const [joiningTeamId, setJoiningTeamId] = useState<string | null>(null);
+    const [removingTeamId, setRemovingTeamId] = useState<string | null>(null);
+
+    const [showStatusModal, setShowStatusModal] = useState(false);
+    const [statusModalConfig, setStatusModalConfig] = useState<{
+        type: 'success' | 'error' | 'info';
+        title: string;
+        message: string;
+    }>({ type: 'success', title: '', message: '' });
+
+    const [showTeamRegistration, setShowTeamRegistration] = useState(false);
+    // Participant hand-over (a member takes an entrant's spot). Non-null target = sheet open.
+    const [participantSwapTarget, setParticipantSwapTarget] = useState<{
+        userId: string;
+        username: string;
+        avatarUrl?: string | null;
+    } | null>(null);
+    // Ejecting a participant wipes their entry and any results with it, so it asks first.
+    const [removeParticipantTarget, setRemoveParticipantTarget] = useState<{
+        userId: string;
+        username: string;
+    } | null>(null);
+    const [removeTeamTarget, setRemoveTeamTarget] = useState<{ teamId: string; teamName: string } | null>(null);
+
+    // ─── Bracket-organizer state ─────────────────────────────────────────
+    const [isCreatingBracket, setIsCreatingBracket] = useState(false);
+    const [isResettingBracket, setIsResettingBracket] = useState(false);
+    // Bracket draw picker (random / manual / seeded / pots) shown before generation.
+    const [showDrawModal, setShowDrawModal] = useState(false);
+    const [drawOptions, setDrawOptions] = useState<BracketDrawOptions | null>(null);
+    const [isLoadingDrawOptions, setIsLoadingDrawOptions] = useState(false);
+    const [drawOptionsError, setDrawOptionsError] = useState<string | null>(null);
+    // Formats with no draw choice (League, Swiss) skip the picker, so their confirmation lives here.
+    const [showStartConfirm, setShowStartConfirm] = useState(false);
+    const [resetConfirmCount, setResetConfirmCount] = useState<number | null>(null);
+    const [showSwapBracketModal, setShowSwapBracketModal] = useState(false);
+    const [isSwappingSeeds, setIsSwappingSeeds] = useState(false);
+    const [scheduleTarget, setScheduleTarget] = useState<RoundScheduleTarget | null>(null);
+
+    // ─── Match modal + admin inboxes ─────────────────────────────────────
+    // The match the modal is showing. A bracket card hands over its whole payload; the admin
+    // inboxes hand over a reshaped shell (they only know what their list rows carry).
+    const [selectedMatch, setSelectedMatch] = useState<Partial<BracketMatchData> | null>(null);
+    // Which tab the match modal opens on. 'chat' when an admin enters via the help-requests inbox.
+    const [matchModalDefaultTab, setMatchModalDefaultTab] = useState<'match' | 'chat'>('match');
+
+    // ─── PDF export ──────────────────────────────────────────────────────
+    const [isExportingPdf, setIsExportingPdf] = useState(false);
+    const [showExportModal, setShowExportModal] = useState(false);
+
+    // ─── Team match modal ────────────────────────────────────────────────
+    // In a team tournament a bracket card is a Team-vs-Team tie, not a playable game, so it opens
+    // the team modal instead of the solo one.
+    const [selectedTeamMatchId, setSelectedTeamMatchId] = useState<string | null>(null);
+    // When a single game is opened from the team overview, remember the parent tie so closing the
+    // solo match page drops the user back onto the team modal (drill-in / drill-out).
+    const [returnToTeamMatchId, setReturnToTeamMatchId] = useState<string | null>(null);
+
+    const [adminHelpRequests, setAdminHelpRequests] = useState<AdminHelpRequestItem[]>([]);
+    const [showAdminHelpModal, setShowAdminHelpModal] = useState(false);
+    const [isLoadingAdminHelp, setIsLoadingAdminHelp] = useState(false);
+
+    const [pendingApprovals, setPendingApprovals] = useState<PendingApprovalItem[]>([]);
+    const [showApprovalsModal, setShowApprovalsModal] = useState(false);
+    const [isLoadingApprovals, setIsLoadingApprovals] = useState(false);
+
+    const showResult = useCallback((type: 'success' | 'error' | 'info', title: string, message: string) => {
+        setStatusModalConfig({ type, title, message });
+        setShowStatusModal(true);
+    }, []);
+
+    // ─── Data ────────────────────────────────────────────────────────────
+    const overviewQuery = useTournamentOverview(id);
+    const tournament = overviewQuery.data;
+
+    // The bracket structure also reports canManage / requireResultApproval, so it's fetched as soon
+    // as an organizer-relevant tab is open — not just the bracket tab. The mobile screen gets the
+    // same two flags from the same place.
+    const structureQuery = useTournamentStructure(id, activeTab === 'bracket');
+    const stages = structureQuery.data?.stages ?? EMPTY_STAGES;
+
+    // Owner-level permission for this tournament: hub owner, hub admin or platform admin.
+    // Resolved by the v3 overview endpoint, OR'd with the structure response exactly as on mobile
+    // (the structure answer is the one that lands first after a bracket action).
+    const canManage = !!(tournament?.canManage || structureQuery.data?.canManage);
+    // Before the tournament starts (status 0/1/2). Once it's LIVE (3) or Completed (4) the roster
+    // is locked into the bracket — no new join requests and no team removal.
+    const isPreStart = (tournament?.status ?? 99) < 3;
+    const isTeamTournament = !!tournament?.isTeamTournament;
+
+    // v3 tells us inline whether the caller already registered, so there's no CHECK_REGISTRATION
+    // round-trip. Only meaningful while registration is still open (0/1); other statuses hide the
+    // button anyway, which is why the mobile screen also leaves it false outside that window.
+    const isUserRegistered = (tournament?.status === 0 || tournament?.status === 1)
+        ? !!tournament?.hasUserRegistered
+        : false;
+
+    const participantsQuery = useTournamentParticipants(
+        id,
+        // The participants list only feeds the hero's join gate and the Players tab.
+        activeTab === 'overview' || activeTab === 'players',
+    );
+    const participants = participantsQuery.data ?? EMPTY_PARTICIPANTS;
+
+    const pendingRegistrationsQuery = useTournamentPendingRegistrations(
+        id,
+        canManage && ((activeTab === 'players' && playersTab === 'registrations')
+            || (activeTab === 'teams' && teamsTab === 'registrations')),
+    );
+    const pendingRegistrations = pendingRegistrationsQuery.data ?? EMPTY_REGISTRATIONS;
+
+    const teamsQuery = useTournamentTeams(id, user?.id, isTeamTournament);
+    const teams = teamsQuery.data?.teams ?? EMPTY_TEAMS;
+    const userTeam = teamsQuery.data?.userTeam ?? null;
+
+    const openTeamsQuery = useTournamentOpenTeams(id, isTeamTournament && activeTab === 'teams' && teamsTab === 'open');
+    const openTeams = openTeamsQuery.data ?? EMPTY_TEAMS;
+
+    // ─── Badge cascade (SignalR-fed, via BadgesContext) ──────────────────
+    // Pending team/solo registrations awaiting the organizer's approval.
+    const pendingRegCount = tournamentApprovals(id)?.registrations ?? 0;
+    // Open admin-help requests live in the bracket → badge the Bracket tab with them.
+    const adminHelpCount = tournamentApprovals(id)?.adminHelp ?? 0;
+    // Matches with a proposed result awaiting the organizer's approval.
+    const pendingApprovalsBadgeCount = tournamentApprovals(id)?.resultApprovals ?? 0;
+    // Whether this tournament was created with "results require approval" on. When it's off there
+    // is nothing to approve, so the Bracket-tab badge hides that portion entirely.
+    const requiresApproval = !!(
+        structureQuery.data?.requireResultApproval
+        || tournament?.requireResultApproval
+        || tournament?.RequireResultApproval
+    );
+
+    // The mobile screen lands on Teams/Players depending on the format; the tab list does the same
+    // here, so a solo tournament never leaves `teams` selected after the overview resolves.
+    useEffect(() => {
+        if (!tournament) return;
+        if (isTeamTournament && activeTab === 'players') setActiveTab('teams');
+        if (!isTeamTournament && activeTab === 'teams') setActiveTab('players');
+    }, [tournament, isTeamTournament, activeTab]);
+
+    const invalidate = useCallback((...keys: readonly (readonly unknown[])[]) => {
+        keys.forEach(queryKey => queryClient.invalidateQueries({ queryKey }));
+    }, [queryClient]);
+
+    // ─── Actions ─────────────────────────────────────────────────────────
+    const handleJoin = async () => {
+        if (!id || !user?.id) return;
+        setIsRegistering(true);
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.REGISTER_TOURNAMENT, {
+                method: 'POST',
+                body: JSON.stringify({ TournamentId: id, UserId: user.id, Status: 0 }),
+            });
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.message || 'Failed to join tournament');
+            }
+            showResult('success', 'Congratulations!', 'Successfully registered to the tournament!');
+            invalidate(tournamentKeys.overview(id));
+        } catch (err: any) {
+            showResult('error', 'Join Failed', getErrorMessage(err));
+        } finally {
+            setIsRegistering(false);
+        }
+    };
+
+    const handleJoinTeam = async (teamId: string, requiresTeamApproval?: boolean) => {
+        setJoiningTeamId(teamId);
+        try {
+            if (requiresTeamApproval) {
+                await requestJoinTeam(teamId);
+                showResult('success', 'Request Sent', 'Your join request was sent to the team captain!');
+            } else {
+                await joinTeam(teamId);
+                showResult('success', 'Success!', 'You have successfully joined the team!');
+            }
+            invalidate(tournamentKeys.overview(id), tournamentKeys.teams(id), tournamentKeys.openTeams(id));
+        } catch (err: unknown) {
+            showResult('error', requiresTeamApproval ? 'Request Failed' : 'Join Failed', getErrorMessage(err));
+        } finally {
+            setJoiningTeamId(null);
+        }
+    };
+
+    const handleCloseRegistration = async () => {
+        if (!id) return;
+        setIsRegistrationBusy(true);
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.CLOSE_REGISTRATION(id), { method: 'POST' });
+            if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
+            showResult('success', 'Success', 'Registration closed successfully!');
+            invalidate(tournamentKeys.overview(id));
+        } catch (err: any) {
+            showResult('error', 'Error', getErrorMessage(err));
+        } finally {
+            setIsRegistrationBusy(false);
+        }
+    };
+
+    const handleOpenRegistration = async () => {
+        if (!id) return;
+        setIsRegistrationBusy(true);
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.OPEN_REGISTRATION(id), { method: 'POST' });
+            if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
+            showResult('success', 'Success', 'Registration opened successfully!');
+            invalidate(tournamentKeys.overview(id));
+        } catch (err: any) {
+            showResult('error', 'Error', getErrorMessage(err));
+        } finally {
+            setIsRegistrationBusy(false);
+        }
+    };
+
+    const handleApprove = async (registrationId: string) => {
+        setProcessingId(registrationId);
+        try {
+            // The endpoint takes the bare id as a raw JSON string (a quoted GUID), not an object.
+            const response = await authenticatedFetch(ENDPOINTS.APPROVE_REGISTRATION, {
+                method: 'POST',
+                body: JSON.stringify(registrationId),
+            });
+            if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
+            showResult('success', 'Approved', 'Registration approved!');
+            invalidate(
+                tournamentKeys.pendingRegistrations(id),
+                tournamentKeys.participants(id),
+                tournamentKeys.overview(id),
+                tournamentKeys.teams(id),
+            );
+            refreshBadges();
+        } catch (err: any) {
+            showResult('error', 'Error', getErrorMessage(err));
+        } finally {
+            setProcessingId(null);
+        }
+    };
+
+    const handleReject = async (registrationId: string) => {
+        setProcessingId(registrationId);
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.REJECT_REGISTRATION, {
+                method: 'POST',
+                body: JSON.stringify(registrationId),
+            });
+            if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
+            showResult('success', 'Rejected', 'Registration rejected.');
+            invalidate(tournamentKeys.pendingRegistrations(id));
+            refreshBadges();
+        } catch (err: any) {
+            showResult('error', 'Error', getErrorMessage(err));
+        } finally {
+            setProcessingId(null);
+        }
+    };
+
+    const handleApproveAll = async () => {
+        if (pendingRegistrations.length === 0) return;
+
+        const ids = pendingRegistrations
+            .filter(reg => {
+                const isTeam = reg.isTeamRegistration || reg.IsTeamRegistration;
+                if (isTeam && tournament?.teamSize) {
+                    // A complete LINEUP is what makes a team approvable — reserves are optional, so
+                    // counting the whole roster would let a squad with a short side through.
+                    return rosterInfo(reg, tournament).isLineupFull;
+                }
+                return true;
+            })
+            // Deliberately `Id || id || registrationId` here while the row buttons read
+            // `id || registrationId || Id` — both orders are copied from the mobile screen.
+            .map(reg => reg.Id || reg.id || reg.registrationId);
+
+        if (ids.length === 0) return;
+
+        setProcessingId('all');
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.APPROVE_ALL_REGISTRATIONS, {
+                method: 'POST',
+                body: JSON.stringify(ids),
+            });
+            if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
+            showResult('success', 'Success', 'All registrations approved!');
+            invalidate(
+                tournamentKeys.pendingRegistrations(id),
+                tournamentKeys.participants(id),
+                tournamentKeys.overview(id),
+                tournamentKeys.teams(id),
+            );
+            refreshBadges();
+        } catch (err: any) {
+            showResult('error', 'Error', getErrorMessage(err));
+        } finally {
+            setProcessingId(null);
+        }
+    };
+
+    const handleRemoveParticipant = async (participantUserId: string) => {
+        if (!id) return;
+        // The confirmation stays up with a spinner and is dismissed in the finally, so it can't be
+        // clicked twice while the request is in flight.
+        setProcessingId(participantUserId);
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.REMOVE_PARTICIPANT(id, participantUserId), {
+                method: 'POST',
+            });
+            if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
+            showResult('success', 'Success', 'Participant removed successfully!');
+            invalidate(tournamentKeys.participants(id), tournamentKeys.overview(id));
+        } catch (err: any) {
+            showResult('error', 'Error', getErrorMessage(err));
+        } finally {
+            setProcessingId(null);
+            setRemoveParticipantTarget(null);
+        }
+    };
+
+    const handleRemoveTeam = async (teamId: string, teamName: string) => {
+        setRemovingTeamId(teamId);
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.REMOVE_TEAM_FROM_TOURNAMENT(id, teamId), {
+                method: 'POST',
+            });
+            if (!response.ok) throw new Error(await response.text().catch(() => 'Failed to remove team'));
+            showResult('success', 'Team Removed', `${teamName} has been removed from the tournament.`);
+            invalidate(tournamentKeys.teams(id), tournamentKeys.overview(id));
+        } catch (err: any) {
+            showResult('error', 'Error', getErrorMessage(err));
+        } finally {
+            setRemovingTeamId(null);
+            setRemoveTeamTarget(null);
+        }
+    };
+
+    // A swap rewrites the roster label on every match the outgoing player was in, so the bracket /
+    // standings have to be re-read too — the participant list alone would still show the old name
+    // inside the fixtures.
+    const handleParticipantSwapped = (incomingUsername: string) => {
+        setParticipantSwapTarget(null);
+        showResult('success', 'Player replaced', `${incomingUsername} has taken over the spot, with every result so far.`);
+        invalidate(tournamentKeys.participants(id), tournamentKeys.overview(id));
+    };
+
+    // ─── Bracket actions (organizer) ─────────────────────────────────────
+
+    /**
+     * Guards the entrant count before we bother the organiser with the draw picker (or the server)
+     * — Double Elimination can't build a losers bracket with fewer than 4.
+     */
+    const entrantCountTooLowMessage = (): string | null => {
+        const entrantCount = Number(tournament?.numberOfParticipants ?? 0);
+        if (tournament?.format === TournamentFormat.DoubleElimination && entrantCount > 0 && entrantCount < 4) {
+            return `Double Elimination requires at least 4 participants (currently ${entrantCount}).`;
+        }
+        return null;
+    };
+
+    const fetchDrawOptions = async () => {
+        if (!id) return;
+        setIsLoadingDrawOptions(true);
+        setDrawOptionsError(null);
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.BRACKET_DRAW_OPTIONS(id));
+            if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
+            const data = await response.json();
+            setDrawOptions(data?.result || data);
+        } catch (err: any) {
+            setDrawOptions(null);
+            setDrawOptionsError(getErrorMessage(err));
+        } finally {
+            setIsLoadingDrawOptions(false);
+        }
+    };
+
+    /**
+     * Formats with a real choice open the picker; the rest (League, Swiss) generate straight away
+     * with the random draw they've always used.
+     */
+    const handleStartBracket = () => {
+        const tooLow = entrantCountTooLowMessage();
+        if (tooLow) {
+            showResult('error', 'Cannot Create Bracket', tooLow);
+            return;
+        }
+
+        if (!SEEDING_CHOICE_FORMATS.includes(Number(tournament?.format))) {
+            // No draw to set up — but starting the tournament still notifies everyone, so confirm.
+            setShowStartConfirm(true);
+            return;
+        }
+
+        setDrawOptions(null);
+        setShowDrawModal(true);
+        fetchDrawOptions();
+    };
+
+    const handleCreateBracket = async (
+        seedingMode: BracketSeedingMode = BracketSeedingMode.Random,
+        drawPlan: BracketDrawPlan | null = null,
+    ) => {
+        if (!id) return;
+
+        const tooLow = entrantCountTooLowMessage();
+        if (tooLow) {
+            showResult('error', 'Cannot Create Bracket', tooLow);
+            return;
+        }
+
+        setIsCreatingBracket(true);
+        try {
+            const isGroupStage = tournament?.format === TournamentFormat.GroupStageWithKnockout;
+
+            const response = await authenticatedFetch(ENDPOINTS.CREATE_BRACKET, {
+                method: 'POST',
+                body: JSON.stringify({
+                    TournamentId: id,
+                    GroupsCount: isGroupStage ? (tournament?.groupsCount || null) : null,
+                    QualifiersPerGroup: isGroupStage ? (tournament?.qualifiersPerGroup || null) : null,
+                    SeedingMode: seedingMode,
+                    DrawPlan: drawPlan,
+                }),
+            });
+
+            if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
+
+            setShowDrawModal(false);
+            showResult('success', 'Success', 'Bracket created successfully!');
+            invalidate(tournamentKeys.structure(id), tournamentKeys.overview(id));
+        } catch (err: any) {
+            // The picker stays open on failure so a rejected plan can be corrected in place.
+            showResult('error', 'Error', getErrorMessage(err));
+        } finally {
+            setIsCreatingBracket(false);
+        }
+    };
+
+    /**
+     * Admin: draw (or re-draw) the knockout bracket from the finished group standings on demand.
+     * Shown after a reset, or whenever the groups are complete but the bracket hasn't been drawn.
+     */
+    const handleDrawBracket = async () => {
+        if (!id) return;
+        setIsResettingBracket(true);
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.DRAW_BRACKET(id), { method: 'POST' });
+            if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
+            showResult('success', 'Bracket Drawn', 'The knockout bracket has been drawn from the group standings.');
+            invalidate(tournamentKeys.structure(id), tournamentKeys.overview(id));
+        } catch (err: any) {
+            showResult('error', 'Error', getErrorMessage(err));
+        } finally {
+            setIsResettingBracket(false);
+        }
+    };
+
+    const performResetBracket = async () => {
+        if (!id) return;
+        setResetConfirmCount(null);
+        setIsResettingBracket(true);
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.RESET_BRACKET(id), { method: 'POST' });
+            if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
+            showResult(
+                'success',
+                'Bracket Reset',
+                'The knockout bracket was cleared. Fix any group result if needed, then draw the bracket again.',
+            );
+            invalidate(tournamentKeys.structure(id), tournamentKeys.overview(id));
+        } catch (err: any) {
+            showResult('error', 'Error', getErrorMessage(err));
+        } finally {
+            setIsResettingBracket(false);
+        }
+    };
+
+    const handleSwapSeeds = async (aId: string, bId: string) => {
+        if (!id) return;
+        setIsSwappingSeeds(true);
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.SWAP_BRACKET(id), {
+                method: 'POST',
+                body: JSON.stringify({ ParticipantAId: aId, ParticipantBId: bId }),
+            });
+            if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
+            setShowSwapBracketModal(false);
+            showResult('success', 'Positions Swapped', 'The two teams have switched places in the bracket.');
+            invalidate(tournamentKeys.structure(id));
+        } catch (err: any) {
+            showResult('error', 'Error', getErrorMessage(err));
+        } finally {
+            setIsSwappingSeeds(false);
+        }
+    };
+
+    const handleSaveSchedule = async (openAtStr: string | null, deadlineStr: string | null) => {
+        if (!id || !scheduleTarget) return;
+
+        const target = scheduleTarget;
+        setScheduleTarget(null);
+
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.SET_ROUND_SCHEDULE(id), {
+                method: 'PUT',
+                body: JSON.stringify({
+                    RoundNumber: target.roundNumber,
+                    Deadline: deadlineStr ? new Date(deadlineStr.replace(' ', 'T')).toISOString() : null,
+                    RoundStart: openAtStr ? new Date(openAtStr.replace(' ', 'T')).toISOString() : null,
+                    StageId: target.stageId ?? null,
+                    // Declarative save: an empty field in the modal means "no open time" (round is
+                    // open) / "no deadline" — without these flags the backend treats null as "keep".
+                    ClearRoundStart: !openAtStr,
+                    ClearDeadline: !deadlineStr,
+                }),
+            });
+
+            if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
+
+            showResult('success', 'Success', 'Round schedule updated successfully!');
+            invalidate(tournamentKeys.structure(id));
+        } catch (err: any) {
+            showResult('error', 'Error', getErrorMessage(err));
+        }
+    };
+
+    // ─── Match modal + admin inboxes ─────────────────────────────────────
+    const fetchAdminHelpRequests = useCallback(async () => {
+        if (!id) return;
+        setIsLoadingAdminHelp(true);
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.GET_ADMIN_HELP_REQUESTS(id));
+            if (!response.ok) return;
+            const data = await response.json();
+            setAdminHelpRequests((Array.isArray(data) ? data : []).map((it: any): AdminHelpRequestItem => ({
+                matchId: it.matchId || it.MatchId,
+                teamMatchId: it.teamMatchId ?? it.TeamMatchId ?? null,
+                roundNumber: it.roundNumber ?? it.RoundNumber ?? null,
+                groupName: it.groupName ?? it.GroupName ?? null,
+                homeTeamName: it.homeTeamName ?? it.HomeTeamName ?? null,
+                awayTeamName: it.awayTeamName ?? it.AwayTeamName ?? null,
+                status: it.status ?? it.Status ?? 0,
+                scheduledStartTime: it.scheduledStartTime ?? it.ScheduledStartTime ?? null,
+                requestedByUserId: it.requestedByUserId ?? it.RequestedByUserId ?? null,
+                requestedByUsername: it.requestedByUsername ?? it.RequestedByUsername ?? null,
+                requestedOn: it.requestedOn ?? it.RequestedOn ?? null,
+                homeUserId: it.homeUserId ?? it.HomeUserId ?? null,
+                homeUsername: it.homeUsername ?? it.HomeUsername ?? null,
+                homeAvatarUrl: it.homeAvatarUrl ?? it.HomeAvatarUrl ?? null,
+                awayUserId: it.awayUserId ?? it.AwayUserId ?? null,
+                awayUsername: it.awayUsername ?? it.AwayUsername ?? null,
+                awayAvatarUrl: it.awayAvatarUrl ?? it.AwayAvatarUrl ?? null,
+            })));
+        } catch (err) {
+            console.error('Admin help requests fetch error:', err);
+        } finally {
+            setIsLoadingAdminHelp(false);
+        }
+    }, [id]);
+
+    const fetchPendingApprovals = async () => {
+        if (!id || !canManage || !requiresApproval) return;
+        setIsLoadingApprovals(true);
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.GET_PENDING_APPROVALS(id));
+            if (!response.ok) return;
+            const data = await response.json();
+            setPendingApprovals((Array.isArray(data) ? data : []).map((it: any): PendingApprovalItem => ({
+                matchId: it.matchId || it.MatchId,
+                roundNumber: it.roundNumber ?? it.RoundNumber ?? null,
+                groupName: it.groupName ?? it.GroupName ?? null,
+                homeTeamName: it.homeTeamName ?? it.HomeTeamName ?? null,
+                awayTeamName: it.awayTeamName ?? it.AwayTeamName ?? null,
+                status: it.status ?? it.Status ?? 0,
+                scheduledStartTime: it.scheduledStartTime ?? it.ScheduledStartTime ?? null,
+                proposedHomeScore: it.proposedHomeScore ?? it.ProposedHomeScore ?? null,
+                proposedAwayScore: it.proposedAwayScore ?? it.ProposedAwayScore ?? null,
+                proposedByUserId: it.proposedByUserId ?? it.ProposedByUserId ?? null,
+                proposedByUsername: it.proposedByUsername ?? it.ProposedByUsername ?? null,
+                homeUserId: it.homeUserId ?? it.HomeUserId ?? null,
+                homeUsername: it.homeUsername ?? it.HomeUsername ?? null,
+                homeAvatarUrl: it.homeAvatarUrl ?? it.HomeAvatarUrl ?? null,
+                awayUserId: it.awayUserId ?? it.AwayUserId ?? null,
+                awayUsername: it.awayUsername ?? it.AwayUsername ?? null,
+                awayAvatarUrl: it.awayAvatarUrl ?? it.AwayAvatarUrl ?? null,
+            })));
+            // Reconcile the pill/tab badge with the authoritative list just fetched. The badge
+            // cascade normally updates via the BadgesUpdated push, but that push is lost when the
+            // SignalR connection is down — leaving a stale count that this fetch proves wrong.
+            refreshBadges();
+        } catch (err) {
+            console.error('Pending approvals fetch error:', err);
+        } finally {
+            setIsLoadingApprovals(false);
+        }
+    };
+
+    // Admins see the help-request inbox on the bracket tab; refresh whenever it opens.
+    useEffect(() => {
+        if (activeTab === 'bracket' && canManage) fetchAdminHelpRequests();
+    }, [activeTab, canManage, fetchAdminHelpRequests]);
+
+    /**
+     * A bracket card was clicked. Same gate as mobile's handleMatchPress: both sides present and a
+     * status the modal can render. A locked round is view-only for non-organizers, so it doesn't open.
+     */
+    const handleMatchClick = (match: BracketMatchData) => {
+        if (!match.home || !match.away) return;
+        // Pending (1), Live (2), Completed (3, 4) and NoShow (5). A no-show is terminal but
+        // reversible — the modal is where an admin undoes it, so it must stay openable.
+        if (![1, 2, 3, 4, 5].includes(Number(match.status))) return;
+        if (match.isRoundLocked && !canManage) {
+            showResult('info', 'Round Locked', 'Unlocks when all matches in the previous round are completed');
+            return;
+        }
+        setSelectedMatch({ ...match, canRevert: match.canRevert ?? (match as any).CanRevert ?? false });
+        setMatchModalDefaultTab('match');
+    };
+
+    const handleExportBracketPdf = async (includeSchedule = false) => {
+        if (!id) return;
+        setIsExportingPdf(true);
+        try {
+            const suffix = includeSchedule ? '_schedule' : '';
+            await downloadAuthenticatedFile(
+                ENDPOINTS.EXPORT_BRACKET_PDF(id, includeSchedule),
+                `${safeFileBase(tournament?.name, id)}_bracket${suffix}.pdf`,
+            );
+        } catch (err: any) {
+            showResult('error', 'Export Failed', err?.message || 'Could not export the bracket PDF.');
+        } finally {
+            setIsExportingPdf(false);
+        }
+    };
+
+    /**
+     * The schedule option only changes the PDF for group-stage / league tournaments (it adds
+     * round-by-round fixture pages there); a pure bracket would export an identical file either way.
+     * So only offer the chooser when it actually matters — otherwise export directly.
+     */
+    const scheduleAffectsExport = stages.some(s => {
+        const t = s.type ?? s.Type;
+        return t === StageType.GroupStage || t === StageType.League;
+    });
+
+    const handleExportPress = () => {
+        if (scheduleAffectsExport) setShowExportModal(true);
+        else handleExportBracketPdf(false);
+    };
+
+    /**
+     * Team-tournament bracket card. Its `id` is the TEAM match id, which the solo modal can't render
+     * (it would resolve a sub-match out of the tie and show an empty 0:0), so it opens the team
+     * overview instead. Same round-lock gate as the solo path.
+     */
+    const handleTeamMatchClick = (match: BracketMatchData) => {
+        if (!match.home || !match.away) return;
+        if (match.isRoundLocked && !canManage) {
+            showResult('info', 'Round Locked', 'Unlocks when all matches in the previous round are completed');
+            return;
+        }
+        if (!match.id) return;
+        setSelectedTeamMatchId(match.id);
+    };
+
+    /**
+     * Drill from one game of a tie into the shared match page (result · chat · stream). The team
+     * modal has no reporting surface of its own — this reshapes the sub-match into the partial the
+     * solo modal expects, exactly as mobile's handleOpenSubMatchFromTeam does.
+     */
+    const handleOpenSubMatchFromTeam = (sub: SubMatchDto, tab: 'match' | 'chat') => {
+        // Backend MatchStatus: 1 Pending, 2 Scheduled, 3 Live, 4 Completed, 5 NoShow. Only Completed
+        // (or an explicit winner — a draw can be Completed without one) means the game has a result.
+        // Don't infer "done" from non-null scores: revert/edit can leave 0:0 ghosts on a Pending row,
+        // which would flip a never-played game into the Final Score / Edit-Delete view.
+        const isDone = !!sub.winnerUserId || sub.status === 'Completed' || sub.status === 4;
+
+        // The solo modal derives 'completed' / 'ready_phase' from a NUMERIC code (3 = completed →
+        // result + edit/delete; 2 = ready → the report form). A string here falls through to the
+        // default and wrongly shows the submit form on a played game.
+        const numericStatus = isDone ? 3 : 2;
+
+        // Players keep edit/delete on their own finished game when no approval gate is in play;
+        // hub owners/admins already get them via the modal's privileged path.
+        const me = user?.id?.toLowerCase();
+        const isPlayerOfSub = !!me && (
+            sub.homePlayer?.userId?.toLowerCase() === me ||
+            sub.awayPlayer?.userId?.toLowerCase() === me
+        );
+
+        setReturnToTeamMatchId(selectedTeamMatchId);
+        setSelectedTeamMatchId(null);
+        setSelectedMatch({
+            id: sub.matchId,
+            status: numericStatus,
+            roundName: 'Team Match',
+            home: sub.homePlayer
+                ? { participantId: '', seed: 0, isWinner: false, userId: sub.homePlayer.userId, username: sub.homePlayer.username, score: sub.homeScore ?? null }
+                : null,
+            away: sub.awayPlayer
+                ? { participantId: '', seed: 0, isWinner: false, userId: sub.awayPlayer.userId, username: sub.awayPlayer.username, score: sub.awayScore ?? null }
+                : null,
+            canRevert: isDone && isPlayerOfSub && !requiresApproval,
+            isRoundLocked: false,
+        } as Partial<BracketMatchData>);
+        setMatchModalDefaultTab(tab);
+    };
+
+    /**
+     * Closing the solo modal. If the game was opened from a tie, drop back onto the team overview —
+     * unless the modal closed on its way to a player's profile, in which case the route has already
+     * changed and re-raising the team modal over the new page would be wrong.
+     */
+    const handleCloseMatchModal = () => {
+        setSelectedMatch(null);
+        if (!returnToTeamMatchId) return;
+        const back = returnToTeamMatchId;
+        const from = window.location.pathname;
+        setReturnToTeamMatchId(null);
+        setTimeout(() => {
+            if (window.location.pathname === from) setSelectedTeamMatchId(back);
+        }, 0);
+    };
+
+    /**
+     * The admin picked a problematic match — open it like a regular bracket match so the chat tab and
+     * the resolve action are available. Land on chat, where the conversation that triggered it lives.
+     */
+    const handleHelpRequestSelect = (item: AdminHelpRequestItem) => {
+        setShowAdminHelpModal(false);
+        setSelectedMatch(inboxMatchShell(item.matchId, item.status, item.groupName, item.roundNumber, item.scheduledStartTime, {
+            homeUserId: item.homeUserId, homeUsername: item.homeUsername,
+            awayUserId: item.awayUserId, awayUsername: item.awayUsername,
+        }));
+        setMatchModalDefaultTab('chat');
+    };
+
+    /** The admin clicked a match awaiting result approval — open it on the match tab. */
+    const handleApprovalSelect = (item: PendingApprovalItem) => {
+        setShowApprovalsModal(false);
+        setSelectedMatch(inboxMatchShell(item.matchId, item.status, item.groupName, item.roundNumber, item.scheduledStartTime, {
+            homeUserId: item.homeUserId, homeUsername: item.homeUsername,
+            awayUserId: item.awayUserId, awayUsername: item.awayUsername,
+        }));
+        setMatchModalDefaultTab('match');
+    };
+
+    /**
+     * The match modal reports something changed. The backend now returns the refreshed structure
+     * inline on matchResult / approve / reject, but a react-query cache is the source of truth here,
+     * so we invalidate rather than write the payload in — one refetch, no divergence risk.
+     */
+    const handleMatchUpdated = () => {
+        invalidate(tournamentKeys.structure(id), tournamentKeys.overview(id));
+        // Pill counts come from the BadgesContext cascade; an organizer approving someone else's
+        // result isn't pushed on every path, so invalidate eagerly.
+        refreshBadges();
+        // The HELP REQUESTS pill renders from this locally fetched list (not the cascade), and
+        // resolving from the match modal doesn't re-enter the bracket tab.
+        if (canManage) fetchAdminHelpRequests();
+    };
+
+    /**
+     * Mobile renders a shareable tournament card image (ShareTournamentCardModal + expo-sharing).
+     * The web equivalent is the platform share sheet where it exists, falling back to copying the
+     * link — the image card is not ported.
+     */
+    const handleShare = async () => {
+        const url = `${window.location.origin}/tournament/${id}`;
+        const title = tournament?.name || 'Tournament';
+        try {
+            if (navigator.share) {
+                await navigator.share({ title, url });
+                return;
+            }
+            await navigator.clipboard.writeText(url);
+            showResult('success', 'Link copied', 'The tournament link is on your clipboard.');
+        } catch {
+            // A dismissed share sheet rejects too — nothing to report in that case.
+        }
+    };
+
+    const handleRefresh = useCallback(() => {
+        invalidate(
+            tournamentKeys.overview(id),
+            tournamentKeys.structure(id),
+            tournamentKeys.participants(id),
+            tournamentKeys.pendingRegistrations(id),
+            tournamentKeys.teams(id),
+            tournamentKeys.openTeams(id),
+        );
+    }, [id, invalidate]);
+
+    // ─── Full-page states ────────────────────────────────────────────────
+    // react-query parks a query in fetchStatus 'paused' — not 'error' — when it can't reach the
+    // network at all. Checked before isPending, or this renders a spinner that never resolves.
+    const isOffline = overviewQuery.fetchStatus === 'paused' && !tournament;
+
+    if (isOffline) {
+        return (
+            <div>
+                <PageHeader title="Tournament" showBack backTo="/tournaments" />
+                <div className="flex flex-col items-center justify-center py-24 px-6">
+                    <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center mb-4">
+                        <WifiOff size={28} className="text-warning" />
+                    </div>
+                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">You appear to be offline</p>
+                    <p className="text-xs text-slate-600 text-center">
+                        This tournament will load as soon as the connection is back.
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
+    if (overviewQuery.isPending) {
+        return (
+            <div>
+                <PageHeader title="Tournament" showBack backTo="/tournaments" />
+                <div className="flex flex-col items-center justify-center py-24">
+                    <Loader2 size={32} className="animate-spin text-primary" />
+                    <p className="text-muted-foreground mt-4">Loading tournament...</p>
+                </div>
+            </div>
+        );
+    }
+
+    if (overviewQuery.isError || !tournament) {
+        return (
+            <div>
+                <PageHeader title="Tournament" showBack backTo="/tournaments" />
+                <div className="flex flex-col items-center justify-center py-24 px-6">
+                    <AlertCircle size={48} className="text-destructive" />
+                    <p className="text-destructive mt-4 text-center font-medium">
+                        {overviewQuery.error ? getErrorMessage(overviewQuery.error) : 'Tournament not found'}
+                    </p>
+                    <Button onClick={() => overviewQuery.refetch()} className="mt-6">Retry</Button>
+                </div>
+            </div>
+        );
+    }
+
+    const tabs: PremiumTabItem[] = [
+        { label: 'Overview', value: 'overview', icon: <LayoutGrid size={12} /> },
+        {
+            label: 'Bracket',
+            value: 'bracket',
+            icon: <GitMerge size={12} />,
+            // Result approvals (when required) + open admin-help requests both live in the bracket.
+            // Both counts come from BadgesContext (SignalR-fed) so this stays live without any extra
+            // fetching.
+            badge: ((canManage && requiresApproval ? pendingApprovalsBadgeCount : 0) + adminHelpCount) || undefined,
+            badgeTone: 'alert',
+        },
+        isTeamTournament
+            ? {
+                label: 'Teams', value: 'teams', icon: <Users size={12} />,
+                badge: canManage && pendingRegCount > 0 ? pendingRegCount : undefined,
+                badgeTone: 'alert' as const,
+            }
+            : {
+                label: 'Players', value: 'players', icon: <Users size={12} />,
+                badge: canManage && pendingRegCount > 0 ? pendingRegCount : undefined,
+                badgeTone: 'alert' as const,
+            },
+    ];
+
+    const isRefreshing = overviewQuery.isRefetching || participantsQuery.isRefetching
+        || teamsQuery.isRefetching || structureQuery.isRefetching;
+
+    // Computed here (not inside BracketTab) because the Swap Seeds modal is a page-level modal and
+    // needs the same list the button's enabled state was derived from.
+    const swappableTeams = getSwappableBracketTeams(stages);
+
+    /**
+     * Admin inbox pills, rendered inline with the bracket's zoom controls (left side of the same
+     * row). The counts come from BadgesContext (SignalR-fed) so they stay live without extra
+     * fetching — deliberately NOT Math.max'd with the loaded lists: after an approve the push drops
+     * the badge, but the stale list would keep the old higher number on screen.
+     */
+    const adminPills = canManage ? (
+        <div className="flex flex-row items-center gap-1.5 flex-wrap">
+            <button
+                type="button"
+                onClick={() => { setShowAdminHelpModal(true); fetchAdminHelpRequests(); }}
+                className={cn(
+                    'flex flex-row items-center gap-1.5 px-2.5 py-1 rounded-full border transition-colors',
+                    adminHelpRequests.length > 0
+                        ? 'bg-warning/10 border-warning/30 text-warning'
+                        : 'bg-white/[0.04] border-white/[0.08] text-slate-500 hover:text-slate-300',
+                )}
+            >
+                <Hand size={12} />
+                <span className="text-[10px] font-black uppercase tracking-wide">Help Requests</span>
+                {adminHelpRequests.length > 0 && (
+                    <span className="min-w-[16px] h-4 px-1 rounded-full bg-warning flex items-center justify-center text-[9px] font-black text-primary-foreground">
+                        {adminHelpRequests.length}
+                    </span>
+                )}
+            </button>
+            {requiresApproval && (
+                <button
+                    type="button"
+                    onClick={() => { setShowApprovalsModal(true); fetchPendingApprovals(); }}
+                    className={cn(
+                        'flex flex-row items-center gap-1.5 px-2.5 py-1 rounded-full border transition-colors',
+                        pendingApprovalsBadgeCount > 0
+                            ? 'bg-primary/10 border-primary/30 text-primary'
+                            : 'bg-white/[0.04] border-white/[0.08] text-slate-500 hover:text-slate-300',
+                    )}
+                >
+                    <CheckCheck size={12} />
+                    <span className="text-[10px] font-black uppercase tracking-wide">Approvals</span>
+                    {pendingApprovalsBadgeCount > 0 && (
+                        <span className="min-w-[16px] h-4 px-1 rounded-full bg-primary flex items-center justify-center text-[9px] font-black text-primary-foreground">
+                            {pendingApprovalsBadgeCount}
+                        </span>
+                    )}
+                </button>
+            )}
+        </div>
+    ) : null;
+
+    return (
+        <div className="pb-8">
+            <PageHeader
+                title="Tournament"
+                showBack
+                backTo="/tournaments"
+                rightElement={
+                    <>
+                        {/* Export is only meaningful once there's a bracket to export, so it appears
+                            with the bracket tab — same gate as mobile. Open to any viewer. */}
+                        {activeTab === 'bracket' && stages.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={handleExportPress}
+                                disabled={isExportingPdf}
+                                aria-label="Export bracket as PDF"
+                                title="Export bracket as PDF"
+                                className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors disabled:opacity-50"
+                            >
+                                {isExportingPdf ? <Loader2 size={18} className="animate-spin" /> : <FileDown size={18} />}
+                            </button>
+                        )}
+                        {/* Pull-to-refresh has no web equivalent — an explicit button takes its place. */}
+                        <button
+                            type="button"
+                            onClick={handleRefresh}
+                            aria-label="Refresh"
+                            className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors"
+                        >
+                            <RefreshCw size={18} className={cn(isRefreshing && 'animate-spin')} />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleShare}
+                            aria-label="Share tournament"
+                            className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-foreground hover:bg-white/10 transition-colors"
+                        >
+                            <Share2 size={18} />
+                        </button>
+                    </>
+                }
+            />
+
+            <div className="animate-slide-up">
+                <TournamentHero
+                    tournament={tournament}
+                    user={user}
+                    participants={participants}
+                    teams={teams}
+                    userTeam={userTeam}
+                    isLoadingTeams={teamsQuery.isPending && isTeamTournament}
+                    isUserRegistered={isUserRegistered}
+                    isJoining={isRegistering}
+                    onJoin={handleJoin}
+                    onRegisterTeam={() => setShowTeamRegistration(true)}
+                />
+
+                <div className="px-5 mt-2 mb-4">
+                    <PremiumTabs
+                        tabs={tabs}
+                        activeTab={activeTab}
+                        onTabChange={val => setActiveTab(val as MainTab)}
+                        className="lg:max-w-2xl"
+                    />
+                </div>
+
+                {activeTab === 'overview' && (
+                    <OverviewTab
+                        tournament={tournament}
+                        canManage={canManage}
+                        userTeam={userTeam}
+                        isLoadingTeams={teamsQuery.isPending && isTeamTournament}
+                        isRegistrationBusy={isRegistrationBusy}
+                        onOpenRegistration={handleOpenRegistration}
+                        onCloseRegistration={handleCloseRegistration}
+                    />
+                )}
+
+                {activeTab === 'bracket' && (
+                    <BracketTab
+                        tournament={tournament}
+                        stages={stages}
+                        user={user}
+                        canManage={canManage}
+                        isPending={structureQuery.isPending}
+                        isOffline={structureQuery.fetchStatus === 'paused' && !structureQuery.data}
+                        isError={structureQuery.isError}
+                        onRetry={() => structureQuery.refetch()}
+                        // Team fixtures deliberately have no handler: their matchId is a TEAM-match
+                        // id, and the solo modal resolves a *sub*-match out of that payload — it
+                        // would open on an empty 0:0 pairing. Mobile routes those to
+                        // TeamMatchDetailModal, which is not ported. Their participant rows still
+                        // link to profiles (BracketMatch's own no-handler fallback).
+                        onMatchClick={isTeamTournament ? handleTeamMatchClick : handleMatchClick}
+                        onEditDeadline={setScheduleTarget}
+                        headerLeft={adminPills}
+                        isCreatingBracket={isCreatingBracket}
+                        isResettingBracket={isResettingBracket}
+                        onCreateBracket={handleStartBracket}
+                        onDrawBracket={handleDrawBracket}
+                        onResetBracket={setResetConfirmCount}
+                        onSwapSeeds={() => setShowSwapBracketModal(true)}
+                        swappableTeamCount={swappableTeams.length}
+                    />
+                )}
+
+                {activeTab === 'players' && !isTeamTournament && (
+                    <PlayersTab
+                        tournament={tournament}
+                        user={user}
+                        canManage={canManage}
+                        playersTab={playersTab}
+                        onPlayersTabChange={setPlayersTab}
+                        participants={participants}
+                        isLoadingParticipants={participantsQuery.isPending}
+                        pendingRegistrations={pendingRegistrations}
+                        isLoadingPending={pendingRegistrationsQuery.isPending || processingId === 'all'}
+                        pendingRegCount={pendingRegCount}
+                        processingId={processingId}
+                        onApprove={handleApprove}
+                        onReject={handleReject}
+                        onApproveAll={handleApproveAll}
+                        onRemoveParticipant={setRemoveParticipantTarget}
+                        onSwapParticipant={setParticipantSwapTarget}
+                    />
+                )}
+
+                {activeTab === 'teams' && isTeamTournament && (
+                    <TeamsTab
+                        tournament={tournament}
+                        canManage={canManage}
+                        isPreStart={isPreStart}
+                        teamsTab={teamsTab}
+                        onTeamsTabChange={setTeamsTab}
+                        teams={teams}
+                        isLoadingTeams={teamsQuery.isPending}
+                        openTeams={openTeams}
+                        isLoadingOpenTeams={openTeamsQuery.isPending}
+                        pendingRegistrations={pendingRegistrations}
+                        isLoadingPending={pendingRegistrationsQuery.isPending || processingId === 'all'}
+                        pendingRegCount={pendingRegCount}
+                        userTeam={userTeam}
+                        isUserRegistered={isUserRegistered}
+                        expandedTeamId={expandedTeamId}
+                        onToggleTeam={setExpandedTeamId}
+                        joiningTeamId={joiningTeamId}
+                        onJoinTeam={handleJoinTeam}
+                        removingTeamId={removingTeamId}
+                        onRemoveTeam={(teamId, teamName) => setRemoveTeamTarget({ teamId, teamName })}
+                        processingId={processingId}
+                        onApprove={handleApprove}
+                        onReject={handleReject}
+                        onApproveAll={handleApproveAll}
+                    />
+                )}
+            </div>
+
+            {/* ─── Modals ─────────────────────────────────────────────────── */}
+            <StatusModal
+                visible={showStatusModal}
+                type={statusModalConfig.type}
+                title={statusModalConfig.title}
+                message={statusModalConfig.message}
+                onClose={() => setShowStatusModal(false)}
+            />
+
+            <TeamRegistrationModal
+                visible={showTeamRegistration}
+                onClose={() => setShowTeamRegistration(false)}
+                tournamentId={id}
+                onTeamJoined={() => {
+                    setShowTeamRegistration(false);
+                    invalidate(tournamentKeys.teams(id), tournamentKeys.overview(id));
+                }}
+            />
+
+            <SwapParticipantModal
+                visible={!!participantSwapTarget}
+                onClose={() => setParticipantSwapTarget(null)}
+                tournamentId={id}
+                outgoing={participantSwapTarget}
+                onSwapped={handleParticipantSwapped}
+            />
+
+            {/* Removing an entrant deletes their spot outright — unlike a swap, nothing inherits it. */}
+            <ConfirmationModal
+                visible={!!removeParticipantTarget}
+                onClose={() => setRemoveParticipantTarget(null)}
+                onConfirm={() => removeParticipantTarget && handleRemoveParticipant(removeParticipantTarget.userId)}
+                title="Remove this player?"
+                message={`${removeParticipantTarget?.username} is taken out of the tournament along with their registration.\n\nTo hand their spot to someone else instead — keeping the seed and any results — use the swap button.`}
+                confirmText="Remove player"
+                isLoading={processingId === removeParticipantTarget?.userId}
+                stacked
+            />
+
+            {/* Mobile uses a native Alert for this one; the web gets the same ConfirmationModal as
+                every other destructive action here. */}
+            <ConfirmationModal
+                visible={!!removeTeamTarget}
+                onClose={() => setRemoveTeamTarget(null)}
+                onConfirm={() => removeTeamTarget && handleRemoveTeam(removeTeamTarget.teamId, removeTeamTarget.teamName)}
+                title="Remove Team"
+                message={`Are you sure you want to remove "${removeTeamTarget?.teamName}" from this tournament?`}
+                confirmText="Remove"
+                isLoading={removingTeamId === removeTeamTarget?.teamId}
+            />
+
+            {/* ─── Bracket organizer modals ───────────────────────────────── */}
+            <BracketDrawModal
+                visible={showDrawModal}
+                onClose={() => setShowDrawModal(false)}
+                options={drawOptions}
+                loading={isLoadingDrawOptions}
+                error={drawOptionsError}
+                busy={isCreatingBracket}
+                onRetry={fetchDrawOptions}
+                onConfirm={(mode, plan) => handleCreateBracket(mode, plan)}
+            />
+
+            {/* Formats with no draw choice (League, Swiss) still notify everyone on start. */}
+            <ConfirmationModal
+                visible={showStartConfirm}
+                onClose={() => setShowStartConfirm(false)}
+                onConfirm={() => { setShowStartConfirm(false); handleCreateBracket(); }}
+                title="Start the tournament?"
+                message={`The ${getTournamentFormatLabel(Number(tournament.format))} schedule is generated from a random draw.\n\nEveryone registered gets a notification and the tournament goes live.`}
+                confirmText="Generate bracket"
+                isDestructive={false}
+                stacked
+            />
+
+            {/* Destructive — confirm first, surfacing how many fixtures will be deleted. Only
+                reachable when no knockout match has been played (front + back guards), so the
+                wording doesn't mention discarding results. Mobile uses a native Alert here. */}
+            <ConfirmationModal
+                visible={resetConfirmCount !== null}
+                onClose={() => setResetConfirmCount(null)}
+                onConfirm={performResetBracket}
+                title="Reset bracket?"
+                message={`This deletes the current knockout bracket${resetConfirmCount ? ` (${resetConfirmCount} matches)` : ''}. Group standings are kept — you can then correct a group result and re-draw the bracket.`}
+                confirmText="Reset bracket"
+                isLoading={isResettingBracket}
+                stacked
+            />
+
+            <SwapBracketModal
+                visible={showSwapBracketModal}
+                onClose={() => setShowSwapBracketModal(false)}
+                teams={showSwapBracketModal ? swappableTeams : []}
+                onConfirm={handleSwapSeeds}
+                busy={isSwappingSeeds}
+            />
+
+            <RoundScheduleModal
+                visible={!!scheduleTarget}
+                onClose={() => setScheduleTarget(null)}
+                onSave={handleSaveSchedule}
+                roundNumber={scheduleTarget?.roundNumber || 0}
+                initialOpenAt={scheduleTarget?.roundOpenAt || undefined}
+                initialDeadline={scheduleTarget?.currentDeadline || undefined}
+            />
+
+            {/* ─── Match modal + admin inboxes ────────────────────────────── */}
+            {selectedMatch && (
+                <MatchDetailsModal
+                    visible
+                    onClose={handleCloseMatchModal}
+                    matchId={selectedMatch.id ?? ''}
+                    tournamentId={id}
+                    tournamentName={tournament.name}
+                    roundName={(selectedMatch as any).roundName || 'Match Details'}
+                    opponentName={selectedMatch.away?.username ?? ''}
+                    // parseUtcDate, not new Date(): backend timestamps carry no Z suffix, so raw
+                    // parsing reads the UTC clock as local and shows a shifted kick-off time.
+                    scheduledTime={selectedMatch.startTime
+                        ? parseUtcDate(selectedMatch.startTime).toLocaleString(undefined, {
+                            day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+                        })
+                        : undefined}
+                    // Bracket matches already carry their round deadline, so the modal can show it
+                    // immediately instead of waiting for the details round-trip to fill it in.
+                    deadline={selectedMatch.roundDeadline ?? undefined}
+                    status={toModalStatus(selectedMatch.status)}
+                    home={selectedMatch.home ?? undefined}
+                    away={selectedMatch.away ?? undefined}
+                    evidences={(selectedMatch as any).evidences}
+                    hubOwnerId={structureQuery.data?.hubOwnerId}
+                    canManage={canManage}
+                    isRoundLocked={selectedMatch.isRoundLocked}
+                    canRevert={selectedMatch.canRevert}
+                    stage={selectedMatch.stage}
+                    nextMatchId={selectedMatch.nextMatchId}
+                    nextMatchLoserBracketId={selectedMatch.nextMatchLoserBracketId}
+                    requireResultApproval={requiresApproval}
+                    tournamentStatus={Number(tournament.status)}
+                    defaultTab={matchModalDefaultTab}
+                    onMatchUpdate={handleMatchUpdated}
+                />
+            )}
+
+            <ExportBracketModal
+                visible={showExportModal}
+                onClose={() => setShowExportModal(false)}
+                onSelect={handleExportBracketPdf}
+            />
+
+            {selectedTeamMatchId && (
+                <TeamMatchDetailModal
+                    visible
+                    onClose={() => setSelectedTeamMatchId(null)}
+                    matchId={selectedTeamMatchId}
+                    tournamentId={id}
+                    hubOwnerId={structureQuery.data?.hubOwnerId}
+                    canManage={canManage}
+                    currentUserId={user?.id}
+                    onOpenSubMatch={handleOpenSubMatchFromTeam}
+                    // A tie-break nomination or a game result changes the bracket and the rosters'
+                    // lineup state, so refresh both — the same pair mobile refetches here.
+                    onMatchUpdate={() => {
+                        invalidate(tournamentKeys.structure(id));
+                        if (isTeamTournament) invalidate(tournamentKeys.teams(id));
+                    }}
+                />
+            )}
+
+            <AdminHelpRequestsModal
+                visible={showAdminHelpModal}
+                onClose={() => setShowAdminHelpModal(false)}
+                requests={adminHelpRequests}
+                isLoading={isLoadingAdminHelp}
+                onSelect={handleHelpRequestSelect}
+            />
+
+            <PendingApprovalsModal
+                visible={showApprovalsModal}
+                onClose={() => setShowApprovalsModal(false)}
+                items={pendingApprovals}
+                isLoading={isLoadingApprovals}
+                onSelect={handleApprovalSelect}
+            />
+        </div>
+    );
+}

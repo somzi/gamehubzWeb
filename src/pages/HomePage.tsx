@@ -15,6 +15,8 @@ import {
 import { FeedCard } from '../components/cards/FeedCard';
 import { MatchScheduleCard } from '../components/match/MatchScheduleCard';
 import { HighlightsModal } from '../components/modals/HighlightsModal';
+import { MatchDetailsModal } from '../components/modals/MatchDetailsModal';
+import type { MatchStatus } from '../components/modals/MatchDetailsModal';
 import { PlayerAvatar } from '../components/ui/PlayerAvatar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useAuth } from '../context/AuthContext';
@@ -36,6 +38,8 @@ export default function HomePage() {
     const { user } = useAuth();
     const queryClient = useQueryClient();
     const [showHighlightsModal, setShowHighlightsModal] = useState(false);
+    // The match whose modal is open, plus the state its card was rendered in.
+    const [selectedMatch, setSelectedMatch] = useState<{ match: MatchOverviewDto; status: MatchStatus } | null>(null);
     const [collapsed, setCollapsed] = useState<Record<SectionKey, boolean>>({
         attention: false,
         active: false,
@@ -110,6 +114,21 @@ export default function HomePage() {
     }, [queryClient]);
 
     const openTournament = useCallback((id: string) => navigate(`/tournament/${id}`), [navigate]);
+
+    /**
+     * A home match card opens the full match modal — the same one the bracket uses. On mobile the
+     * card owns its own near-duplicate copy of that modal; here there is one implementation and the
+     * card is purely the face of it (see MatchScheduleCard's note).
+     *
+     * The home feed carries no bracket context (hubOwnerId, stage, next-match links), so the modal
+     * falls back to what /details/full reports — enough for a participant to set availability,
+     * report a result, chat and stream, which is all this entry point is for.
+     */
+    const openMatch = useCallback((match: MatchOverviewDto, status: MatchStatus) => {
+        const matchId = match.id || match.matchId;
+        if (!matchId) return;
+        setSelectedMatch({ match, status });
+    }, []);
 
     const greeting = useMemo(() => {
         const h = new Date().getHours();
@@ -211,7 +230,7 @@ export default function HomePage() {
                                         opponentAvatarUrl={match.opponentAvatarUrl}
                                         status="pending_availability"
                                         unreadMessages={match.unreadMessages}
-                                        onClick={() => match.tournamentId && openTournament(match.tournamentId)}
+                                        onClick={() => openMatch(match, 'pending_availability')}
                                     />
                                 ))}
                             </div>
@@ -258,7 +277,7 @@ export default function HomePage() {
                                                     : 'TBD'
                                             }
                                             unreadMessages={match.unreadMessages}
-                                            onClick={() => match.tournamentId && openTournament(match.tournamentId)}
+                                            onClick={() => openMatch(match, 'scheduled')}
                                         />
                                     ))}
                                 </div>
@@ -320,6 +339,29 @@ export default function HomePage() {
             </div>
 
             <HighlightsModal visible={showHighlightsModal} onClose={() => setShowHighlightsModal(false)} />
+
+            {selectedMatch && (
+                <MatchDetailsModal
+                    visible
+                    onClose={() => setSelectedMatch(null)}
+                    matchId={selectedMatch.match.id || selectedMatch.match.matchId || ''}
+                    tournamentId={selectedMatch.match.tournamentId || ''}
+                    tournamentName={selectedMatch.match.tournamentName}
+                    roundName={selectedMatch.match.hubName}
+                    opponentName={selectedMatch.match.opponentName}
+                    status={selectedMatch.status}
+                    deadline={selectedMatch.match.roundDeadline ?? undefined}
+                    scheduledTime={
+                        selectedMatch.match.scheduledTime
+                            ? parseUtcDate(selectedMatch.match.scheduledTime).toLocaleString(undefined, {
+                                day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+                            })
+                            : undefined
+                    }
+                    isRoundLocked={selectedMatch.match.isRoundLocked}
+                    onMatchUpdate={onRefresh}
+                />
+            )}
         </div>
     );
 }

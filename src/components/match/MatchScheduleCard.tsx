@@ -25,11 +25,12 @@ interface MatchScheduleCardProps {
 /**
  * Web port of the CARD FACE of gamehubz-mobile/src/components/match/MatchScheduleCard.tsx.
  *
- * The mobile component also owns the full match modal — availability picker, result
- * reporting, evidence upload, chat and streams (~2500 lines). That modal is a phase-5
- * deliverable alongside the tournament screens; until it lands, clicking a card takes the
- * user to the tournament it belongs to. The visual card is a faithful port so nothing has
- * to be redrawn when the modal arrives.
+ * The mobile component also owns a full copy of the match modal inline (~1,800 lines of
+ * availability picker, result reporting, evidence upload, chat and streams) — a near-duplicate of
+ * MatchDetailsModal, which the bracket uses instead. The web has ONE implementation: this card is
+ * purely the face, and its `onClick` opens `MatchDetailsModal`. Anything the mobile card's copy had
+ * that the shared modal lacked (the "Already agreed on a time?" / SET_MATCH_SCHEDULED path) was
+ * folded into the shared modal rather than duplicated here.
  */
 export const MatchScheduleCard = memo(function MatchScheduleCard({
     tournamentName,

@@ -1,0 +1,585 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
+import type { HubConnection } from '@microsoft/signalr';
+import { AlertCircle, ArrowLeft, Loader2, MessagesSquare, Send, X } from 'lucide-react';
+import { PlayerAvatar } from '../components/ui/PlayerAvatar';
+import { useAuth } from '../context/AuthContext';
+import { useTrailingDebounce } from '../hooks/useTrailingDebounce';
+import { authenticatedFetch, ENDPOINTS, getErrorMessage } from '../lib/api';
+import { getItem, STORAGE_KEYS } from '../lib/storage';
+import { mergeMessagesById } from '../lib/mergeMessages';
+import { formatDayLabel, formatMessageTime, sameDay } from '../lib/chatTime';
+import { cn } from '../lib/utils';
+import type { DirectChat, DirectMessage } from '../types/social';
+
+/** Initial page size — a screenful loads fast; older messages page in via "Load earlier". */
+const PAGE_SIZE = 30;
+
+/**
+ * Reconnect windows can be long (sleep, network switch), so a small backfill would leave a
+ * permanent hole: the "Load earlier" cursor only pulls messages OLDER than the current oldest, so
+ * it can never fill a gap between our tail and the freshly-arrived newest. 100 covers the vast
+ * majority of real disconnect windows.
+ */
+const RECONNECT_BACKFILL = 100;
+
+/** Header seed handed over by the chat list / friends list so the page paints before the fetch. */
+interface HeaderSeed {
+    otherUserId?: string;
+    otherUsername: string;
+    otherNickname?: string | null;
+    otherAvatarUrl?: string | null;
+}
+
+/**
+ * Web port of gamehubz-mobile/src/screens/DirectChatScreen.tsx.
+ *
+ * Two entry points, matching mobile: `/chat/:chatId` (from the chat list, or a shared/deep link)
+ * and `/chat/with/:otherUserId` (from a friend row or a profile), which resolves-or-creates the
+ * chat first. The header seed travels in router state rather than navigation params.
+ */
+export default function DirectChatPage() {
+    const { chatId: routeChatId, otherUserId } = useParams();
+    const location = useLocation();
+    const navigate = useNavigate();
+    const { user } = useAuth();
+    const queryClient = useQueryClient();
+    const myUserId = user?.id;
+
+    const header = (location.state as { header?: HeaderSeed } | null)?.header;
+
+    const [chat, setChat] = useState<DirectChat | null>(null);
+    const [messages, setMessages] = useState<DirectMessage[]>([]);
+    const [input, setInput] = useState('');
+    const [loading, setLoading] = useState(true);
+    const [sending, setSending] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [sendError, setSendError] = useState<string | null>(null);
+    const [hasMore, setHasMore] = useState(false);
+    const [loadingMore, setLoadingMore] = useState(false);
+
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLTextAreaElement>(null);
+    // Guards the one-time scroll-to-bottom on first load so paging in older messages (which grows
+    // the list at the top) doesn't yank the view down.
+    const didInitialScrollRef = useRef(false);
+
+    const scrollToBottom = useCallback((smooth = true) => {
+        const el = scrollRef.current;
+        if (!el) return;
+        el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+    }, []);
+
+    /**
+     * Trailing-debounced mark-read: coalesces bursts of incoming messages into a single POST, and
+     * flushes on unmount so leaving the chat within the window still fires the read.
+     */
+    const { debounced: markReadDebounced } = useTrailingDebounce((chatIdToRead: string) => {
+        authenticatedFetch(ENDPOINTS.MARK_DIRECT_CHAT_READ(chatIdToRead), { method: 'POST' })
+            .then(() => {
+                // The chat list's unread pill and the sidebar badge both read from elsewhere; nudge
+                // the list so returning to it doesn't still show this chat as unread.
+                queryClient.invalidateQueries({ queryKey: ['direct-chats'] });
+            })
+            .catch(() => { });
+    });
+
+    // ─── Bootstrap: resolve chat + load messages ────────────────────────
+    useEffect(() => {
+        let cancelled = false;
+        didInitialScrollRef.current = false;
+
+        // Clear per-chat state immediately on switch so the previous chat's messages and draft
+        // don't flash while the new chat loads.
+        setMessages([]);
+        setInput('');
+        setSendError(null);
+        setError(null);
+        setHasMore(false);
+
+        if (header && routeChatId) {
+            // Render now from the seed; messages stream in underneath.
+            setChat({
+                id: routeChatId,
+                otherUserId: header.otherUserId ?? '',
+                otherUsername: header.otherUsername,
+                otherNickname: header.otherNickname ?? null,
+                otherAvatarUrl: header.otherAvatarUrl ?? null,
+                lastMessage: null,
+                lastMessageAt: null,
+                lastMessageSenderId: null,
+                unreadCount: 0,
+            });
+            setLoading(false);
+        } else {
+            setChat(null);
+            setLoading(true);
+        }
+
+        (async () => {
+            try {
+                let chatId = routeChatId ?? null;
+
+                // Opened from a profile/friend — resolve (or create) the chat to learn its id.
+                if (!chatId && otherUserId) {
+                    const res = await authenticatedFetch(
+                        ENDPOINTS.GET_OR_CREATE_DIRECT_CHAT(otherUserId),
+                        { method: 'POST' },
+                    );
+                    if (!res.ok) {
+                        const txt = await res.text();
+                        throw new Error(txt || 'Failed to open chat');
+                    }
+                    const resolved: DirectChat = await res.json();
+                    if (cancelled) return;
+                    chatId = resolved.id;
+                    setChat(resolved);
+                }
+
+                if (!chatId) throw new Error('Missing chat parameters');
+
+                // Deep link with only a chatId and no header seed — fetch just this one chat for
+                // the header, in parallel with the messages.
+                const needsMeta = !header && !otherUserId;
+                const metaPromise: Promise<DirectChat | null> = needsMeta
+                    ? authenticatedFetch(ENDPOINTS.GET_DIRECT_CHAT_BY_ID(chatId))
+                        .then(r => (r.ok ? r.json() : null))
+                        .catch(() => null)
+                    : Promise.resolve(null);
+
+                const [msgsRes, meta] = await Promise.all([
+                    authenticatedFetch(ENDPOINTS.GET_DIRECT_CHAT_MESSAGES(chatId, PAGE_SIZE)),
+                    metaPromise,
+                ]);
+                if (cancelled) return;
+
+                if (meta) setChat(meta);
+                else if (needsMeta) throw new Error('Chat not available');
+
+                if (msgsRes.ok) {
+                    const msgs: DirectMessage[] = await msgsRes.json();
+                    if (!cancelled) {
+                        // Backend may answer newest-first; merge sorts by sentAt so render order is
+                        // reading order either way.
+                        setMessages(mergeMessagesById([], msgs));
+                        setHasMore(msgs.length >= PAGE_SIZE);
+                    }
+                }
+
+                authenticatedFetch(ENDPOINTS.MARK_DIRECT_CHAT_READ(chatId), { method: 'POST' })
+                    .then(() => queryClient.invalidateQueries({ queryKey: ['direct-chats'] }))
+                    .catch(() => { });
+            } catch (e: unknown) {
+                if (!cancelled) setError(getErrorMessage(e));
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        })();
+
+        return () => { cancelled = true; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [routeChatId, otherUserId]);
+
+    // First paint of a batch jumps to the bottom; after that the user's scroll position is theirs.
+    useEffect(() => {
+        if (didInitialScrollRef.current || messages.length === 0) return;
+        scrollToBottom(false);
+        // One frame later, so the layout has settled before we stop auto-scrolling.
+        const t = setTimeout(() => { didInitialScrollRef.current = true; }, 400);
+        return () => clearTimeout(t);
+    }, [messages.length, scrollToBottom]);
+
+    // ─── Pagination: pull the previous page of older messages ────────────
+    const loadEarlier = useCallback(async () => {
+        const chatId = chat?.id;
+        if (!chatId || loadingMore || !hasMore || messages.length === 0) return;
+        setLoadingMore(true);
+
+        const el = scrollRef.current;
+        // Prepending grows the scroll height above the viewport; remember the distance from the
+        // bottom and restore it so the reading position doesn't jump (mobile gets this from
+        // FlatList's maintainVisibleContentPosition).
+        const prevFromBottom = el ? el.scrollHeight - el.scrollTop : 0;
+
+        try {
+            const oldest = messages[0];
+            const res = await authenticatedFetch(
+                ENDPOINTS.GET_DIRECT_CHAT_MESSAGES(chatId, PAGE_SIZE, oldest.sentAt),
+            );
+            if (res.ok) {
+                const older: DirectMessage[] = await res.json();
+                setMessages(prev => mergeMessagesById(prev, older));
+                setHasMore(older.length >= PAGE_SIZE);
+                requestAnimationFrame(() => {
+                    const node = scrollRef.current;
+                    if (node) node.scrollTop = node.scrollHeight - prevFromBottom;
+                });
+            }
+        } catch {
+            /* best-effort */
+        } finally {
+            setLoadingMore(false);
+        }
+    }, [chat?.id, loadingMore, hasMore, messages]);
+
+    // ─── SignalR connection ──────────────────────────────────────────────
+    useEffect(() => {
+        const currentChatId = chat?.id;
+        if (!currentChatId) return;
+
+        // Scope flag — flips false on cleanup. Discards late events and skips JoinChatGroup if the
+        // user switched away before start() resolved.
+        let isActive = true;
+
+        const connection: HubConnection = new HubConnectionBuilder()
+            .withUrl(ENDPOINTS.SIGNALR_DM_HUB, {
+                accessTokenFactory: () => getItem(STORAGE_KEYS.accessToken) ?? '',
+            })
+            .withAutomaticReconnect({
+                // Same policy as BadgesContext: the default gives up after ~4 attempts, which leaves
+                // a chat silently dead after an API restart. Retry forever, backoff capped at 30s.
+                nextRetryDelayInMilliseconds: ctx => Math.min(30_000, 1_000 * Math.pow(2, ctx.previousRetryCount)),
+            })
+            .configureLogging(LogLevel.Warning)
+            .build();
+
+        connection.on('ReceiveMessage', (incoming: any) => {
+            if (!isActive) return;
+            const m: DirectMessage = {
+                id: incoming.id || incoming.Id,
+                chatId: incoming.chatId || incoming.ChatId,
+                senderId: incoming.senderId || incoming.SenderId,
+                senderUsername: incoming.senderUsername || incoming.SenderUsername,
+                senderAvatarUrl: incoming.senderAvatarUrl || incoming.SenderAvatarUrl,
+                content: incoming.content || incoming.Content,
+                sentAt: incoming.sentAt || incoming.SentAt,
+                isRead: incoming.isRead ?? incoming.IsRead ?? false,
+            };
+            // Defensive: ignore messages routed for a different chat.
+            if (m.chatId && m.chatId !== currentChatId) return;
+
+            setMessages(prev => (prev.some(p => p.id === m.id) ? prev : [...prev, m]));
+
+            if (m.senderId !== myUserId) {
+                // Coalesce a burst into one /read call — the endpoint marks everything up to the
+                // read timestamp, so intermediate calls are wasted.
+                markReadDebounced(currentChatId);
+            }
+
+            setTimeout(() => scrollToBottom(), 50);
+        });
+
+        /**
+         * SignalR group membership is per-connection and is NOT restored when withAutomaticReconnect
+         * re-establishes a dropped socket. Without re-joining, the page stays "connected" but
+         * silently stops receiving messages until the user leaves and comes back.
+         */
+        connection.onreconnected(() => {
+            if (!isActive) return;
+            connection.invoke('JoinChatGroup', currentChatId).catch(() => { });
+            authenticatedFetch(ENDPOINTS.GET_DIRECT_CHAT_MESSAGES(currentChatId, RECONNECT_BACKFILL))
+                .then(r => (r.ok ? r.json() : null))
+                .then((msgs: DirectMessage[] | null) => {
+                    if (!isActive || !msgs) return;
+                    setMessages(prev => mergeMessagesById(prev, msgs));
+                })
+                .catch(() => { });
+        });
+
+        const startPromise = connection
+            .start()
+            .then(() => {
+                if (!isActive) return;
+                return connection.invoke('JoinChatGroup', currentChatId);
+            })
+            .catch(e => console.warn('[DM] SignalR connect failed', e));
+
+        return () => {
+            isActive = false;
+            connection.off('ReceiveMessage');
+            // Wait for start to settle before leaving/stopping so we don't invoke on a connection
+            // still in the Connecting state.
+            startPromise.finally(async () => {
+                try {
+                    if (connection.state === 'Connected') {
+                        await connection.invoke('LeaveChatGroup', currentChatId);
+                    }
+                } catch { /* ignore */ }
+                try { await connection.stop(); } catch { /* ignore */ }
+            });
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [chat?.id, myUserId]);
+
+    const send = useCallback(async (e?: FormEvent) => {
+        e?.preventDefault();
+        if (!chat?.id) return;
+        const content = input.trim();
+        if (!content || sending) return;
+        try {
+            setSending(true);
+            setSendError(null);
+            const res = await authenticatedFetch(ENDPOINTS.SEND_DIRECT_MESSAGE(chat.id), {
+                method: 'POST',
+                body: JSON.stringify({ content }),
+            });
+            if (res.ok) {
+                setInput('');
+                // The message also arrives over SignalR; the id check dedupes the double-add.
+                const echo: DirectMessage = await res.json();
+                setMessages(prev => (prev.some(p => p.id === echo.id) ? prev : [...prev, echo]));
+                queryClient.invalidateQueries({ queryKey: ['direct-chats'] });
+                setTimeout(() => scrollToBottom(), 50);
+                inputRef.current?.focus();
+            } else {
+                const body = await res.text().catch(() => '');
+                setSendError(getErrorMessage(body) || 'Could not send message.');
+            }
+        } catch (err) {
+            setSendError(getErrorMessage(err));
+        } finally {
+            setSending(false);
+        }
+    }, [chat?.id, input, sending, queryClient, scrollToBottom]);
+
+    const goBack = () => {
+        if (window.history.state?.idx > 0) navigate(-1);
+        else navigate('/social?tab=chats');
+    };
+
+    if (loading) {
+        return (
+            <div className="flex flex-col h-[calc(100vh-4rem)] md:h-screen">
+                <ChatHeader onBack={goBack} chat={null} />
+                <div className="flex-1 flex items-center justify-center">
+                    <Loader2 size={32} className="animate-spin text-primary" />
+                </div>
+            </div>
+        );
+    }
+
+    if (error || !chat) {
+        return (
+            <div className="flex flex-col h-[calc(100vh-4rem)] md:h-screen">
+                <ChatHeader onBack={goBack} chat={null} />
+                <div className="flex-1 flex flex-col items-center justify-center px-6">
+                    <AlertCircle size={48} className="text-destructive" />
+                    <p className="text-red-400 mt-4 text-center font-bold">{error || 'Chat not available'}</p>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        // The column is pinned to the viewport so the composer stays put and only the message list
+        // scrolls — the mobile screen gets that from its flex layout + KeyboardAvoider.
+        <div className="flex flex-col h-[calc(100vh-76px)] md:h-screen">
+            <ChatHeader
+                onBack={goBack}
+                chat={chat}
+                onOpenProfile={() => chat.otherUserId && navigate(`/player/${chat.otherUserId}`)}
+            />
+
+            <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
+                <div className="mx-auto w-full max-w-3xl">
+                    {hasMore && (
+                        <div className="flex items-center justify-center py-2.5">
+                            <button
+                                type="button"
+                                onClick={loadEarlier}
+                                disabled={loadingMore}
+                                className="text-slate-400 text-[11px] font-bold uppercase tracking-widest hover:text-foreground transition-colors disabled:opacity-60"
+                            >
+                                {loadingMore ? <Loader2 size={16} className="animate-spin" /> : 'Load earlier messages'}
+                            </button>
+                        </div>
+                    )}
+
+                    {messages.length === 0 ? (
+                        <div className="flex flex-col items-center mt-32 px-6">
+                            <div className="w-20 h-20 rounded-3xl bg-white/[0.03] flex items-center justify-center mb-4 text-[#1E293B]">
+                                <MessagesSquare size={36} />
+                            </div>
+                            <p className="text-white font-black text-base">Start the conversation</p>
+                            <p className="text-slate-500 text-xs text-center font-medium mt-1">
+                                Say hi to {chat.otherUsername}
+                            </p>
+                        </div>
+                    ) : (
+                        messages.map((item, index) => {
+                            const isMine = item.senderId === myUserId;
+                            const prev = messages[index - 1];
+                            const showDateBreak = !prev || !sameDay(prev.sentAt, item.sentAt);
+                            return (
+                                <div key={item.id}>
+                                    {showDateBreak && <DateBreak date={item.sentAt} />}
+                                    <MessageBubble
+                                        message={item}
+                                        isMine={isMine}
+                                        showAvatar={!isMine && (!prev || prev.senderId !== item.senderId)}
+                                    />
+                                </div>
+                            );
+                        })
+                    )}
+                </div>
+            </div>
+
+            <div className="border-t border-white/[0.04] bg-background-deep px-3 pt-3 pb-3">
+                <form onSubmit={send} className="mx-auto w-full max-w-3xl">
+                    {sendError && (
+                        <div className="flex flex-row items-center bg-red-500/10 border border-red-500/25 rounded-2xl px-3 py-2 mb-2 gap-2">
+                            <AlertCircle size={16} className="text-red-400 shrink-0" />
+                            <p className="text-red-300 text-xs font-bold flex-1 min-w-0 line-clamp-2">{sendError}</p>
+                            <button type="button" onClick={() => setSendError(null)} aria-label="Dismiss" className="text-red-400 shrink-0">
+                                <X size={14} />
+                            </button>
+                        </div>
+                    )}
+                    <div className="flex flex-row items-end gap-2 bg-card border border-white/[0.06] rounded-3xl px-3 py-1.5 min-h-[52px]">
+                        <textarea
+                            ref={inputRef}
+                            value={input}
+                            onChange={e => setInput(e.target.value)}
+                            onKeyDown={e => {
+                                // Enter sends, Shift+Enter starts a new line — the convention every
+                                // web chat uses. Mobile has a dedicated send button and a Return key.
+                                if (e.key === 'Enter' && !e.shiftKey) {
+                                    e.preventDefault();
+                                    void send();
+                                }
+                            }}
+                            rows={1}
+                            placeholder="Type a message..."
+                            className="flex-1 min-w-0 resize-none bg-transparent text-white text-[15px] py-2 px-1 outline-none placeholder:text-[#475569] max-h-[120px]"
+                        />
+                        <button
+                            type="submit"
+                            disabled={!input.trim() || sending}
+                            aria-label="Send message"
+                            className={cn(
+                                'w-11 h-11 shrink-0 rounded-full flex items-center justify-center transition-opacity',
+                                input.trim() && !sending ? 'bg-emerald-500 hover:opacity-90' : 'bg-white/5',
+                            )}
+                        >
+                            {sending
+                                ? <Loader2 size={18} className="animate-spin text-white" />
+                                : <Send size={18} className={input.trim() ? 'text-white' : 'text-[#475569]'} />}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// SUB-COMPONENTS
+// ═════════════════════════════════════════════════════════════════════
+
+function ChatHeader({
+    onBack,
+    chat,
+    onOpenProfile,
+}: {
+    onBack: () => void;
+    chat: DirectChat | null;
+    onOpenProfile?: () => void;
+}) {
+    return (
+        <div className="flex flex-row items-center px-3 py-3 border-b border-white/[0.04] bg-background-deep shrink-0">
+            <button
+                type="button"
+                onClick={onBack}
+                aria-label="Go back"
+                className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center text-foreground hover:bg-white/5 transition-colors"
+            >
+                <ArrowLeft size={24} />
+            </button>
+
+            {chat ? (
+                <button
+                    type="button"
+                    onClick={onOpenProfile}
+                    className="flex flex-row items-center flex-1 min-w-0 ml-1 text-left"
+                >
+                    <PlayerAvatar src={chat.otherAvatarUrl ?? undefined} name={chat.otherUsername} size="md" />
+                    <span className="ml-3 flex-1 min-w-0">
+                        <span className="block text-white font-black text-base truncate">{chat.otherUsername}</span>
+                        {chat.otherNickname && (
+                            <span className="block text-slate-500 text-xs font-medium truncate">{chat.otherNickname}</span>
+                        )}
+                    </span>
+                </button>
+            ) : (
+                <span className="text-white font-black text-lg ml-1">Chat</span>
+            )}
+        </div>
+    );
+}
+
+function MessageBubble({
+    message,
+    isMine,
+    showAvatar,
+}: {
+    message: DirectMessage;
+    isMine: boolean;
+    showAvatar: boolean;
+}) {
+    return (
+        <div className={cn('flex flex-row items-end mb-1.5', isMine ? 'justify-end' : 'justify-start')}>
+            {!isMine && (
+                <span className="w-7 mr-2 shrink-0" style={{ opacity: showAvatar ? 1 : 0 }}>
+                    {showAvatar && (
+                        <PlayerAvatar
+                            src={message.senderAvatarUrl ?? undefined}
+                            name={message.senderUsername}
+                            size="sm"
+                            className="w-7 h-7"
+                        />
+                    )}
+                </span>
+            )}
+            <div
+                className={cn(
+                    'max-w-[78%] rounded-[18px] px-3.5 py-2',
+                    isMine
+                        ? 'bg-emerald-500 rounded-br-md'
+                        : 'bg-[#1A2438] border border-white/[0.04] rounded-bl-md',
+                )}
+            >
+                <p
+                    className={cn(
+                        'text-[14px] leading-5 whitespace-pre-wrap break-words',
+                        isMine ? 'text-slate-900 font-medium' : 'text-white',
+                    )}
+                >
+                    {message.content}
+                </p>
+                <p
+                    className={cn(
+                        'text-[9px] mt-0.5 font-bold',
+                        isMine ? 'text-emerald-900/60 text-right' : 'text-slate-500',
+                    )}
+                >
+                    {formatMessageTime(message.sentAt)}
+                    {isMine && message.isRead ? ' • Read' : ''}
+                </p>
+            </div>
+        </div>
+    );
+}
+
+function DateBreak({ date }: { date: string }) {
+    return (
+        <div className="flex items-center justify-center my-3">
+            <span className="bg-white/[0.04] px-3 py-1 rounded-full text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+                {formatDayLabel(date)}
+            </span>
+        </div>
+    );
+}

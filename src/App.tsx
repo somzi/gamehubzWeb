@@ -1,14 +1,8 @@
+import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
-import ChangePasswordPage from './pages/ChangePasswordPage';
-import HomePage from './pages/HomePage';
-import HubsPage from './pages/HubsPage';
-import ProfilePage from './pages/ProfilePage';
-import PlaceholderPage from './pages/PlaceholderPage';
 import { AppShell } from './components/layout/AppShell';
+import { RouteFallback } from './components/layout/RouteFallback';
 import { ProtectedRoute, PublicOnlyRoute } from './routes/ProtectedRoute';
 
 /**
@@ -17,9 +11,32 @@ import { ProtectedRoute, PublicOnlyRoute } from './routes/ProtectedRoute';
  * chat/:chatId, team/:teamId) so share links resolve the same on both platforms.
  *
  * Everything under the <AppShell> element renders inside the sidebar / tab-bar chrome.
+ *
+ * Only LoginPage is eager: it is the first thing a signed-out visitor paints, and everything
+ * else is behind either a click or an auth check. The rest is lazy so that first paint stops
+ * carrying the tournament bracket, the match modal and the draw picker — together the bulk of
+ * the bundle — before the user has even signed in. AppShell renders the Suspense boundary, so
+ * the sidebar stays put while a route chunk arrives.
  */
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage'));
+const HomePage = lazy(() => import('./pages/HomePage'));
+const HubsPage = lazy(() => import('./pages/HubsPage'));
+const TournamentsPage = lazy(() => import('./pages/TournamentsPage'));
+const TournamentDetailsPage = lazy(() => import('./pages/TournamentDetailsPage'));
+const HubProfilePage = lazy(() => import('./pages/HubProfilePage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const SocialPage = lazy(() => import('./pages/SocialPage'));
+const DirectChatPage = lazy(() => import('./pages/DirectChatPage'));
+const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage'));
+
 export default function App() {
   return (
+    // Outer boundary covers the signed-out routes and the 404, which render outside AppShell
+    // (the signed-in ones hit AppShell's nearer boundary first and keep the sidebar).
+    <Suspense fallback={<RouteFallback />}>
     <Routes>
       {/* ── Auth ── */}
       <Route
@@ -65,16 +82,22 @@ export default function App() {
       >
         {/* Main sections */}
         <Route path="/home" element={<HomePage />} />
-        <Route path="/tournaments" element={<PlaceholderPage title="Tournaments" mobileScreen="src/screens/TournamentsScreen.tsx" />} />
+        <Route path="/tournaments" element={<TournamentsPage />} />
         <Route path="/hubs" element={<HubsPage />} />
-        <Route path="/social" element={<PlaceholderPage title="Social" mobileScreen="src/screens/SocialScreen.tsx" />} />
+        <Route path="/social" element={<SocialPage />} />
         <Route path="/profile" element={<ProfilePage />} />
 
         {/* Detail screens — same paths as the mobile share/deep links */}
-        <Route path="/tournament/:id" element={<PlaceholderPage title="Tournament" mobileScreen="src/screens/TournamentDetailsScreen.tsx" />} />
-        <Route path="/hub/:id" element={<PlaceholderPage title="Hub" mobileScreen="src/screens/HubProfileScreen.tsx" />} />
+        <Route path="/tournament/:id" element={<TournamentDetailsPage />} />
+        <Route path="/hub/:id" element={<HubProfilePage />} />
+        {/* Hub administration (phase 7b). The gear button on the hub profile points here, so the
+            route exists now and the placeholder is swapped for the real screen in that pass. */}
+        <Route path="/hub/:id/manage" element={<PlaceholderPage title="Manage Hub" mobileScreen="src/screens/ManageHubScreen.tsx" />} />
         <Route path="/player/:id" element={<PlaceholderPage title="Player" mobileScreen="src/screens/PlayerProfileScreen.tsx" />} />
-        <Route path="/chat/:chatId" element={<PlaceholderPage title="Chat" mobileScreen="src/screens/DirectChatScreen.tsx" />} />
+        {/* /chat/with/:otherUserId resolves-or-creates the chat first — it must be declared before
+            /chat/:chatId so "with" isn't swallowed as a chat id. */}
+        <Route path="/chat/with/:otherUserId" element={<DirectChatPage />} />
+        <Route path="/chat/:chatId" element={<DirectChatPage />} />
         <Route path="/team/:teamId" element={<PlaceholderPage title="Team" mobileScreen="src/screens/TeamRedirectScreen.tsx" />} />
         <Route path="/my-matches" element={<PlaceholderPage title="My Matches" mobileScreen="src/screens/MyMatchesScreen.tsx" />} />
 
@@ -89,6 +112,7 @@ export default function App() {
       <Route path="/" element={<Navigate to="/home" replace />} />
       <Route path="*" element={<PlaceholderPage title="Page not found" />} />
     </Routes>
+    </Suspense>
   );
 }
 

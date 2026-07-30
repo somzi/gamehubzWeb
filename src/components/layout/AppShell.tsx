@@ -1,6 +1,8 @@
+import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from '../navigation/Sidebar';
 import { MobileTabBar } from '../navigation/MobileTabBar';
+import { RouteFallback } from './RouteFallback';
 import { BadgesProvider } from '../../context/BadgesContext';
 
 /**
@@ -21,7 +23,11 @@ export function AppShell() {
                 {/* Offsets: sidebar width from md, tab-bar height below it. */}
                 <main className="md:pl-20 lg:pl-64 pb-[76px] md:pb-0 min-h-screen">
                     <div className="mx-auto w-full max-w-7xl">
-                        <Outlet />
+                        {/* Inside the shell on purpose: a route chunk loading swaps only the
+                            content, leaving the sidebar and tab bar on screen. */}
+                        <Suspense fallback={<RouteFallback />}>
+                            <Outlet />
+                        </Suspense>
                     </div>
                 </main>
             </div>
