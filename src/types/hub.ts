@@ -96,6 +96,51 @@ export interface HubMemberListItem {
     HubRole?: HubRole;
 }
 
+/**
+ * A member row normalised out of GET /api/Hub/{id}/members (the backend `UserHubOverview`).
+ * `nickname` is kept from the mobile normaliser even though the current DTO never sends it.
+ */
+export interface HubMemberRow {
+    userId: string;
+    username: string;
+    nickname?: string;
+    avatarUrl?: string;
+    hubRole: HubRole;
+}
+
+/** One row of GET /api/Hub/{id}/join-requests — the backend `UserHubRequestDto`. */
+export interface HubJoinRequestRow {
+    requestId: string;
+    userId: string;
+    username: string;
+    avatarUrl?: string;
+    requestedAt?: string;
+}
+
+/** One row of GET /api/Hub/{id}/bans — the backend `HubBanOverview`. */
+export interface HubBanRow {
+    userId: string;
+    username: string;
+    avatarUrl?: string;
+    bannedAt?: string;
+}
+
+/** Mirrors GameHubz.DataModels.Enums.HubVerificationStatus — keep in sync. */
+export enum HubVerificationStatus {
+    Pending = 0,
+    Approved = 1,
+    Rejected = 2,
+}
+
+/** GET/POST /api/Hub/{id}/verification-request — the backend `HubVerificationRequestDto`. */
+export interface HubVerificationRequest {
+    id?: string;
+    hubId?: string;
+    reason?: string;
+    status?: HubVerificationStatus;
+    createdOn?: string;
+}
+
 /** Shape returned by the hub list endpoints (joined + discovery). */
 export interface HubListItem {
     id: string;

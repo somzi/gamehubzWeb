@@ -26,7 +26,12 @@ const HomePage = lazy(() => import('./pages/HomePage'));
 const HubsPage = lazy(() => import('./pages/HubsPage'));
 const TournamentsPage = lazy(() => import('./pages/TournamentsPage'));
 const TournamentDetailsPage = lazy(() => import('./pages/TournamentDetailsPage'));
+const ManageTournamentPage = lazy(() => import('./pages/ManageTournamentPage'));
 const HubProfilePage = lazy(() => import('./pages/HubProfilePage'));
+const ManageHubPage = lazy(() => import('./pages/ManageHubPage'));
+const HubMembersPage = lazy(() => import('./pages/HubMembersPage'));
+const ManageHubSocialsPage = lazy(() => import('./pages/ManageHubSocialsPage'));
+const ManageHubDiscordPage = lazy(() => import('./pages/ManageHubDiscordPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const SocialPage = lazy(() => import('./pages/SocialPage'));
 const DirectChatPage = lazy(() => import('./pages/DirectChatPage'));
@@ -89,10 +94,15 @@ export default function App() {
 
         {/* Detail screens — same paths as the mobile share/deep links */}
         <Route path="/tournament/:id" element={<TournamentDetailsPage />} />
+        {/* Organizer console — the gear in the tournament header points here. */}
+        <Route path="/tournament/:id/manage" element={<ManageTournamentPage />} />
         <Route path="/hub/:id" element={<HubProfilePage />} />
-        {/* Hub administration (phase 7b). The gear button on the hub profile points here, so the
-            route exists now and the placeholder is swapped for the real screen in that pass. */}
-        <Route path="/hub/:id/manage" element={<PlaceholderPage title="Manage Hub" mobileScreen="src/screens/ManageHubScreen.tsx" />} />
+        {/* Hub administration. Mobile passes hubId as a route param and reaches these screens
+            only through ManageHub; here they are real paths, so each one is linkable. */}
+        <Route path="/hub/:id/manage" element={<ManageHubPage />} />
+        <Route path="/hub/:id/members" element={<HubMembersPage />} />
+        <Route path="/hub/:id/socials" element={<ManageHubSocialsPage />} />
+        <Route path="/hub/:id/discord" element={<ManageHubDiscordPage />} />
         <Route path="/player/:id" element={<PlaceholderPage title="Player" mobileScreen="src/screens/PlayerProfileScreen.tsx" />} />
         {/* /chat/with/:otherUserId resolves-or-creates the chat first — it must be declared before
             /chat/:chatId so "with" isn't swallowed as a chat id. */}

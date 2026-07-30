@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
     AlertCircle,
@@ -10,6 +10,7 @@ import {
     LayoutGrid,
     Loader2,
     RefreshCw,
+    Settings,
     Share2,
     Users,
     WifiOff,
@@ -129,6 +130,7 @@ function toModalStatus(status?: number | null): MatchStatus {
  */
 export default function TournamentDetailsPage() {
     const { id = '' } = useParams();
+    const navigate = useNavigate();
     const { user } = useAuth();
     const { tournamentApprovals, refresh: refreshBadges } = useBadges();
     const queryClient = useQueryClient();
@@ -1103,6 +1105,18 @@ export default function TournamentDetailsPage() {
                         >
                             <Share2 size={18} />
                         </button>
+                        {/* Organizers get the gear, same gate as mobile (canManage). */}
+                        {canManage && (
+                            <button
+                                type="button"
+                                onClick={() => navigate(`/tournament/${id}/manage`)}
+                                aria-label="Manage tournament"
+                                title="Manage tournament"
+                                className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors"
+                            >
+                                <Settings size={18} />
+                            </button>
+                        )}
                     </>
                 }
             />
