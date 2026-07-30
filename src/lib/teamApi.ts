@@ -167,6 +167,26 @@ export async function getPendingTournamentTeams(tournamentId: string): Promise<T
     return Array.isArray(data) ? data : (data as unknown as { items: TeamDto[] }).items || [];
 }
 
+/**
+ * The signed-in user's team in a tournament. The endpoint has returned both a bare object and a
+ * one-entry array over time, so the caller-matching fallback the mobile dashboard does inline
+ * lives here: pick the team this user captains or plays in, else the first row.
+ */
+export async function getMyTeam(tournamentId: string, userId: string | undefined): Promise<TeamDto> {
+    const response = await apiClient.get<TeamDto | TeamDto[]>(`/api/tournament/${tournamentId}/myTeam`);
+    const data = response.data;
+    if (!Array.isArray(data)) return data;
+
+    const me = userId?.toLowerCase();
+    const mine = data.find(t => {
+        const captainId = (t.captainUserId || t.CaptainUserId)?.toLowerCase();
+        if (captainId && captainId === me) return true;
+        const members = t.members || t.Members || [];
+        return members.some(m => (m.userId || m.UserId)?.toLowerCase() === me);
+    });
+    return mine || data[0];
+}
+
 export async function getTeamsToJoin(tournamentId: string): Promise<TeamDto[]> {
     const response = await apiClient.get<TeamDto[]>(
         `/api/tournament/${tournamentId}/teams/me`

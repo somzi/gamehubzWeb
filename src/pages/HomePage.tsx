@@ -21,6 +21,7 @@ import { PlayerAvatar } from '../components/ui/PlayerAvatar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useAuth } from '../context/AuthContext';
 import { authenticatedFetch, ENDPOINTS } from '../lib/api';
+import { useHomeMatches } from '../hooks/useHomeMatches';
 import { COLORS } from '../lib/theme';
 import type { DashboardActivityDto, MatchOverviewDto } from '../types/dashboard';
 import { cn, formatLocalDateTime, parseUtcDate } from '../lib/utils';
@@ -50,31 +51,8 @@ export default function HomePage() {
         setCollapsed(prev => ({ ...prev, [key]: !prev[key] }));
     };
 
-    const homeMatchesQuery = useQuery<MatchOverviewDto[]>({
-        queryKey: ['home-matches', user?.id],
-        queryFn: async () => {
-            const response = await authenticatedFetch(ENDPOINTS.GET_USER_HOME_MATCHES(user!.id));
-            if (!response.ok) throw new Error(`GET_USER_HOME_MATCHES failed: ${response.status}`);
-            const data: any[] = await response.json();
-            return data.map(m => ({
-                id: m.id || m.Id,
-                matchId: m.matchId || m.MatchId,
-                tournamentId: m.tournamentId || m.TournamentId,
-                tournamentName: m.tournamentName || m.TournamentName,
-                hubName: m.hubName || m.HubName,
-                scheduledTime: m.scheduledTime || m.ScheduledTime || null,
-                opponentName: m.opponentName || m.OpponentName,
-                opponentAvatarUrl: m.opponentAvatarUrl || m.OpponentAvatarUrl,
-                opponentNickname: m.opponentNickname || m.OpponentNickname,
-                userNickname: m.userNickname || m.UserNickname,
-                status: m.status !== undefined ? m.status : m.Status,
-                isRoundLocked: m.isRoundLocked !== undefined ? m.isRoundLocked : m.IsRoundLocked,
-                unreadMessages: m.unreadMessages !== undefined ? m.unreadMessages : m.UnreadMessages,
-            }));
-        },
-        enabled: !!user?.id,
-        staleTime: 30_000,
-    });
+    // Shared with MyMatchesPage — same query key, so opening either page reuses one cache entry.
+    const homeMatchesQuery = useHomeMatches(user?.id);
 
     const hubActivitiesQuery = useQuery<DashboardActivityDto[]>({
         queryKey: ['hub-activities'],

@@ -33,6 +33,18 @@ const HubMembersPage = lazy(() => import('./pages/HubMembersPage'));
 const ManageHubSocialsPage = lazy(() => import('./pages/ManageHubSocialsPage'));
 const ManageHubDiscordPage = lazy(() => import('./pages/ManageHubDiscordPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const PlayerProfilePage = lazy(() => import('./pages/PlayerProfilePage'));
+const MyMatchesPage = lazy(() => import('./pages/MyMatchesPage'));
+const TeamDashboardPage = lazy(() => import('./pages/TeamDashboardPage'));
+const TeamRedirectPage = lazy(() => import('./pages/TeamRedirectPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const UpdateProfilePage = lazy(() => import('./pages/UpdateProfilePage'));
+const ManageUserSocialsPage = lazy(() => import('./pages/ManageUserSocialsPage'));
+// The three support screens share one mobile file and one chunk here; each route picks its
+// named export rather than each getting its own module.
+const HelpCenterPage = lazy(() => import('./pages/SupportPages').then(m => ({ default: m.HelpCenterPage })));
+const ContactUsPage = lazy(() => import('./pages/SupportPages').then(m => ({ default: m.ContactUsPage })));
+const AboutUsPage = lazy(() => import('./pages/SupportPages').then(m => ({ default: m.AboutUsPage })));
 const SocialPage = lazy(() => import('./pages/SocialPage'));
 const DirectChatPage = lazy(() => import('./pages/DirectChatPage'));
 const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage'));
@@ -103,17 +115,28 @@ export default function App() {
         <Route path="/hub/:id/members" element={<HubMembersPage />} />
         <Route path="/hub/:id/socials" element={<ManageHubSocialsPage />} />
         <Route path="/hub/:id/discord" element={<ManageHubDiscordPage />} />
-        <Route path="/player/:id" element={<PlaceholderPage title="Player" mobileScreen="src/screens/PlayerProfileScreen.tsx" />} />
+        <Route path="/player/:id" element={<PlayerProfilePage />} />
         {/* /chat/with/:otherUserId resolves-or-creates the chat first — it must be declared before
             /chat/:chatId so "with" isn't swallowed as a chat id. */}
         <Route path="/chat/with/:otherUserId" element={<DirectChatPage />} />
         <Route path="/chat/:chatId" element={<DirectChatPage />} />
-        <Route path="/team/:teamId" element={<PlaceholderPage title="Team" mobileScreen="src/screens/TeamRedirectScreen.tsx" />} />
-        <Route path="/my-matches" element={<PlaceholderPage title="My Matches" mobileScreen="src/screens/MyMatchesScreen.tsx" />} />
+        {/* A shared /team/:teamId link resolves to its tournament; the dashboard itself lives
+            under the tournament, which is where mobile passes the tournamentId from. */}
+        <Route path="/team/:teamId" element={<TeamRedirectPage />} />
+        <Route path="/tournament/:id/team" element={<TeamDashboardPage />} />
+        <Route path="/my-matches" element={<MyMatchesPage />} />
 
         {/* Account */}
-        <Route path="/settings" element={<PlaceholderPage title="Settings" mobileScreen="src/screens/SettingsScreen.tsx" />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        {/* Mobile reaches these only through Settings; here they are real paths, so each is linkable. */}
+        <Route path="/settings/profile" element={<UpdateProfilePage />} />
+        <Route path="/settings/socials" element={<ManageUserSocialsPage />} />
         <Route path="/change-password" element={<ChangePasswordPage />} />
+
+        {/* Support */}
+        <Route path="/help" element={<HelpCenterPage />} />
+        <Route path="/contact" element={<ContactUsPage />} />
+        <Route path="/about" element={<AboutUsPage />} />
       </Route>
 
       {/* Share links use /user/:id for player profiles; the in-app route is /player/:id. */}

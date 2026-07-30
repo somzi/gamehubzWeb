@@ -121,7 +121,7 @@ export function OverviewTab({
             {tournament.isTeamTournament && !isLoadingTeams && userTeam && (
                 <button
                     type="button"
-                    onClick={() => navigate(`/team/${userTeam.teamId || userTeam.TeamId}`)}
+                    onClick={() => navigate(`/tournament/${tournament.id}/team`)}
                     className="w-full mb-4 rounded-[24px] overflow-hidden border text-left transition-transform active:scale-[0.99]"
                     style={{
                         background: 'linear-gradient(to right, #1A233A, #131B2E)',
