@@ -10,6 +10,7 @@ import { StatusModal } from '../components/modals/StatusModal';
 import { ENDPOINTS, authenticatedFetch, getErrorMessage } from '../lib/api';
 import { cn } from '../lib/utils';
 import { hubKeys, useHubDetails } from '../hooks/useHubProfile';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 type StatusConfig = { type: 'success' | 'error' | 'info'; title: string; message: string };
 
@@ -64,6 +65,7 @@ function parseDiscordSettings(json?: string | null): DiscordNotificationSettings
  *  - Webhook and events sit side by side from lg instead of stacking.
  */
 export default function ManageHubDiscordPage() {
+    useDocumentTitle('Discord Integration');
     const { id = '' } = useParams();
     const queryClient = useQueryClient();
 

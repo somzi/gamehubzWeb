@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
     AlertCircle,
@@ -63,6 +63,7 @@ import {
     useTournamentStructure,
     useTournamentTeams,
 } from '../hooks/useTournamentDetails';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const EMPTY_PARTICIPANTS: never[] = [];
 const EMPTY_REGISTRATIONS: never[] = [];
@@ -221,6 +222,8 @@ export default function TournamentDetailsPage() {
     // ─── Data ────────────────────────────────────────────────────────────
     const overviewQuery = useTournamentOverview(id);
     const tournament = overviewQuery.data;
+
+    useDocumentTitle(tournament?.name || 'Tournament');
 
     // The bracket structure also reports canManage / requireResultApproval, so it's fetched as soon
     // as an organizer-relevant tab is open — not just the bracket tab. The mobile screen gets the
@@ -747,6 +750,70 @@ export default function TournamentDetailsPage() {
     useEffect(() => {
         if (activeTab === 'bracket' && canManage) fetchAdminHelpRequests();
     }, [activeTab, canManage, fetchAdminHelpRequests]);
+
+    // ─── Deep links ──────────────────────────────────────────────────────
+    // Mobile's route params (openAdminHelp / focusMatchId / focusTeamMatchId / focusMatchTab /
+    // focusTeamId — see the deep-link effect in TournamentDetailsScreen) become query params here,
+    // because a web link has to survive being pasted into a browser and forwarded to someone else:
+    //
+    //   /tournament/:id?match=<matchId>&tab=chat   one game — result, chat, stream
+    //   /tournament/:id?teamMatch=<teamMatchId>    a whole Team-vs-Team tie
+    //   /tournament/:id?team=<teamId>              a team's roster on the Open tab
+    //   /tournament/:id?adminHelp=1                the organizer's help-request inbox
+    //
+    // Ids and tab names only. Nothing user-identifying goes in a query string — it lands in
+    // history, in server logs and in whatever the link is pasted into; that is why the
+    // reset-password flow carries the email in router state instead.
+    //
+    // Read once, then strip the params with `replace`, exactly like mobile's
+    // `navigation.setParams({ … : undefined })`: without that, closing the modal and hitting
+    // refresh (or Back) would re-open it, and the user would have no way off the page.
+    const [searchParams, setSearchParams] = useSearchParams();
+    // The consumed query string, not a boolean: StrictMode invokes the effect twice against the
+    // same params (skip the second), while jumping straight from one tournament's deep link to
+    // another's reuses this component instance without remounting — a boolean would swallow the
+    // second link entirely.
+    const handledQuery = useRef<string | null>(null);
+
+    useEffect(() => {
+        const raw = searchParams.toString();
+        if (handledQuery.current === raw) return;
+
+        const matchId = searchParams.get('match');
+        const teamMatchId = searchParams.get('teamMatch');
+        const teamId = searchParams.get('team');
+        const adminHelp = searchParams.get('adminHelp');
+        if (!matchId && !teamMatchId && !teamId && !adminHelp) return;
+
+        handledQuery.current = raw;
+
+        if (matchId) {
+            // A team tournament's sub-match id is welcome here: the solo modal resolves the pairing
+            // and score out of the parent tie, and it is the one with chat, stream and the
+            // help-resolve action. `?tab=` picks which of its tabs opens; chat is the default,
+            // because the links that carry a match id come from a chat notification.
+            setSelectedMatch({ id: matchId, canRevert: false, isRoundLocked: false });
+            setMatchModalDefaultTab(searchParams.get('tab') === 'match' ? 'match' : 'chat');
+        } else if (teamMatchId) {
+            // No specific game — open the tie's overview.
+            setSelectedTeamMatchId(teamMatchId);
+        } else if (teamId) {
+            // Land on Teams → Open with that team expanded, so its roster and Join button are what
+            // the visitor sees. Mobile raises a join *confirmation* here; this app has no such
+            // prompt, and inventing one would be a new flow rather than a ported link.
+            setActiveTab('teams');
+            setTeamsTab('open');
+            setExpandedTeamId(teamId);
+        } else if (adminHelp) {
+            setShowAdminHelpModal(true);
+            fetchAdminHelpRequests();
+        }
+
+        // Only the keys we consumed, so an unrelated param on the URL survives.
+        const rest = new URLSearchParams(searchParams);
+        ['match', 'teamMatch', 'team', 'tab', 'adminHelp'].forEach(key => rest.delete(key));
+        setSearchParams(rest, { replace: true });
+    }, [searchParams, setSearchParams, fetchAdminHelpRequests]);
 
     /**
      * A bracket card was clicked. Same gate as mobile's handleMatchPress: both sides present and a

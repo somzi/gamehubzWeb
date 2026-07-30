@@ -31,6 +31,7 @@ import { COLORS } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { SocialType } from '../types/auth';
 import type { UserSocial } from '../types/auth';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const DISCORD_BLURPLE = '#5865F2';
 
@@ -75,6 +76,7 @@ const SOCIAL_ICONS: Record<number, ReactNode> = {
  *  - `Alert.alert` on removing a link becomes ConfirmationModal, per the porting rules.
  */
 export default function ManageUserSocialsPage() {
+    useDocumentTitle('Manage Socials');
     const { user, saveUserSocial, deleteUserSocial, refreshUser } = useAuth();
 
     const [newSocialType, setNewSocialType] = useState<SocialType | undefined>(undefined);

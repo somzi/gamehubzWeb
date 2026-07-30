@@ -8,6 +8,7 @@ import { ConfirmationModal } from '../components/modals/ConfirmationModal';
 import { StatusModal } from '../components/modals/StatusModal';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../lib/theme';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '1.0.0';
 
@@ -23,6 +24,7 @@ type Confirm = 'logout' | 'delete' | null;
  *  - The version string reads VITE_APP_VERSION instead of expo-constants.
  */
 export default function SettingsPage() {
+    useDocumentTitle('Settings');
     const navigate = useNavigate();
     const { logout, deleteAccount } = useAuth();
 

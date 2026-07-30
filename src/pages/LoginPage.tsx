@@ -8,9 +8,11 @@ import { StatusModal } from '../components/modals/StatusModal';
 import { AuthLayout } from '../components/layout/AuthLayout';
 import { useAuth } from '../context/AuthContext';
 import logo from '../assets/logo.png';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** Web port of gamehubz-mobile/src/screens/LoginScreen.tsx. */
 export default function LoginPage() {
+    useDocumentTitle('Sign In');
     const navigate = useNavigate();
     const location = useLocation();
     const { login, isLoading } = useAuth();

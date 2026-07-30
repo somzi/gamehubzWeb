@@ -24,9 +24,11 @@ import { useAuth } from '../context/AuthContext';
 import { RegionType } from '../types/auth';
 import type { Country } from '../types/auth';
 import { getCountries, getRegionName } from '../lib/countries';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** Web port of gamehubz-mobile/src/screens/RegisterScreen.tsx. */
 export default function RegisterPage() {
+    useDocumentTitle('Create Account');
     const navigate = useNavigate();
     const { register, login, isLoading } = useAuth();
 

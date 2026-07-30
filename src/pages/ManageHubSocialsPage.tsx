@@ -30,6 +30,7 @@ import { COLORS } from '../lib/theme';
 import { hubKeys, useHubDetails } from '../hooks/useHubProfile';
 import { SocialType } from '../types/auth';
 import type { HubSocialItem } from '../types/hub';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 type StatusConfig = { type: 'success' | 'error' | 'info'; title: string; message: string };
 
@@ -68,6 +69,7 @@ const getSocialLabel = (type?: number) =>
  *  - The list and the add form sit side by side from lg instead of stacking forever.
  */
 export default function ManageHubSocialsPage() {
+    useDocumentTitle('Hub Socials');
     const { id = '' } = useParams();
     const queryClient = useQueryClient();
 

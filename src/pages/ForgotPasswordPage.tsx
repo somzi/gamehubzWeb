@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button';
 import { StatusModal } from '../components/modals/StatusModal';
 import { AuthLayout } from '../components/layout/AuthLayout';
 import { authenticatedFetch, ENDPOINTS, getErrorMessage } from '../lib/api';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const friendlyForgotError = (raw: string): string => {
     const msg = raw.toLowerCase();
@@ -23,6 +24,7 @@ const friendlyForgotError = (raw: string): string => {
 
 /** Web port of gamehubz-mobile/src/screens/ForgotPasswordScreen.tsx. */
 export default function ForgotPasswordPage() {
+    useDocumentTitle('Forgot Password');
     const navigate = useNavigate();
     const [email, setEmail] = useState('');
     const [isLoading, setIsLoading] = useState(false);

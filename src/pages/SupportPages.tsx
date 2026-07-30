@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, ChevronUp, HelpCircle, Info, Mail, MessageCi
 import { PageHeader } from '../components/layout/PageHeader';
 import { SectionLabel } from '../components/ui/SectionLabel';
 import { COLORS } from '../lib/theme';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /**
  * Web port of gamehubz-mobile/src/screens/SupportScreens.tsx — Help Center, About Us and
@@ -109,6 +110,7 @@ function ContactRow({
 }
 
 export function HelpCenterPage() {
+    useDocumentTitle('Help Center');
     return (
         <div className="pb-10">
             <PageHeader title="Help Center" showBack backTo="/settings" />
@@ -146,6 +148,7 @@ export function HelpCenterPage() {
 }
 
 export function AboutUsPage() {
+    useDocumentTitle('About Us');
     return (
         <div className="pb-10">
             <PageHeader title="About Us" showBack backTo="/settings" />
@@ -175,6 +178,7 @@ export function AboutUsPage() {
 }
 
 export function ContactUsPage() {
+    useDocumentTitle('Contact Us');
     return (
         <div className="pb-10">
             <PageHeader title="Contact Us" showBack backTo="/settings" />

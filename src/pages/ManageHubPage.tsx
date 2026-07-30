@@ -34,6 +34,7 @@ import { ENDPOINTS, authenticatedFetch, getErrorMessage } from '../lib/api';
 import { MAX_FILE_SIZE, formatFileSize, isFileSizeValid } from '../lib/image';
 import { COLORS } from '../lib/theme';
 import { hubKeys, useHubDetails, useHubVerificationRequest } from '../hooks/useHubProfile';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { HubVerificationStatus } from '../types/hub';
 
 type StatusConfig = { type: 'success' | 'error' | 'info'; title: string; message: string };
@@ -71,6 +72,9 @@ export default function ManageHubPage() {
 
     const hubQuery = useHubDetails(id);
     const hub = hubQuery.data;
+
+    const hubTitleName = hub?.name || hub?.Name;
+    useDocumentTitle(hubTitleName ? `Manage · ${hubTitleName}` : 'Manage Hub');
 
     const isOwner = !!(hub?.isUserOwner || hub?.IsUserOwner);
     const hubName = hub?.name || hub?.Name || 'Hub';

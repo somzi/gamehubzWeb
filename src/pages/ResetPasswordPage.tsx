@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button';
 import { StatusModal } from '../components/modals/StatusModal';
 import { AuthLayout } from '../components/layout/AuthLayout';
 import { authenticatedFetch, ENDPOINTS, getErrorMessage } from '../lib/api';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const friendlyResetError = (raw: string): string => {
     const msg = raw.toLowerCase();
@@ -29,6 +30,7 @@ const friendlyResetError = (raw: string): string => {
 
 /** Web port of gamehubz-mobile/src/screens/ResetPasswordScreen.tsx. */
 export default function ResetPasswordPage() {
+    useDocumentTitle('Reset Password');
     const navigate = useNavigate();
     const location = useLocation();
     // Mobile gets the email as a route param. On the web it rides in router state rather

@@ -15,6 +15,7 @@ import {
     useProfileMatches,
     useProfileTournaments,
 } from '../hooks/useProfileData';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const tabs: PremiumTabItem[] = [
     { label: 'Stats', value: 'stats', icon: <BarChart3 size={12} /> },
@@ -31,6 +32,7 @@ const tabs: PremiumTabItem[] = [
  * GET_USER_INFO, there is no friend bar, and the header opens Settings.
  */
 export default function ProfilePage() {
+    useDocumentTitle('My Profile');
     const { user, refreshUser } = useAuth();
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('stats');

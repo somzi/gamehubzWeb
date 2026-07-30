@@ -38,6 +38,7 @@ import { useBadges } from '../context/BadgesContext';
 import { ENDPOINTS, authenticatedFetch, getErrorMessage } from '../lib/api';
 import { formatDateSafe, getCurrencySymbol } from '../lib/utils';
 import { useDebouncedValue, useInfiniteScroll } from '../hooks/useInfiniteScroll';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { hubKeys, useHubDetails, useHubMembers, useHubTournaments } from '../hooks/useHubProfile';
 import { HubRole } from '../types/hub';
 import type { HubMemberListItem, HubOverview, HubSocialItem } from '../types/hub';
@@ -100,6 +101,7 @@ export default function HubProfilePage() {
     const isPublic = (hub?.isPublic ?? hub?.IsPublic) !== false;
     const hasPendingRequest = hub?.hasPendingJoinRequest ?? hub?.HasPendingJoinRequest ?? false;
     const hubName = hub?.name || hub?.Name || 'Hub';
+    useDocumentTitle(hubName);
     // `logoUrl` is not on the current HubOverviewDto; kept because mobile reads it as a fallback.
     const hubAvatarUrl = hub?.avatarUrl || hub?.AvatarUrl || hub?.logoUrl;
     const hubDescription = hub?.description || hub?.Description;

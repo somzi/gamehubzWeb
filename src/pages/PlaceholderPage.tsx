@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Construction } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /**
  * Temporary stand-in for screens not ported yet, so every route in the app resolves
@@ -8,6 +9,8 @@ import { useAuth } from '../context/AuthContext';
  */
 export default function PlaceholderPage({ title, mobileScreen }: { title: string; mobileScreen?: string }) {
     const { isAuthenticated } = useAuth();
+    // Also the 404 route, so this is what an unknown URL reads as in history and bookmarks.
+    useDocumentTitle(title);
 
     return (
         <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center">

@@ -12,6 +12,7 @@ import { useAuth } from '../context/AuthContext';
 import { ENDPOINTS, authenticatedFetch, getErrorMessage } from '../lib/api';
 import { MAX_FILE_SIZE, formatFileSize, isFileSizeValid } from '../lib/image';
 import { getRegionName } from '../lib/countries';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 type StatusConfig = {
     type: 'success' | 'error' | 'info';
@@ -31,6 +32,7 @@ type StatusConfig = {
  *    covering the page to dodge.
  */
 export default function UpdateProfilePage() {
+    useDocumentTitle('Edit Profile');
     const navigate = useNavigate();
     const { user, updateProfile, refreshUser, isLoading } = useAuth();
 

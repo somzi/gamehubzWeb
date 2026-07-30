@@ -14,6 +14,7 @@ import { useHomeMatches } from '../hooks/useHomeMatches';
 import { getErrorMessage } from '../lib/api';
 import { cn, parseUtcDate } from '../lib/utils';
 import type { MatchOverviewDto } from '../types/dashboard';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 type MatchesTab = 'all' | 'pending' | 'scheduled';
 
@@ -39,6 +40,7 @@ function matchStatus(match: MatchOverviewDto): MatchStatus {
  *    its own `tabs` array — so it is not ported.
  */
 export default function MyMatchesPage() {
+    useDocumentTitle('My Matches');
     const { user } = useAuth();
     const queryClient = useQueryClient();
     const [activeTab, setActiveTab] = useState<MatchesTab>('all');

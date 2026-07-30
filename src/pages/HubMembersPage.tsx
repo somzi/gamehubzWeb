@@ -34,6 +34,7 @@ import { formatDateSafe } from '../lib/utils';
 import { hubKeys, useHubBans, useHubDetails, useHubJoinRequests, useHubRoster } from '../hooks/useHubProfile';
 import { HubRole } from '../types/hub';
 import type { HubBanRow, HubJoinRequestRow, HubMemberRow } from '../types/hub';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 type MembersTab = 'members' | 'requests' | 'blacklisted';
 
@@ -66,6 +67,7 @@ const sameUser = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b
  *    returning the same GUID in different casings, which the mobile dedupe already works around.
  */
 export default function HubMembersPage() {
+    useDocumentTitle('Hub Members');
     const { id = '' } = useParams();
     const { user: currentUser } = useAuth();
     const { refresh: refreshBadges } = useBadges();

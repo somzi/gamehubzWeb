@@ -43,6 +43,7 @@ import {
 } from '../lib/teamApi';
 import { shareTeam } from '../lib/share';
 import { TEAM_LABELS } from '../lib/teamConstants';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { COLORS } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { useTournamentOverview } from '../hooks/useTournamentDetails';
@@ -102,6 +103,8 @@ export default function TeamDashboardPage() {
     const [subTarget, setSubTarget] = useState<LineupPlayer | null>(null);
     const [isSwappingLineup, setIsSwappingLineup] = useState(false);
     const [lineupSwapError, setLineupSwapError] = useState<string | null>(null);
+
+    useDocumentTitle(team?.teamName || 'Team Dashboard');
 
     // Stands in for mobile's `tournamentStatus` / `teamSize` route params.
     const overviewQuery = useTournamentOverview(tournamentId);

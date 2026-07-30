@@ -2,18 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { getTeamShareSummary } from '../lib/teamApi';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /**
  * Web port of gamehubz-mobile/src/screens/TeamRedirectScreen.tsx — the landing for a shared
  * /team/{id} link. A team only makes sense inside its tournament, so this resolves the tournament
  * from the teamId and replaces itself with the tournament page.
  *
- * Deviation from mobile: the focus params (`focusTeamId` / `focusTeamName` /
- * `focusTeamRequiresApproval`) are passed as router state rather than appended to the URL —
- * deep-link query params are explicitly out of scope for this port, and the tournament page does
- * not read them yet. The redirect itself is what the shared link needs.
+ * Deviation from mobile: only the team *id* is handed on, as `?team=`. Mobile also passes the name
+ * and the approval flag so its join prompt can render before any fetch; the tournament page reads
+ * the team out of its own open-teams list instead, and a name in the URL would be one more thing
+ * that goes stale the moment the captain renames the squad.
  */
 export default function TeamRedirectPage() {
+    useDocumentTitle('Team');
     const { teamId = '' } = useParams();
     const navigate = useNavigate();
     const handled = useRef(false);
@@ -26,13 +28,8 @@ export default function TeamRedirectPage() {
         (async () => {
             try {
                 const team = await getTeamShareSummary(teamId);
-                navigate(`/tournament/${team.tournamentId}`, {
+                navigate(`/tournament/${team.tournamentId}?team=${encodeURIComponent(team.teamId)}`, {
                     replace: true,
-                    state: {
-                        focusTeamId: team.teamId,
-                        focusTeamName: team.teamName,
-                        focusTeamRequiresApproval: team.requiresApproval,
-                    },
                 });
             } catch {
                 setFailed(true);

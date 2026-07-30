@@ -25,6 +25,7 @@ import { useHomeMatches } from '../hooks/useHomeMatches';
 import { COLORS } from '../lib/theme';
 import type { DashboardActivityDto, MatchOverviewDto } from '../types/dashboard';
 import { cn, formatLocalDateTime, parseUtcDate } from '../lib/utils';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 // Stable fallbacks used while a query is loading. Reusing the same array reference keeps
 // the useMemo below from re-computing on every render before the first response arrives.
@@ -35,6 +36,7 @@ type SectionKey = 'attention' | 'active' | 'highlights';
 
 /** Web port of gamehubz-mobile/src/screens/HomeScreen.tsx. */
 export default function HomePage() {
+    useDocumentTitle('Home');
     const navigate = useNavigate();
     const { user } = useAuth();
     const queryClient = useQueryClient();

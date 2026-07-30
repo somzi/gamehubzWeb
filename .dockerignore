@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-ssr
+.git
+.env
+.env.local
+.env.*.local
+*.local
+npm-debug.log*
+.vscode
+.idea
+tsconfig.tsbuildinfo

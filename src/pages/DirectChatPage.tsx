@@ -8,6 +8,7 @@ import { AlertCircle, ArrowLeft, Loader2, MessagesSquare, Send, X } from 'lucide
 import { PlayerAvatar } from '../components/ui/PlayerAvatar';
 import { useAuth } from '../context/AuthContext';
 import { useTrailingDebounce } from '../hooks/useTrailingDebounce';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { authenticatedFetch, ENDPOINTS, getErrorMessage } from '../lib/api';
 import { getItem, STORAGE_KEYS } from '../lib/storage';
 import { mergeMessagesById } from '../lib/mergeMessages';
@@ -60,6 +61,10 @@ export default function DirectChatPage() {
     const [sendError, setSendError] = useState<string | null>(null);
     const [hasMore, setHasMore] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
+
+    // The seed (when there is one) names the other person before the fetch resolves, so a chat
+    // opened from the list titles its tab immediately instead of flashing the generic label.
+    useDocumentTitle(chat ? `Chat with ${chat.otherUsername}` : 'Chat');
 
     const scrollRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);

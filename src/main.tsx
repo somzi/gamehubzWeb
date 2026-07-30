@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import './index.css';
 
 // Mirrors the mobile query defaults (gamehubz-mobile/App.tsx) so a screen ported over
@@ -20,14 +21,21 @@ const queryClient = new QueryClient({
   },
 });
 
+// ErrorBoundary sits ABOVE the providers, exactly where gamehubz-mobile/App.tsx puts it: a
+// throw from QueryClientProvider, BrowserRouter or AuthProvider itself has to land somewhere,
+// and a boundary nested inside them would go down with them. On the web the stakes are higher
+// than on mobile — an uncaught render error unmounts the tree and leaves a blank white page
+// with no restart affordance at all.
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>,
 );

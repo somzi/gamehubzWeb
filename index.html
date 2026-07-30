@@ -6,6 +6,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0F172A" />
     <title>GameHubz</title>
+    <meta
+      name="description"
+      content="Run and play esports tournaments with your community — brackets, live matches, hubs and teams."
+    />
+
+    <!-- Generic on purpose, and identical on every URL: this is a client-side SPA, so a crawler
+         fetching /tournament/<id> gets this file and a script it never runs. Per-item unfurls
+         would need server-rendered HTML — see "Social previews" in README.md. The origin below is
+         substituted at build time by the plugin in vite.config.ts; og:image has to be absolute. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GameHubz" />
+    <meta property="og:title" content="GameHubz" />
+    <meta
+      property="og:description"
+      content="Run and play esports tournaments with your community — brackets, live matches, hubs and teams."
+    />
+    <meta property="og:url" content="%PUBLIC_ORIGIN%/" />
+    <meta property="og:image" content="%PUBLIC_ORIGIN%/og-image.png" />
+    <meta property="og:image:alt" content="GameHubz" />
+
+    <!-- `summary`, not `summary_large_image`: og-image.png is the 330×330 app logo. Swapping in a
+         1200×630 artwork is the only change needed to upgrade this to the wide card. -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="GameHubz" />
+    <meta
+      name="twitter:description"
+      content="Run and play esports tournaments with your community — brackets, live matches, hubs and teams."
+    />
+    <meta name="twitter:image" content="%PUBLIC_ORIGIN%/og-image.png" />
   </head>
   <body>
     <div id="root"></div>

@@ -28,9 +28,17 @@ import { authenticatedFetch, ENDPOINTS } from '../lib/api';
 import { cn } from '../lib/utils';
 import { formatChatTime, monthYear } from '../lib/chatTime';
 import { useDebouncedValue } from '../hooks/useInfiniteScroll';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { DirectChat, Friend, FriendRequest } from '../types/social';
 
 type TabKey = 'friends' | 'requests' | 'chats';
+
+// `?tab=` is in the URL, so the tab is part of what a bookmark points at — the title says which.
+const TAB_TITLES: Record<TabKey, string> = {
+    friends: 'Friends',
+    requests: 'Friend Requests',
+    chats: 'Messages',
+};
 
 // Stable fallbacks so the derived memos don't churn before the first response lands.
 const EMPTY_FRIENDS: Friend[] = [];
@@ -53,6 +61,8 @@ export default function SocialPage() {
 
     const tabParam = searchParams.get('tab');
     const activeTab: TabKey = tabParam === 'requests' || tabParam === 'chats' ? tabParam : 'friends';
+
+    useDocumentTitle(TAB_TITLES[activeTab]);
 
     const setActiveTab = (v: string) => {
         // replace: switching tabs shouldn't stack history entries the back button has to chew through.

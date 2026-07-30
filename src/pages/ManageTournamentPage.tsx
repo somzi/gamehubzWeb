@@ -12,6 +12,7 @@ import { StatusModal } from '../components/modals/StatusModal';
 import { ENDPOINTS, authenticatedFetch, getErrorMessage } from '../lib/api';
 import { COLORS } from '../lib/theme';
 import { tournamentKeys, useTournamentOverview } from '../hooks/useTournamentDetails';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { getTournamentStatusText } from '../types/tournament';
 
 type StatusConfig = { type: 'success' | 'error' | 'info'; title: string; message: string };
@@ -51,6 +52,8 @@ export default function ManageTournamentPage() {
     const overviewQuery = useTournamentOverview(id);
     const tournament = overviewQuery.data;
     const status = Number(tournament?.status);
+
+    useDocumentTitle(tournament?.name ? `Manage · ${tournament.name}` : 'Manage Tournament');
 
     const refreshTournament = () => {
         queryClient.invalidateQueries({ queryKey: tournamentKeys.overview(id) });

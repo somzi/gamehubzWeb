@@ -18,6 +18,7 @@ import { COLORS } from '../lib/theme';
 import { cn } from '../lib/utils';
 import { useDebouncedValue, useInfiniteScroll } from '../hooks/useInfiniteScroll';
 import type { HubListItem } from '../types/hub';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const PAGE_SIZE = 10;
 const EMPTY_HUBS: HubListItem[] = [];
@@ -29,6 +30,7 @@ interface HubsPage {
 
 /** Web port of gamehubz-mobile/src/screens/HubsScreen.tsx. */
 export default function HubsPage() {
+    useDocumentTitle('Hubs');
     const navigate = useNavigate();
     const { user } = useAuth();
     const { hubApprovals } = useBadges();

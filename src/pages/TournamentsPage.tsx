@@ -15,6 +15,7 @@ import { cn, formatDateSafe, getCurrencySymbol } from '../lib/utils';
 import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
 import { getTournamentRegionName, getTournamentStatus } from '../types/tournament';
 import type { TournamentListItem } from '../types/tournament';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const PAGE_SIZE = 10;
 const EMPTY_TOURNAMENTS: TournamentListItem[] = [];
@@ -36,6 +37,7 @@ const tournamentId = (t: TournamentListItem) => t.Id || t.id || t.tournamentId |
 
 /** Web port of gamehubz-mobile/src/screens/TournamentsScreen.tsx. */
 export default function TournamentsPage() {
+    useDocumentTitle('Tournaments');
     const navigate = useNavigate();
     const { user } = useAuth();
     const { tournamentApprovals } = useBadges();

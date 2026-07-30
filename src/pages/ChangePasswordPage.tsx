@@ -8,9 +8,11 @@ import { SectionLabel } from '../components/ui/SectionLabel';
 import { StatusModal } from '../components/modals/StatusModal';
 import { PageHeader } from '../components/layout/PageHeader';
 import { authenticatedFetch, ENDPOINTS } from '../lib/api';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** Web port of gamehubz-mobile/src/screens/ChangePasswordScreen.tsx. */
 export default function ChangePasswordPage() {
+    useDocumentTitle('Change Password');
     const navigate = useNavigate();
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');

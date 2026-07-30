@@ -20,6 +20,7 @@ import {
     useProfileTournaments,
     useUserInfo,
 } from '../hooks/useProfileData';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const tabs: PremiumTabItem[] = [
     { label: 'Stats', value: 'stats', icon: <BarChart3 size={12} /> },
@@ -58,6 +59,9 @@ export default function PlayerProfilePage() {
     const userInfo = infoQuery.data;
     const userTournaments = useDedupedTournaments(tournamentsQuery.data);
     const userMatches = matchesQuery.data?.pages.flatMap(p => p.items) ?? [];
+
+    // Above the early returns below — hooks can't sit behind a conditional.
+    useDocumentTitle(userInfo?.nickName || userInfo?.username || 'Player Profile');
 
     // ─── Full-page states ───────────────────────────────────────────────────────────────
     // react-query parks a query in fetchStatus 'paused' — not 'error' — when it can't reach the
