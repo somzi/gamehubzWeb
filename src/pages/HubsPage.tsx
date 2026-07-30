@@ -292,7 +292,7 @@ export default function HubsPage() {
                 ) : (
                     <>
                         {/* Desktop gets a card grid; the mobile single column is the sm-and-below case. */}
-                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                             {hubs.map((item, index) => (
                                 <HubCard
                                     key={`${item.id}-${index}`}

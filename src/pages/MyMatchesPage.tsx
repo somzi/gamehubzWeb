@@ -130,7 +130,7 @@ export default function MyMatchesPage() {
                         description="Check back later or join a tournament"
                     />
                 ) : (
-                    <div className="grid gap-3 xl:grid-cols-2">
+                    <div className="grid gap-3 xl:grid-cols-2 2xl:grid-cols-3">
                         {filteredMatches.map(match => {
                             const status = matchStatus(match);
                             return (

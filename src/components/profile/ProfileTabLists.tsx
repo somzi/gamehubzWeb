@@ -65,7 +65,12 @@ export function ProfileTabList({
 
     return (
         <>
-            <div className="grid gap-3 xl:grid-cols-2">{children}</div>
+            {/* One column, deliberately. Both cards are horizontal records — a tournament reads
+                logo → name → hub → status, a match reads player → score → player — and two of
+                them side by side makes the eye zigzag instead of scan. Every match-history UI
+                worth copying is a single column; the width cap on the page is what keeps the
+                row from becoming a banner. */}
+            <div className="grid gap-3">{children}</div>
             <div ref={sentinelRef} aria-hidden />
             {query.isFetchingNextPage && (
                 <div className="mt-4 py-4 flex items-center justify-center">

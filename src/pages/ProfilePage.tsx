@@ -66,8 +66,12 @@ export default function ProfilePage() {
     return (
         <div className="pb-8">
             {/* Top Bar */}
-            <div className="flex flex-row justify-between items-center px-6 py-2">
-                <h1 className="text-lg font-black text-white tracking-tight">Profile</h1>
+            {/* text-2xl to match the Tournaments / Hubs / Social headers — the ported phone size
+                (text-lg) looked like a different app once the pages sat side by side. */}
+            {/* Same cap as the content below, or the title floats off on its own at the far left
+                while the card it labels sits centred. */}
+            <div className="mx-auto w-full max-w-[1040px] flex flex-row justify-between items-center px-6 pt-4 pb-2">
+                <h1 className="text-2xl font-black text-white tracking-tight">Profile</h1>
                 <div className="flex flex-row items-center gap-2">
                     <button
                         type="button"
@@ -90,21 +94,23 @@ export default function ProfilePage() {
                 </div>
             </div>
 
-            {/* On desktop the identity card parks in a sticky left column and the tabs get the rest. */}
-            <div className="px-5 mt-3 flex flex-col lg:flex-row lg:items-start gap-5">
-                <div className="lg:w-80 xl:w-96 shrink-0 lg:sticky lg:top-5">
-                    <ProfileIdentityCard
-                        username={username}
-                        nickName={user?.nickName || 'No Nickname'}
-                        avatarUrl={user?.avatarUrl}
-                        region={user?.region}
-                        countryName={user?.countryName}
-                        countryFlag={user?.countryFlag}
-                        socialLinks={socialLinks}
-                    />
-                </div>
+            {/* Same stack as the phone — identity banner, tabs, content — in one capped, centred
+                column. A sidebar split would leave the content ~1100px wide on a desktop monitor,
+                and everything in it was drawn for a phone: stat rows become thin lines and match
+                cards become banners. Capping the column is what keeps the density the mobile app
+                has; the width is used by the layout inside each card, not by stretching it. */}
+            <div className="px-5 mt-3 mx-auto w-full max-w-[1040px] flex flex-col gap-3">
+                <ProfileIdentityCard
+                    username={username}
+                    nickName={user?.nickName || 'No Nickname'}
+                    avatarUrl={user?.avatarUrl}
+                    region={user?.region}
+                    countryName={user?.countryName}
+                    countryFlag={user?.countryFlag}
+                    socialLinks={socialLinks}
+                />
 
-                <div className="flex-1 min-w-0">
+                <div>
                     <div className="mb-3">
                         <PremiumTabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
                     </div>

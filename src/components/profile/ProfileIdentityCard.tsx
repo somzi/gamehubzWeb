@@ -31,8 +31,12 @@ export function ProfileIdentityCard({
     socialLinks,
 }: ProfileIdentityCardProps) {
     return (
-        <div className="bg-card rounded-3xl p-5">
-            <div className="flex flex-row items-center gap-3.5">
+        // Phone: the ported card — avatar/details row, then socials on their own line under a
+        // divider. Desktop: the same pieces become one wide banner above the tabs, socials moved
+        // up onto the end of the row. Nothing is scaled up; the width is used by moving a block,
+        // not by stretching one, which is what kept the phone version compact in the first place.
+        <div className="bg-card rounded-3xl p-4 sm:p-5 lg:flex lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+            <div className="flex flex-row items-center gap-3.5 min-w-0">
                 {/* Avatar with glow border */}
                 <div
                     className="rounded-full p-[3px] shrink-0"
@@ -81,7 +85,7 @@ export function ProfileIdentityCard({
             </div>
 
             {socialLinks.length > 0 && (
-                <div className="mt-4 pt-3 border-t border-white/[0.04]">
+                <div className="mt-4 pt-3 border-t border-white/[0.04] lg:mt-0 lg:pt-0 lg:border-0 lg:shrink-0">
                     <SocialLinks links={socialLinks} className="justify-center" />
                 </div>
             )}

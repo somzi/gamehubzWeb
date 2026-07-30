@@ -53,6 +53,9 @@ export function PremiumTabs({
                         onClick={() => onTabChange(tab.value)}
                         className={cn(
                             'relative flex-1 flex flex-row items-center justify-center gap-1.5 py-2.5 px-1 rounded-xl overflow-hidden min-w-0',
+                            // Desktop scale-up: the phone sizes read as a shrunken strip once the
+                            // tab bar is several hundred pixels wide.
+                            'lg:gap-2 lg:py-3 lg:px-3',
                             'transition-opacity active:opacity-80',
                             !active && 'hover:opacity-80',
                         )}
@@ -77,7 +80,7 @@ export function PremiumTabs({
                             </span>
                         )}
                         <span
-                            className="relative font-black uppercase text-xs tracking-[0.6px] truncate"
+                            className="relative font-black uppercase text-xs lg:text-[13px] tracking-[0.6px] truncate"
                             style={{ color: active ? accentColorActive : '#64748B' }}
                         >
                             {tab.label}

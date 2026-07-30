@@ -33,11 +33,11 @@ export function CollapsibleCard({ icon, iconColor, title, isOpen, onToggle, chil
                 type="button"
                 onClick={onToggle}
                 aria-expanded={isOpen}
-                className="relative w-full flex flex-row items-center justify-between p-4 text-left hover:opacity-90 transition-opacity"
+                className="relative w-full flex flex-row items-center justify-between p-4 lg:px-5 lg:py-[18px] text-left hover:opacity-90 transition-opacity"
             >
-                <span className="flex flex-row items-center gap-2.5 flex-1 min-w-0">
+                <span className="flex flex-row items-center gap-2.5 lg:gap-3.5 flex-1 min-w-0">
                     <span
-                        className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center"
+                        className="w-9 h-9 lg:w-10 lg:h-10 shrink-0 rounded-xl flex items-center justify-center"
                         style={{
                             backgroundColor: withAlpha(iconColor, 0.14),
                             border: `1px solid ${withAlpha(iconColor, 0.28)}`,
@@ -46,7 +46,7 @@ export function CollapsibleCard({ icon, iconColor, title, isOpen, onToggle, chil
                     >
                         {icon}
                     </span>
-                    <span className="text-[12px] font-black text-white uppercase tracking-[2px] truncate">{title}</span>
+                    <span className="text-[12px] lg:text-[13px] font-black text-white uppercase tracking-[2px] truncate">{title}</span>
                 </span>
                 <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-white/[0.04] border border-white/[0.07] text-slate-400">
                     {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -54,7 +54,7 @@ export function CollapsibleCard({ icon, iconColor, title, isOpen, onToggle, chil
             </button>
 
             {isOpen && (
-                <div className="relative px-3 pb-3">
+                <div className="relative px-3 pb-3 lg:px-4 lg:pb-4">
                     <div className="h-px bg-white/[0.04] mx-1 mb-3" />
                     {children}
                 </div>
@@ -74,10 +74,10 @@ interface InfoRowProps {
 
 export function InfoRow({ icon, iconColor, label, value, onClick }: InfoRowProps) {
     const content = (
-        <div className="flex flex-row items-center justify-between rounded-[14px] px-3 py-2.5 mb-1.5 bg-white/[0.025] border border-white/[0.04]">
-            <div className="flex flex-row items-center gap-3 flex-1 mr-2 min-w-0">
+        <div className="flex flex-row items-center justify-between rounded-[14px] px-3 py-2.5 mb-1.5 lg:px-4 lg:py-3 lg:mb-2 bg-white/[0.025] border border-white/[0.04]">
+            <div className="flex flex-row items-center gap-3 lg:gap-3.5 flex-1 mr-2 min-w-0">
                 <span
-                    className="w-8 h-8 shrink-0 rounded-xl flex items-center justify-center"
+                    className="w-8 h-8 lg:w-9 lg:h-9 shrink-0 rounded-xl flex items-center justify-center"
                     style={{
                         backgroundColor: withAlpha(iconColor, 0.14),
                         border: `1px solid ${withAlpha(iconColor, 0.25)}`,
@@ -86,11 +86,11 @@ export function InfoRow({ icon, iconColor, label, value, onClick }: InfoRowProps
                 >
                     {icon}
                 </span>
-                <span className="text-[13px] text-slate-300 font-bold truncate">{label}</span>
+                <span className="text-[13px] lg:text-sm text-slate-300 font-bold truncate">{label}</span>
             </div>
             <div className="flex flex-row items-center gap-1.5 max-w-[64%]">
                 {typeof value === 'string' ? (
-                    <span className="text-[14px] font-black text-white text-right line-clamp-2">{value}</span>
+                    <span className="text-[14px] lg:text-[15px] font-black text-white text-right line-clamp-2">{value}</span>
                 ) : (
                     value
                 )}
@@ -116,14 +116,14 @@ interface QuoteBlockProps {
 
 export function QuoteBlock({ accentColor, children }: QuoteBlockProps) {
     return (
-        <div className="flex flex-row rounded-[14px] p-3.5 bg-white/[0.025] border border-white/[0.04]">
+        <div className="flex flex-row rounded-[14px] p-3.5 lg:p-5 bg-white/[0.025] border border-white/[0.04]">
             <span
                 aria-hidden
                 className="w-[3px] shrink-0 rounded-sm mr-3 opacity-70"
                 style={{ backgroundColor: accentColor }}
             />
             {/* whitespace-pre-line: rules/description come back as newline-separated plain text. */}
-            <p className="text-slate-300 text-[14px] leading-[22px] flex-1 whitespace-pre-line">{children}</p>
+            <p className="text-slate-300 text-[14px] leading-[22px] lg:text-[15px] lg:leading-[26px] flex-1 whitespace-pre-line">{children}</p>
         </div>
     );
 }

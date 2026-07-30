@@ -161,11 +161,13 @@ export default function TournamentsPage() {
                     placeholder="Search tournaments..."
                     className="flex-1 min-w-0 lg:order-2"
                 />
+                {/* 26rem across four icon+label tabs truncated "Upcoming" and "Completed" to
+                    "UPCOMIN…" / "COMPLE…". Sized to the longest label instead. */}
                 <PremiumTabs
                     tabs={tabs}
                     activeTab={activeTab}
                     onTabChange={setActiveTab}
-                    className="lg:order-1 lg:w-[26rem] shrink-0"
+                    className="lg:order-1 lg:w-[34rem] shrink-0"
                 />
             </div>
 
@@ -218,7 +220,7 @@ export default function TournamentsPage() {
                             />
                         ) : (
                             /* Desktop gets a card grid; the mobile single column is the sm-and-below case. */
-                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                                 {visibleTournaments.map((tournament, index) => {
                                     const id = tournamentId(tournament);
                                     return (

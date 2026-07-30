@@ -137,30 +137,28 @@ export default function PlayerProfilePage() {
                 }
             />
 
-            {/* Same split as the own-profile page: identity parks in a sticky left column on
-                desktop, the tabs take the rest. */}
-            <div className="px-5 mt-3 flex flex-col lg:flex-row lg:items-start gap-5">
-                <div className="lg:w-80 xl:w-96 shrink-0 lg:sticky lg:top-5 flex flex-col gap-3">
-                    <ProfileIdentityCard
-                        username={username}
-                        nickName={userInfo.nickName || username || 'No Nickname'}
-                        avatarUrl={userInfo.avatarUrl}
-                        region={userInfo.region}
-                        countryName={userInfo.countryName}
-                        countryFlag={userInfo.countryFlag}
-                        socialLinks={socialLinks}
+            {/* Same stack as the own-profile page — see the note there for why it is one capped
+                column rather than a sidebar split. */}
+            <div className="px-5 mt-3 mx-auto w-full max-w-[1040px] flex flex-col gap-3">
+                <ProfileIdentityCard
+                    username={username}
+                    nickName={userInfo.nickName || username || 'No Nickname'}
+                    avatarUrl={userInfo.avatarUrl}
+                    region={userInfo.region}
+                    countryName={userInfo.countryName}
+                    countryFlag={userInfo.countryFlag}
+                    socialLinks={socialLinks}
+                />
+
+                {!isSelf && (
+                    <FriendActionBar
+                        otherUserId={id}
+                        otherUsername={username}
+                        otherAvatarUrl={userInfo.avatarUrl}
                     />
+                )}
 
-                    {!isSelf && (
-                        <FriendActionBar
-                            otherUserId={id}
-                            otherUsername={username}
-                            otherAvatarUrl={userInfo.avatarUrl}
-                        />
-                    )}
-                </div>
-
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0">
                     <div className="mb-3">
                         <PremiumTabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
                     </div>

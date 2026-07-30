@@ -25,7 +25,11 @@ export function AppShell() {
 
                 {/* Offsets: sidebar width from md, tab-bar height below it. */}
                 <main className="md:pl-20 lg:pl-64 pb-[76px] md:pb-0 min-h-screen">
-                    <div className="mx-auto w-full max-w-7xl">
+                    {/* 7xl (1280px) is a comfortable reading width, but on a 1080p-and-wider
+                        monitor it leaves ~400px of the viewport empty either side. Above 2xl the
+                        column grows so the card grids get an extra column rather than fatter
+                        cards — see the `2xl:grid-cols-*` steps on the list pages. */}
+                    <div className="mx-auto w-full max-w-7xl 2xl:max-w-[1560px]">
                         {/* Inside the shell on purpose: a route chunk loading swaps only the
                             content, leaving the sidebar and tab bar on screen.
 

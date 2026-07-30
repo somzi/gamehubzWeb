@@ -466,7 +466,7 @@ export default function HubProfilePage() {
                                 <SocialSearchBar value={memberSearch} onChange={setMemberSearch} placeholder="Search members..." />
                             </div>
 
-                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                                 {members.map((member, index) => {
                                     const mId = member.userId || member.UserId;
                                     const mName = member.username || member.Username || 'Unknown';
@@ -534,7 +534,7 @@ export default function HubProfilePage() {
                                     <p className="text-slate-600 mt-4 text-center text-sm">No tournaments found</p>
                                 </div>
                             ) : (
-                                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                                     {tournaments.map((tournament, index) => {
                                         const tId = tournament.id || tournament.Id || tournament.tournamentId || '';
                                         return (

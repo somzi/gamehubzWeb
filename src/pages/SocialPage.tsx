@@ -531,7 +531,7 @@ function ListFrame({
     if (isEmpty) return <>{empty}</>;
 
     // Two columns from md — these rows are short, and a single column wastes a desktop screen.
-    return <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">{children}</div>;
+    return <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{children}</div>;
 }
 
 /**
