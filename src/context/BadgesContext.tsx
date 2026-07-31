@@ -154,6 +154,14 @@ export function BadgesProvider({ children }: { children: ReactNode }) {
         const connection: HubConnection = new HubConnectionBuilder()
             .withUrl(ENDPOINTS.SIGNALR_USER_HUB, {
                 accessTokenFactory: () => getItem(STORAGE_KEYS.accessToken) ?? '',
+                // The SignalR JS client sends credentials on every HTTP request by default, and the
+                // API's CORS policy is AllowAnyOrigin (`Access-Control-Allow-Origin: *`). A browser
+                // refuses a wildcard origin combined with credentials, so /negotiate failed with an
+                // opaque "TypeError: Failed to fetch" and the hub never connected — badges only ever
+                // updated on a manual refresh. Auth here is the bearer token above, never a cookie,
+                // so there is nothing for credentials to carry. Mobile is unaffected: React Native
+                // does not enforce CORS, which is why this only ever broke on the web.
+                withCredentials: false,
             })
             .withAutomaticReconnect({
                 // The default policy gives up after 4 attempts (~42s), freezing every badge

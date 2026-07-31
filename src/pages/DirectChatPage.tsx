@@ -242,6 +242,11 @@ export default function DirectChatPage() {
         const connection: HubConnection = new HubConnectionBuilder()
             .withUrl(ENDPOINTS.SIGNALR_DM_HUB, {
                 accessTokenFactory: () => getItem(STORAGE_KEYS.accessToken) ?? '',
+                // See the matching note in BadgesContext: the SignalR client defaults to sending
+                // credentials, which a browser rejects against the API's wildcard CORS origin, so
+                // /negotiate failed and live messages never arrived — the chat fell back to whatever
+                // the initial history fetch returned. The bearer token above is the only auth needed.
+                withCredentials: false,
             })
             .withAutomaticReconnect({
                 // Same policy as BadgesContext: the default gives up after ~4 attempts, which leaves
