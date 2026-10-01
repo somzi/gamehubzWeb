@@ -33,12 +33,12 @@ export function CollapsibleSection({
     const [open, setOpen] = useState(defaultOpen);
 
     return (
-        <section className="bg-white/[0.02] border border-white/[0.05] rounded-[24px] overflow-hidden">
+        <section className="web-panel overflow-hidden">
             <button
                 type="button"
                 onClick={() => setOpen(o => !o)}
                 aria-expanded={open}
-                className="w-full flex flex-row items-center justify-between p-4 text-left hover:bg-white/[0.02] transition-colors"
+                className="w-full flex flex-row items-center justify-between p-4 text-left hover:bg-ink/[0.02] transition-colors"
             >
                 <span className="flex flex-row items-center gap-3 flex-1 min-w-0 mr-2">
                     <span
@@ -48,13 +48,13 @@ export function CollapsibleSection({
                         {icon}
                     </span>
                     <span className="flex-1 min-w-0">
-                        <span className="block text-white font-bold text-[15px]">{title}</span>
+                        <span className="block text-ink font-bold text-[15px]">{title}</span>
                         {!open && summary ? (
-                            <span className="block text-slate-500 text-xs mt-0.5 truncate">{summary}</span>
+                            <span className="block text-ink-4 text-xs mt-0.5 truncate">{summary}</span>
                         ) : null}
                     </span>
                 </span>
-                <span className="text-slate-600 shrink-0">
+                <span className="text-ink-5 shrink-0">
                     {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                 </span>
             </button>

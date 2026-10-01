@@ -25,8 +25,8 @@ export function Toggle({
     value,
     onValueChange,
     disabled = false,
-    activeColor = '#10B981',
-    inactiveColor = '#1E293B',
+    activeColor = 'rgb(var(--primary))',
+    inactiveColor = 'rgb(var(--ink-5))',
     size = 'md',
     label,
 }: ToggleProps) {
@@ -57,7 +57,7 @@ export function Toggle({
                     width: dims.thumb,
                     height: dims.thumb,
                     borderRadius: dims.thumb / 2,
-                    boxShadow: '0 1px 2px rgba(0, 0, 0, 0.2)',
+                    boxShadow: '0 1px 0 rgb(var(--ink) / 0.04)',
                     transform: `translateX(${value ? travel : 0}px)`,
                     transition: 'transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2)',
                 }}

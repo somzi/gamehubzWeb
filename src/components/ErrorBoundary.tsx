@@ -87,28 +87,28 @@ export class ErrorBoundary extends React.Component<Props, State> {
                         : 'min-h-[60vh] flex flex-col items-center justify-center px-6 py-16'
                 }
             >
-                <div className="w-16 h-16 rounded-2xl bg-destructive/10 flex items-center justify-center mb-4">
+                <div className="w-16 h-16 rounded-xl bg-destructive/10 flex items-center justify-center mb-4">
                     <AlertTriangle size={28} className="text-destructive" />
                 </div>
                 <p className="text-lg font-semibold text-foreground mb-2 text-center">{i18n.t("common:app.somethingWentWrong")}</p>
-                <p className="text-xs text-slate-500 text-center mb-6 leading-5 max-w-md break-words">
+                <p className="text-xs text-ink-4 text-center mb-6 leading-5 max-w-md break-words">
                     {message}
                 </p>
                 <div className="flex flex-row items-center gap-3">
                     <button
                         type="button"
                         onClick={this.reset}
-                        className="px-6 py-3 rounded-2xl bg-primary/15 border border-primary/30 text-sm font-bold text-primary hover:bg-primary/25 transition-colors"
+                        className="px-6 py-3 rounded-xl bg-primary/15 border border-primary/30 text-sm font-bold text-primary hover:bg-primary/25 transition-colors"
                     >
                         {i18n.t("common:app.tryAgain")}{' '}</button>
                     <button
                         type="button"
                         onClick={() => window.location.reload()}
-                        className="px-6 py-3 rounded-2xl bg-white/5 border border-white/10 text-sm font-bold text-slate-300 hover:text-foreground transition-colors"
+                        className="px-6 py-3 rounded-xl bg-ink/5 border border-ink/10 text-sm font-bold text-ink-2 hover:text-foreground transition-colors"
                     >
                         {i18n.t("web:copy.reload")}{' '}</button>
                 </div>
-                <p className="text-[10px] text-slate-700 text-center mt-8 leading-4">
+                <p className="text-[10px] text-ink-5 text-center mt-8 leading-4">
                     {i18n.t("web:copy.reloadHint")}{' '}</p>
             </div>
         );

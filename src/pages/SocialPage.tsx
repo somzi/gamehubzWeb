@@ -21,6 +21,10 @@ import {
     XCircle,
 } from 'lucide-react';
 import { PremiumTabs } from '../components/ui/PremiumTabs';
+import { DirectChatView } from './DirectChatPage';
+import type { HeaderSeed } from './DirectChatPage';
+import { useMinWidth } from '../hooks/useMediaQuery';
+import { Button } from '../components/ui/Button';
 import type { PremiumTabItem } from '../components/ui/PremiumTabs';
 import { EmptyState } from '../components/ui/EmptyState';
 import { CardSurface, RingAvatar, SocialSearchBar } from '../components/social/SocialPrimitives';
@@ -90,31 +94,60 @@ export default function SocialPage() {
         },
     ];
 
+    // Desktop: a messenger — lists on the left, the open conversation on the right. Below lg the
+    // conversation is its own page (/chat/…), exactly as before.
+    const isWide = useMinWidth(1024);
+    const navigate = useNavigate();
+    const [openChat, setOpenChat] = useState<ChatTarget | null>(null);
+    const onOpenChat: OpenChat = target => {
+        if (isWide) { setOpenChat(target); return; }
+        navigate(target.chatId ? `/chat/${target.chatId}` : `/chat/with/${target.otherUserId}`, { state: { header: target.header } });
+    };
+    const active = isWide ? openChat : null;
+
     return (
-        <div className="pb-8">
-            <div className="px-5 sm:px-8 py-7">
-                <h1 className="web-page-title">{i18n.t("common:nav.social")}</h1>
-                <p className="web-page-description">{i18n.t("social:tagline")}</p>
+        <div className="web-page">
+            <div className="web-page-heading">
+                <div className="min-w-0">
+                    <h1 className="web-page-title">{i18n.t("common:nav.social")}</h1>
+                    <p className="web-page-description">{i18n.t("social:tagline")}</p>
+                </div>
             </div>
 
-            <div className="mx-5 sm:mx-8 mb-6 lg:max-w-xl">
-                <PremiumTabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
-            </div>
+            <div className="mx-5 grid overflow-hidden rounded-xl border border-ink/10 bg-card shadow-panel sm:mx-8 lg:h-[calc(100dvh-15rem)] lg:min-h-[560px] lg:grid-cols-[380px_minmax(0,1fr)] xl:mx-10 xl:grid-cols-[420px_minmax(0,1fr)]">
+                <section className="flex min-h-0 flex-col lg:border-r lg:border-ink/[0.08]">
+                    <div className="shrink-0 border-b border-ink/[0.08] px-4">
+                        <PremiumTabs variant="underline" tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
+                    </div>
+                    <div className="min-h-0 flex-1 overflow-y-auto">
+                        {activeTab === 'friends' && <FriendsTab onOpenChat={onOpenChat} activeUserId={active?.header.otherUserId} />}
+                        {activeTab === 'requests' && <RequestsTab />}
+                        {activeTab === 'chats' && <ChatsTab onOpenChat={onOpenChat} activeChatId={active?.chatId} />}
+                    </div>
+                </section>
 
-            <div className="px-5 sm:px-8">
-                {activeTab === 'friends' && <FriendsTab />}
-                {activeTab === 'requests' && <RequestsTab />}
-                {activeTab === 'chats' && <ChatsTab />}
+                <section className="hidden min-h-0 lg:block">
+                    {active
+                        ? <DirectChatView key={active.chatId ?? active.otherUserId} chatId={active.chatId} otherUserId={active.otherUserId} header={active.header} embedded />
+                        : <div className="flex h-full flex-col items-center justify-center px-10 text-center">
+                            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink/[0.05] text-ink-4"><MessagesSquare size={24} /></span>
+                            <p className="mt-4 text-base font-semibold text-ink">{i18n.t("web:socialPage.pickTitle")}</p>
+                            <p className="mt-1.5 max-w-sm text-sm leading-6 text-ink-3">{i18n.t("web:socialPage.pickHint")}</p>
+                        </div>}
+                </section>
             </div>
         </div>
     );
 }
 
+interface ChatTarget { chatId?: string; otherUserId?: string; header: HeaderSeed }
+type OpenChat = (target: ChatTarget) => void;
+
 // ═════════════════════════════════════════════════════════════════════
 // FRIENDS
 // ═════════════════════════════════════════════════════════════════════
 
-function FriendsTab() {
+function FriendsTab({ onOpenChat, activeUserId }: { onOpenChat: OpenChat; activeUserId?: string }) {
     useTranslation();
     const navigate = useNavigate();
     const [search, setSearch] = useState('');
@@ -140,21 +173,15 @@ function FriendsTab() {
      * paints immediately instead of waiting for that round-trip.
      */
     const openChat = (friend: Friend) => {
-        navigate(`/chat/with/${friend.userId}`, {
-            state: {
-                header: {
-                    otherUserId: friend.userId,
-                    otherUsername: friend.username,
-                    otherNickname: friend.nickname,
-                    otherAvatarUrl: friend.avatarUrl,
-                },
-            },
+        onOpenChat({
+            otherUserId: friend.userId,
+            header: { otherUserId: friend.userId, otherUsername: friend.username, otherNickname: friend.nickname, otherAvatarUrl: friend.avatarUrl },
         });
     };
 
     return (
         <>
-            <SocialSearchBar value={search} onChange={setSearch} placeholder={i18n.t("social:searchFriends")} />
+            <SocialSearchBar className="mb-0 max-w-none px-4 pb-3 pt-4" value={search} onChange={setSearch} placeholder={i18n.t("social:searchFriends")} />
 
             <ListFrame
                 query={query}
@@ -170,8 +197,8 @@ function FriendsTab() {
                 }
             >
                 {friends.map(item => (
-                    <CardSurface key={item.userId}>
-                        <div className="flex flex-row items-center p-3.5 gap-1.5">
+                    <CardSurface key={item.userId} className={cn(activeUserId === item.userId && 'bg-primary/[0.06]')}>
+                        <div className="flex flex-row items-center gap-3 px-4 py-3">
                             <button
                                 type="button"
                                 onClick={() => navigate(`/player/${item.userId}`)}
@@ -179,10 +206,10 @@ function FriendsTab() {
                             >
                                 <RingAvatar src={item.avatarUrl ?? undefined} name={item.username} />
                                 <span className="flex-1 min-w-0 ml-3.5">
-                                    <span className="block text-white font-semibold text-[15px] tracking-tight truncate">
+                                    <span className="block text-ink font-semibold text-[15px] truncate">
                                         {item.username}
                                     </span>
-                                    <span className="block text-slate-500 text-[11px] font-semibold mt-0.5 truncate">
+                                    <span className="block text-ink-4 text-[13px] mt-0.5 truncate">
                                         {item.nickname ? `@${item.nickname}` : i18n.t("social:friendsSince", { date: monthYear(item.friendsSince) })}
                                     </span>
                                 </span>
@@ -191,12 +218,11 @@ function FriendsTab() {
                                 type="button"
                                 onClick={() => openChat(item)}
                                 aria-label={i18n.t("web:copy.messageNamed", { name: item.username })}
-                                className="w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center border transition-opacity hover:opacity-80"
-                                style={{ backgroundColor: 'rgba(16,185,129,0.10)', borderColor: 'rgba(16,185,129,0.22)' }}
+                                title={i18n.t("web:copy.messageNamed", { name: item.username })}
+                                className="web-icon-button h-9 w-9 hover:border-primary/30 hover:bg-primary/[0.06] hover:text-primary"
                             >
-                                <MessageCircle size={17} className="text-primary" />
+                                <MessageCircle size={16} />
                             </button>
-                            <ChevronRight size={16} className="text-[#334155] shrink-0" />
                         </div>
                     </CardSurface>
                 ))}
@@ -270,7 +296,7 @@ function RequestsTab() {
 
     return (
         <>
-            <div className="mb-3">
+            <div className="w-fit max-w-full px-4 pt-4">
                 <PremiumTabs
                     tabs={[
                         {
@@ -292,7 +318,7 @@ function RequestsTab() {
                 />
             </div>
 
-            <SocialSearchBar value={search} onChange={setSearch} placeholder={i18n.t(subTab === 'incoming' ? 'social:searchIncoming' : 'social:searchOutgoing')} />
+            <SocialSearchBar className="mb-0 max-w-none px-4 pb-3 pt-4" value={search} onChange={setSearch} placeholder={i18n.t(subTab === 'incoming' ? 'social:searchIncoming' : 'social:searchOutgoing')} />
 
             <ListFrame
                 query={activeQuery}
@@ -314,62 +340,31 @@ function RequestsTab() {
                     const busy = busyId === item.id;
 
                     return (
-                        <CardSurface key={item.id}>
-                            <div className="p-3.5">
-                                <div className="flex flex-row items-center gap-2">
-                                    <RingAvatar
-                                        src={avatarUrl ?? undefined}
-                                        name={username}
-                                        ringColor={isIncoming ? 'rgba(16,185,129,0.30)' : 'rgba(255,255,255,0.10)'}
-                                    />
-                                    <div className="flex-1 min-w-0 ml-1.5">
-                                        <p className="text-white font-semibold text-[15px] tracking-tight truncate">{username}</p>
-                                        <div className="flex flex-row items-center gap-1.5 mt-0.5">
-                                            {isIncoming
-                                                ? <ArrowDown size={11} className="text-primary shrink-0" />
-                                                : <ArrowUp size={11} className="text-slate-500 shrink-0" />}
-                                            <span className="text-slate-500 text-[11px] font-semibold">
-                                                {isIncoming ? i18n.t("social:wantsToConnect") : i18n.t("social:requestSent")}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <span className="text-slate-600 text-[10px] font-bold shrink-0">
-                                        {formatChatTime(item.createdOn)}
-                                    </span>
+                        <CardSurface key={item.id} highlight={isIncoming}>
+                            <div className="flex flex-row flex-wrap items-center gap-3 px-4 py-3">
+                                <RingAvatar src={avatarUrl ?? undefined} name={username} />
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-[15px] font-semibold text-ink">{username}</p>
+                                    <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-ink-4">
+                                        {isIncoming ? <ArrowDown size={12} className="shrink-0 text-primary" /> : <ArrowUp size={12} className="shrink-0" />}
+                                        {isIncoming ? i18n.t("social:wantsToConnect") : i18n.t("social:requestSent")}
+                                        <span className="text-ink-5">/ {formatChatTime(item.createdOn)}</span>
+                                    </p>
                                 </div>
-
-                                <div className="flex flex-row gap-2.5 mt-4">
+                                <div className="flex shrink-0 flex-row gap-2">
                                     {isIncoming ? (
                                         <>
-                                            <button
-                                                type="button"
-                                                onClick={() => act(item, ENDPOINTS.ACCEPT_FRIEND_REQUEST(item.id))}
-                                                disabled={busy}
-                                                className="flex-1 flex flex-row items-center justify-center gap-[7px] rounded-[14px] py-3.5 font-semibold text-sm tracking-[0.3px] transition-transform active:scale-[0.98] disabled:opacity-60"
-                                                style={{ backgroundColor: '#10B981', color: '#04130D', boxShadow: '0 3px 8px rgba(16,185,129,0.35)' }}
-                                            >
-                                                {busy ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle2 size={18} />}
-                                                {i18n.t("social:accept")}{' '}</button>
-                                            <button
-                                                type="button"
-                                                onClick={() => act(item, ENDPOINTS.REJECT_FRIEND_REQUEST(item.id))}
-                                                disabled={busy}
-                                                className="flex-1 flex flex-row items-center justify-center gap-[7px] rounded-[14px] py-[13px] border font-semibold text-sm tracking-[0.3px] transition-transform active:scale-[0.98] disabled:opacity-60"
-                                                style={{ backgroundColor: 'rgba(239,68,68,0.12)', borderColor: 'rgba(239,68,68,0.40)', color: '#F87171' }}
-                                            >
-                                                <XCircle size={17} />
-                                                {i18n.t("social:decline")}{' '}</button>
+                                            <Button variant="outline" onClick={() => act(item, ENDPOINTS.REJECT_FRIEND_REQUEST(item.id))} disabled={busy} className="text-destructive">
+                                                <XCircle size={16} />{i18n.t("social:decline")}
+                                            </Button>
+                                            <Button onClick={() => act(item, ENDPOINTS.ACCEPT_FRIEND_REQUEST(item.id))} disabled={busy}>
+                                                {busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}{i18n.t("social:accept")}
+                                            </Button>
                                         </>
                                     ) : (
-                                        <button
-                                            type="button"
-                                            onClick={() => act(item, ENDPOINTS.CANCEL_FRIEND_REQUEST(item.id))}
-                                            disabled={busy}
-                                            className="flex-1 flex flex-row items-center justify-center gap-[7px] rounded-[14px] py-[13px] border font-semibold text-sm tracking-[0.3px] transition-transform active:scale-[0.98] disabled:opacity-60"
-                                            style={{ backgroundColor: 'rgba(239,68,68,0.10)', borderColor: 'rgba(239,68,68,0.30)', color: '#F87171' }}
-                                        >
-                                            {busy ? <Loader2 size={17} className="animate-spin" /> : <XCircle size={17} />}
-                                            {i18n.t("social:cancelRequest")}{' '}</button>
+                                        <Button variant="outline" onClick={() => act(item, ENDPOINTS.CANCEL_FRIEND_REQUEST(item.id))} disabled={busy}>
+                                            {busy ? <Loader2 size={16} className="animate-spin" /> : <XCircle size={16} />}{i18n.t("social:cancelRequest")}
+                                        </Button>
                                     )}
                                 </div>
                             </div>
@@ -385,7 +380,7 @@ function RequestsTab() {
 // CHATS
 // ═════════════════════════════════════════════════════════════════════
 
-function ChatsTab() {
+function ChatsTab({ onOpenChat, activeChatId }: { onOpenChat: OpenChat; activeChatId?: string }) {
     useTranslation();
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -409,7 +404,7 @@ function ChatsTab() {
 
     return (
         <>
-            <SocialSearchBar value={search} onChange={setSearch} placeholder={i18n.t("social:searchChats")} />
+            <SocialSearchBar className="mb-0 max-w-none px-4 pb-3 pt-4" value={search} onChange={setSearch} placeholder={i18n.t("social:searchChats")} />
 
             <ListFrame
                 query={query}
@@ -431,28 +426,23 @@ function ChatsTab() {
                         <CardSurface
                             key={item.id}
                             highlight={unread}
-                            onClick={() => navigate(`/chat/${item.id}`, {
-                                state: {
-                                    header: {
-                                        otherUserId: item.otherUserId,
-                                        otherUsername: item.otherUsername,
-                                        otherNickname: item.otherNickname,
-                                        otherAvatarUrl: item.otherAvatarUrl,
-                                    },
-                                },
+                            className={cn(activeChatId === item.id && 'bg-primary/[0.06]')}
+                            onClick={() => onOpenChat({
+                                chatId: item.id,
+                                header: { otherUserId: item.otherUserId, otherUsername: item.otherUsername, otherNickname: item.otherNickname, otherAvatarUrl: item.otherAvatarUrl },
                             })}
                         >
-                            <div className="flex flex-row items-center p-3.5">
+                            <div className="flex flex-row items-center px-4 py-3">
                                 <span className="relative shrink-0">
                                     <RingAvatar
                                         src={item.otherAvatarUrl ?? undefined}
                                         name={item.otherUsername}
-                                        ringColor={unread ? 'rgba(16,185,129,0.55)' : 'rgba(255,255,255,0.10)'}
+                                        ringColor={unread ? 'rgba(11,132,87,0.55)' : 'rgb(var(--ink) / 0.13)'}
                                     />
                                     {unread && (
                                         <span
                                             className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[9px] font-semibold"
-                                            style={{ backgroundColor: '#10B981', color: '#101214', border: '2px solid #101214' }}
+                                            style={{ backgroundColor: 'rgb(var(--primary))', color: 'rgb(var(--primary-fg))', border: '2px solid rgb(var(--card))' }}
                                         >
                                             {item.unreadCount > 99 ? '99+' : item.unreadCount}
                                         </span>
@@ -460,11 +450,11 @@ function ChatsTab() {
                                 </span>
                                 <span className="flex-1 min-w-0 ml-3.5">
                                     <span className="flex flex-row items-center justify-between gap-2">
-                                        <span className="text-white font-semibold text-[15px] tracking-tight flex-1 min-w-0 truncate">
+                                        <span className="text-ink font-semibold text-[15px] flex-1 min-w-0 truncate">
                                             {item.otherUsername}
                                         </span>
                                         {item.lastMessageAt && (
-                                            <span className={cn('text-[10px] font-bold shrink-0', unread ? 'text-emerald-400' : 'text-slate-600')}>
+                                            <span className={cn('text-xs tabular-nums shrink-0', unread ? 'font-semibold text-primary' : 'text-ink-4')}>
                                                 {formatChatTime(item.lastMessageAt)}
                                             </span>
                                         )}
@@ -472,11 +462,11 @@ function ChatsTab() {
                                     {item.lastMessage && (
                                         <span
                                             className={cn(
-                                                'block text-[12.5px] mt-1 truncate',
-                                                unread ? 'text-slate-100 font-semibold' : 'text-slate-500 font-medium',
+                                                'block text-[13px] mt-1 truncate',
+                                                unread ? 'text-ink-2 font-semibold' : 'text-ink-4 font-medium',
                                             )}
                                         >
-                                            {fromMe && <span className="text-slate-500 font-medium">{i18n.t("social:youPrefix")}{' '}</span>}
+                                            {fromMe && <span className="text-ink-4 font-medium">{i18n.t("social:youPrefix")}{' '}</span>}
                                             {item.lastMessage}
                                         </span>
                                     )}
@@ -515,11 +505,11 @@ function ListFrame({
     if (query.fetchStatus === 'paused' && isEmpty) {
         return (
             <div className="flex flex-col items-center justify-center py-20 px-6">
-                <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
+                <div className="w-16 h-16 rounded-xl bg-amber-500/10 flex items-center justify-center mb-4">
                     <WifiOff size={28} className="text-warning" />
                 </div>
-                <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
-                <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
+                <p className="text-sm text-warning text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                <p className="text-xs text-ink-5 text-center">{i18n.t("web:copy.offlineHint")}</p>
             </div>
         );
     }
@@ -534,8 +524,8 @@ function ListFrame({
 
     if (isEmpty) return <>{empty}</>;
 
-    // Two columns from md — these rows are short, and a single column wastes a desktop screen.
-    return <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{children}</div>;
+    // Hairline-divided rows inside the list pane: people and conversations read as a list.
+    return <div className="divide-y divide-ink/[0.07] border-b border-ink/[0.07]">{children}</div>;
 }
 
 /**

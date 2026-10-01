@@ -215,34 +215,34 @@ export function SeriesScoreEntry({
     }), [rows, games, stableFormat]);
 
     const cellClass = (open: boolean, tone: 'left' | 'right') => cn(
-        'w-full text-center font-semibold h-12 rounded-2xl border outline-none transition-colors disabled:cursor-not-allowed placeholder:text-[#1E293B]',
-        tone === 'left' ? 'text-primary' : 'text-white',
+        'w-full text-center font-semibold h-12 rounded-xl border outline-none transition-colors disabled:cursor-not-allowed placeholder:text-ink-5',
+        tone === 'left' ? 'text-primary' : 'text-ink',
         open
             ? 'bg-background-deep text-xl border-primary/30 focus:border-primary/60'
-            : 'bg-background-deep/60 text-lg border-white/[0.06] focus:border-primary/30',
+            : 'bg-background-deep/60 text-lg border-ink/[0.06] focus:border-primary/30',
     );
 
     return (
         <div className={cn('flex flex-col gap-3', !editable && 'opacity-60')}>
             {!isSingleGame && (
                 <div className="flex flex-row items-center justify-between px-1">
-                    <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-[2px]">
+                    <span className="text-xs font-semibold text-ink-4">
                         {t('series.bestOfN', { n: stableFormat.bestOf })} · {isAggregate ? t('series.aggregateScore') : t('series.matchWins')}
                     </span>
                     {games.length > 0 && editable && (
                         <button
                             type="button"
                             onClick={undoLastGame}
-                            className="flex flex-row items-center gap-1 text-slate-500 hover:text-slate-300 transition-colors"
+                            className="flex flex-row items-center gap-1 text-ink-4 hover:text-ink-2 transition-colors"
                         >
                             <Undo2 size={13} />
-                            <span className="text-[10px] font-bold uppercase tracking-wider">{t('series.undoGame')}</span>
+                            <span className="text-xs font-bold">{t('series.undoGame')}</span>
                         </button>
                     )}
                 </div>
             )}
 
-            <div className="rounded-[20px] bg-card/60 border border-white/[0.04] overflow-hidden">
+            <div className="rounded-xl bg-card/60 border border-ink/[0.04] overflow-hidden">
                 {/* Player headers: avatar plus both names. Who is entering a score for whom matters
                     more here than anywhere, so the in-game nickname stays visible. */}
                 <div className="flex flex-row items-start px-4 pt-4 pb-2">
@@ -273,7 +273,7 @@ export function SeriesScoreEntry({
                         {block.seriesNumber > 1 && (
                             <div className="flex flex-row items-center gap-2 px-4 pt-3 pb-1">
                                 <Zap size={12} className="text-warning" />
-                                <span className="text-[10px] font-semibold text-warning uppercase tracking-[2px]">
+                                <span className="text-xs font-semibold text-warning">
                                     {seriesBlockLabel(block.seriesNumber)} · Bo{block.bestOf}
                                 </span>
                             </div>
@@ -297,8 +297,8 @@ export function SeriesScoreEntry({
                                     )}
                                 >
                                     <span className={cn(
-                                        'w-16 shrink-0 text-[11px] font-bold uppercase tracking-wider',
-                                        open ? 'text-primary' : 'text-slate-500',
+                                        'w-16 shrink-0 text-xs font-bold',
+                                        open ? 'text-primary' : 'text-ink-4',
                                     )}>
                                         {gameLabel}
                                     </span>
@@ -316,7 +316,7 @@ export function SeriesScoreEntry({
                                         />
                                     </div>
 
-                                    <span className="w-8 shrink-0 text-center text-[11px] font-semibold text-slate-600">:</span>
+                                    <span className="w-8 shrink-0 text-center text-[11px] font-semibold text-ink-5">:</span>
 
                                     <div className="flex-1 min-w-0">
                                         <input
@@ -343,14 +343,14 @@ export function SeriesScoreEntry({
                 <button
                     type="button"
                     onClick={startTiebreak}
-                    className="rounded-[20px] p-4 flex flex-row items-center gap-3 bg-warning/[0.08] border border-warning/20 text-left hover:bg-warning/[0.12] transition-colors"
+                    className="rounded-xl p-4 flex flex-row items-center gap-3 bg-warning/[0.08] border border-warning/20 text-left hover:bg-warning/[0.12] transition-colors"
                 >
-                    <span className="w-10 h-10 rounded-2xl bg-warning/15 flex items-center justify-center shrink-0 text-warning">
+                    <span className="w-10 h-10 rounded-xl bg-warning/15 flex items-center justify-center shrink-0 text-warning">
                         <Zap size={18} />
                     </span>
                     <span className="flex-1 min-w-0">
-                        <span className="block text-[10px] font-semibold text-warning uppercase tracking-[2px]">{t('series.matchTied')}</span>
-                        <span className="block text-[11px] text-slate-400 mt-0.5">
+                        <span className="block text-xs font-semibold text-warning">{t('series.matchTied')}</span>
+                        <span className="block text-[11px] text-ink-3 mt-0.5">
                             {tw('series.tapToPlayTiebreak', { n: bestOfForSeries(outcome.currentSeriesNumber + 1, stableFormat) })}
                         </span>
                     </span>
@@ -378,8 +378,8 @@ function SeriesSummary({
 
     if (gamesInCurrentSeries === 0) {
         return (
-            <div className="px-4 py-3 border-t border-white/[0.04]">
-                <p className="text-[11px] text-slate-500 text-center">{t('series.enterGameOne')}</p>
+            <div className="px-4 py-3 border-t border-ink/[0.04]">
+                <p className="text-[11px] text-ink-4 text-center">{t('series.enterGameOne')}</p>
             </div>
         );
     }
@@ -388,11 +388,11 @@ function SeriesSummary({
     const clinchedEarly = currentSeriesOver && gamesInCurrentSeries < currentSeriesBestOf;
 
     return (
-        <div className="px-4 py-3 border-t border-white/[0.04] flex flex-col items-center">
+        <div className="px-4 py-3 border-t border-ink/[0.04] flex flex-col items-center">
             <div className="flex flex-row items-baseline gap-2">
                 <span className="text-2xl font-semibold text-primary">{homeHeadline}</span>
-                <span className="text-sm font-semibold text-slate-600">—</span>
-                <span className="text-2xl font-semibold text-white">{awayHeadline}</span>
+                <span className="text-sm font-semibold text-ink-5">—</span>
+                <span className="text-2xl font-semibold text-ink">{awayHeadline}</span>
             </div>
 
             {currentSeriesOver ? (
@@ -403,7 +403,7 @@ function SeriesSummary({
                     {clinchedEarly ? t('series.endedAfterGame', { n: gamesInCurrentSeries }) : ''}
                 </p>
             ) : (
-                <p className="text-[11px] text-slate-500 mt-1 text-center">
+                <p className="text-[11px] text-ink-4 mt-1 text-center">
                     {format.condition === SeriesWinCondition.AggregateScore
                         ? t('series.gamesPlayed', { played: gamesInCurrentSeries, total: currentSeriesBestOf })
                         : t('series.gameOfUpTo', { n: gamesInCurrentSeries + 1, total: currentSeriesBestOf })}

@@ -283,7 +283,7 @@ export function MatchChatPanel({
                             {loadingEarlier ? (
                                 <Loader2 size={16} className="animate-spin text-primary" />
                             ) : (
-                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest hover:text-slate-300 transition-colors">
+                                <span className="text-xs font-semibold text-ink-4 hover:text-ink-2 transition-colors">
                                     {i18n.t("match:chat.loadEarlier")}{' '}</span>
                             )}
                         </button>
@@ -315,10 +315,10 @@ export function MatchChatPanel({
                                             </span>
                                         )}
                                         {isAdminMessage && !isMyComment && (
-                                            <span className="bg-warning/15 px-1.5 py-0.5 rounded-full border border-warning/25 text-[8px] font-semibold text-warning uppercase tracking-widest">
+                                            <span className="bg-warning/15 px-1.5 py-0.5 rounded-full border border-warning/25 text-[8px] font-semibold text-warning">
                                                 {i18n.t("match:card.admin")}{' '}</span>
                                         )}
-                                        <span className="text-[9px] font-bold text-slate-500">{formatCommentTime(comment.sentAt)}</span>
+                                        <span className="text-[9px] font-bold text-ink-4">{formatCommentTime(comment.sentAt)}</span>
                                     </div>
                                     <MatchChatBubble content={comment.content} isMyComment={isMyComment} />
                                 </div>
@@ -337,29 +337,29 @@ export function MatchChatPanel({
                 </div>
             ) : (
                 <div className="flex-1 flex flex-col items-center justify-center">
-                    <span className="w-14 h-14 rounded-full bg-white/[0.03] border border-white/10 flex items-center justify-center mb-3 text-slate-600">
+                    <span className="w-14 h-14 rounded-full bg-ink/[0.03] border border-ink/10 flex items-center justify-center mb-3 text-ink-5">
                         <MessageCircle size={24} />
                     </span>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{i18n.t("match:card.noMessagesYet")}</p>
-                    <p className="text-[11px] text-slate-600 mt-1">{i18n.t("match:chatPanel.sayHi")}</p>
+                    <p className="text-xs font-semibold text-ink-4">{i18n.t("match:card.noMessagesYet")}</p>
+                    <p className="text-[11px] text-ink-5 mt-1">{i18n.t("match:chatPanel.sayHi")}</p>
                 </div>
             )}
 
             {/* Composer — hidden for completed matches (chat stays visible, read-only) */}
             {readOnly ? (
-                <div className="py-3 border-t border-white/5 flex items-center justify-center shrink-0">
-                    <span className="flex flex-row items-center gap-2 px-4 py-2.5 rounded-full bg-white/[0.03] border border-white/10">
-                        <Lock size={13} className="text-slate-500" />
-                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                <div className="py-3 border-t border-ink/5 flex items-center justify-center shrink-0">
+                    <span className="flex flex-row items-center gap-2 px-4 py-2.5 rounded-full bg-ink/[0.03] border border-ink/10">
+                        <Lock size={13} className="text-ink-4" />
+                        <span className="text-xs font-semibold text-ink-4">
                             {i18n.t("match:card.chatReadOnly")}{' '}</span>
                     </span>
                 </div>
             ) : (
-                <div className="py-3 border-t border-white/5 shrink-0">
-                    <div className="flex flex-row items-end gap-3 bg-white/5 p-2 rounded-[24px] border border-white/10">
+                <div className="py-3 border-t border-ink/5 shrink-0">
+                    <div className="flex flex-row items-end gap-3 bg-ink/5 p-2 rounded-xl border border-ink/10">
                         <textarea
                             ref={inputRef}
-                            className="flex-1 min-w-0 bg-transparent px-4 py-3 text-white font-medium outline-none resize-none placeholder:text-slate-500"
+                            className="flex-1 min-w-0 bg-transparent px-4 py-3 text-ink font-medium outline-none resize-none placeholder:text-ink-4"
                             placeholder={i18n.t("match:card.typeAMessage")}
                             value={newComment}
                             onChange={e => setNewComment(e.target.value)}
@@ -382,13 +382,13 @@ export function MatchChatPanel({
                             aria-label={i18n.t("web:copy.sendMessage")}
                             className={cn(
                                 'w-12 h-12 shrink-0 rounded-full flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-100',
-                                newComment.trim() && !isSending ? 'bg-emerald-500' : 'bg-white/5',
+                                newComment.trim() && !isSending ? 'bg-emerald-500' : 'bg-ink/5',
                             )}
                         >
                             {isSending ? (
-                                <Loader2 size={20} className="animate-spin text-white" />
+                                <Loader2 size={20} className="animate-spin text-ink" />
                             ) : (
-                                <Send size={20} className={newComment.trim() ? 'text-white' : 'text-slate-600'} />
+                                <Send size={20} className={newComment.trim() ? 'text-ink' : 'text-ink-5'} />
                             )}
                         </button>
                     </div>

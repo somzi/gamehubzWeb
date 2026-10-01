@@ -148,11 +148,11 @@ export default function ManageHubDiscordPage() {
             <div>
                 <PageHeader title={i18n.t("hub:discord.title")} showBack backTo={`/hub/${id}/manage`} />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
-                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
+                    <div className="w-16 h-16 rounded-xl bg-amber-500/10 flex items-center justify-center mb-4">
                         <WifiOff size={28} className="text-warning" />
                     </div>
-                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
-                    <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
+                    <p className="text-sm text-warning text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                    <p className="text-xs text-ink-5 text-center">{i18n.t("web:copy.offlineHint")}</p>
                 </div>
             </div>
         );
@@ -188,18 +188,18 @@ export default function ManageHubDiscordPage() {
         <div className="pb-12">
             <PageHeader title={i18n.t("hub:discord.title")} showBack backTo={`/hub/${id}/manage`} />
 
-            <div className="px-6 pt-4 max-w-5xl mx-auto">
-                <div className="bg-indigo-500/[0.06] border border-indigo-500/15 rounded-2xl p-5 mb-6">
+            <div className="max-w-5xl px-5 sm:px-8 xl:px-10 pb-10">
+                <div className="bg-indigo-500/[0.06] border border-indigo-500/15 rounded-xl p-5 mb-6">
                     <div className="flex flex-row items-center gap-3">
                         <span
-                            className="w-12 h-12 rounded-2xl flex items-center justify-center bg-indigo-500/15 shrink-0"
+                            className="w-12 h-12 rounded-xl flex items-center justify-center bg-indigo-500/15 shrink-0"
                             style={{ color: DISCORD_BLURPLE }}
                         >
                             <MessageCircle size={24} />
                         </span>
                         <div className="flex-1 min-w-0">
-                            <p className="text-white font-semibold text-base">{i18n.t("hub:discord.hubAnnouncements")}</p>
-                            <p className="text-slate-400 text-xs mt-0.5 leading-4">
+                            <p className="text-ink font-semibold text-base">{i18n.t("hub:discord.hubAnnouncements")}</p>
+                            <p className="text-ink-3 text-xs mt-0.5 leading-4">
                                 {i18n.t("hub:discord.hubAnnouncementsHint")}{' '}</p>
                         </div>
                     </div>
@@ -208,10 +208,10 @@ export default function ManageHubDiscordPage() {
                 <div className="grid gap-6 lg:grid-cols-2 items-start">
                     <section>
                         <SectionLabel icon={<Link2 size={15} />} title={i18n.t("hub:discord.sectionWebhook")} color={DISCORD_BLURPLE} />
-                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl p-4">
-                            <label htmlFor="discord-webhook" className="block text-white font-bold text-sm mb-1">
+                        <div className="bg-ink/[0.02] border border-ink/[0.05] rounded-xl p-4">
+                            <label htmlFor="discord-webhook" className="block text-ink font-bold text-sm mb-1">
                                 {i18n.t("hub:discord.webhookUrl")}{' '}</label>
-                            <p className="text-slate-500 text-xs mb-3 leading-4">
+                            <p className="text-ink-4 text-xs mb-3 leading-4">
                                 {i18n.t("web:copy.discordWebhookHelp")}{' '}</p>
                             <input
                                 id="discord-webhook"
@@ -226,12 +226,12 @@ export default function ManageHubDiscordPage() {
                                 autoCapitalize="none"
                                 spellCheck={false}
                                 className={cn(
-                                    'w-full bg-white/[0.03] p-3.5 rounded-2xl text-white border text-sm outline-none placeholder:text-[#334155]',
-                                    webhookUrlError ? 'border-red-500/50' : 'border-white/[0.06] focus:border-indigo-500/40',
+                                    'w-full bg-ink/[0.03] p-3.5 rounded-xl text-ink border text-sm outline-none placeholder:text-ink-5',
+                                    webhookUrlError ? 'border-red-500/50' : 'border-ink/[0.06] focus:border-indigo-500/40',
                                 )}
                             />
-                            {webhookUrlError && <p className="text-red-400 text-xs mt-1.5">{webhookUrlError}</p>}
-                            <p className="text-slate-600 text-[11px] mt-2.5">
+                            {webhookUrlError && <p className="text-destructive text-xs mt-1.5">{webhookUrlError}</p>}
+                            <p className="text-ink-5 text-[11px] mt-2.5">
                                 {i18n.t("hub:discord.clearToDisable")}{' '}</p>
                         </div>
                     </section>
@@ -239,18 +239,18 @@ export default function ManageHubDiscordPage() {
                     {webhookUrl.trim().length > 0 && (
                         <section>
                             <SectionLabel icon={<Bell size={15} />} title={i18n.t("hub:discord.sectionEvents")} color={DISCORD_BLURPLE} />
-                            <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl px-4 py-1">
+                            <div className="bg-ink/[0.02] border border-ink/[0.05] rounded-xl px-4 py-1">
                                 {DISCORD_EVENTS.map((event, index) => (
                                     <div
                                         key={event.key}
                                         className={cn(
                                             'flex flex-row items-center justify-between py-3 gap-3',
-                                            index < DISCORD_EVENTS.length - 1 && 'border-b border-white/5',
+                                            index < DISCORD_EVENTS.length - 1 && 'border-b border-ink/5',
                                         )}
                                     >
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-white font-semibold text-sm">{event.label}</p>
-                                            <p className="text-slate-500 text-xs mt-0.5">{event.description}</p>
+                                            <p className="text-ink font-semibold text-sm">{event.label}</p>
+                                            <p className="text-ink-4 text-xs mt-0.5">{event.description}</p>
                                         </div>
                                         <Toggle
                                             size="sm"
@@ -266,7 +266,7 @@ export default function ManageHubDiscordPage() {
                     )}
                 </div>
 
-                <Button onClick={handleSave} loading={isSaving} className="w-full h-14 rounded-2xl mt-6 lg:max-w-sm">
+                <Button onClick={handleSave} loading={isSaving} className="w-full h-14 rounded-xl mt-6 lg:max-w-sm">
                     {i18n.t("hub:discord.saveChanges")}{' '}</Button>
             </div>
 

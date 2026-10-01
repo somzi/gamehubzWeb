@@ -161,11 +161,11 @@ export default function ManageTournamentPage() {
             <div>
                 <PageHeader title={i18n.t("tournament:form.manageTournament")} showBack backTo={`/tournament/${id}`} />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
-                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
+                    <div className="w-16 h-16 rounded-xl bg-amber-500/10 flex items-center justify-center mb-4">
                         <WifiOff size={28} className="text-warning" />
                     </div>
-                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
-                    <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
+                    <p className="text-sm text-warning text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                    <p className="text-xs text-ink-5 text-center">{i18n.t("web:copy.offlineHint")}</p>
                 </div>
             </div>
         );
@@ -189,11 +189,11 @@ export default function ManageTournamentPage() {
             <div>
                 <PageHeader title={i18n.t("tournament:form.manageTournament")} showBack backTo={`/tournament/${id}`} />
                 <div className="flex flex-col items-center justify-center py-24 px-8">
-                    <div className="w-16 h-16 rounded-2xl bg-red-500/10 flex items-center justify-center border border-red-500/20 mb-4">
+                    <div className="w-16 h-16 rounded-xl bg-red-500/10 flex items-center justify-center border border-red-500/20 mb-4">
                         <AlertCircle size={32} className="text-destructive" />
                     </div>
-                    <p className="text-white font-semibold text-lg text-center">{i18n.t("tournament:manage.cantLoad")}</p>
-                    <p className="text-slate-400 text-sm text-center mt-2 font-medium">
+                    <p className="text-ink font-semibold text-lg text-center">{i18n.t("tournament:manage.cantLoad")}</p>
+                    <p className="text-ink-3 text-sm text-center mt-2 font-medium">
                         {overviewQuery.error ? getErrorMessage(overviewQuery.error) : i18n.t("tournament:details.tournamentNotFound")}
                     </p>
                     <div className="flex flex-row gap-3 mt-6">
@@ -214,21 +214,21 @@ export default function ManageTournamentPage() {
         <div className="pb-12">
             <PageHeader title={i18n.t("tournament:form.manageTournament")} showBack backTo={`/tournament/${id}`} />
 
-            <div className="px-6 max-w-5xl mx-auto">
-                <div className="flex flex-col items-center py-8 mb-2">
-                    <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20 mb-4 text-primary">
-                        <Trophy size={40} />
+            <div className="max-w-6xl px-5 sm:px-8 xl:px-10">
+                <div className="mb-6 flex items-center gap-5 border-b border-ink/10 pb-8 pt-2">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+                        <Trophy size={30} />
                     </div>
-                    <h2 className="text-2xl font-semibold text-white text-center">{tournament.name}</h2>
-                    <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mt-2">
-                        {getTournamentStatusText(status)}
-                    </p>
+                    <div className="min-w-0">
+                        <h2 className="font-display text-[36px] font-bold leading-none text-ink">{tournament.name}</h2>
+                        <p className="mt-2 text-sm text-ink-4">{getTournamentStatusText(status)}</p>
+                    </div>
                 </div>
 
                 <div className="grid gap-5 lg:grid-cols-2 items-start">
                     <section>
                         <SectionLabel icon={<Trophy size={15} />} title={i18n.t("tournament:details.headerTournament")} />
-                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl overflow-hidden">
+                        <div className="web-panel overflow-hidden">
                             <MenuItem
                                 icon={<Pencil size={17} />}
                                 label={i18n.t("tournament:manage.editInfo")}
@@ -241,7 +241,7 @@ export default function ManageTournamentPage() {
                     {(canCloseRegistration || canOpenRegistration) && (
                         <section>
                             <SectionLabel icon={<DoorOpen size={15} />} title={i18n.t("web:copy.registration")} color={COLORS.info} />
-                            <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl overflow-hidden">
+                            <div className="web-panel overflow-hidden">
                                 {canCloseRegistration && (
                                     <MenuItem
                                         icon={<DoorClosed size={17} />}
@@ -269,7 +269,7 @@ export default function ManageTournamentPage() {
                     {(canCancel || canDelete) && (
                         <section>
                             <SectionLabel icon={<LogOut size={15} />} title={i18n.t("tournament:manage.sectionAdminActions")} color={COLORS.destructive} />
-                            <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl overflow-hidden">
+                            <div className="web-panel overflow-hidden">
                                 {canCancel && (
                                     <MenuItem
                                         icon={<StopCircle size={17} />}

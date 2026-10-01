@@ -205,5 +205,31 @@
     "communityActivity": "Aktivnosti zajednice",
     "scheduledSummary": "Zakazani mečevi: {{count}}",
     "refreshFailed": "Osvežavanje nije uspelo. Prikazani su poslednji učitani podaci."
+  },
+  "tournamentPage": {
+    "details": "Detalji turnira",
+    "format": "Format",
+    "mode": "Režim",
+    "access": "Pristup",
+    "country": "Zemlja",
+    "modeSolo": "Solo",
+    "modeTeam": "Timski",
+    "exclusiveMembers": "Ekskluzivni članovi",
+    "noPrize": "Bez nagrade",
+    "startTbd": "Biće objavljeno",
+    "aggregateScore": "Ukupan skor",
+    "matchWins": "Broj pobeda"
+  },
+  "theme": {
+    "label": "Izgled",
+    "hint": "Svetla ili tamna teget tema. Čuva se na ovom uređaju.",
+    "light": "Svetla",
+    "dark": "Tamna",
+    "switchToDark": "Uključi tamnu temu",
+    "switchToLight": "Uključi svetlu temu"
+  },
+  "socialPage": {
+    "pickTitle": "Izaberi razgovor",
+    "pickHint": "Otvori čet sa liste ili pošalji poruku nekome od prijatelja."
   }
 }

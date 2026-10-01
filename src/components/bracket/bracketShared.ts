@@ -7,19 +7,19 @@ import type { BracketRound } from '../../types/bracket';
  * lane keep the same proportions on both platforms.
  */
 export const MATCH_H = 130;            // vertical slot per match card
-export const BASE_GAP = 16;            // gap between R1 cards
-export const UNIT = MATCH_H + BASE_GAP; // 146 px per R1 slot
-export const MATCH_W = 220;            // fixed card width
-export const CONNECTOR_W = 40;         // width of connector column between rounds
+export const BASE_GAP = 24;            // gap between R1 cards
+export const UNIT = MATCH_H + BASE_GAP; // 154 px per R1 slot
+export const MATCH_W = 236;            // fixed card width
+export const CONNECTOR_W = 48;         // width of connector column between rounds
 export const HEADER_H = 64;            // height of round header row
 export const FORMAT_ROW_H = 18;        // extra header height when the round shows its best-of caption
 // A card with a status header ("Report Result", "Completed", …) stands ~16px taller than its
 // MATCH_H slot, and drops a shadow below that. The canvas is clipped to its computed height, so
 // without this reserve the bottom card of a column comes out visibly sliced off.
 export const CARD_OVERHANG = 24;
-export const STROKE = 1.5;
-export const LINE_DEFAULT = 'rgba(255,255,255,0.06)';
-export const LINE_MY_PATH = 'rgba(99,102,241,0.25)';
+export const STROKE = 1;
+export const LINE_DEFAULT = 'rgb(var(--ink) / 0.16)';
+export const LINE_MY_PATH = 'rgba(11,132,87,0.55)';
 
 export const ZOOM_STEP = 0.15;
 export const ZOOM_MIN = 0.5;
@@ -54,8 +54,8 @@ export function useBracketZoom(contentWidth: number, fallbackScale: number) {
         if (userAdjusted.current) return;
         const el = containerRef.current;
         if (!el || contentWidth <= 0) return;
-        // The canvas sits inside px-4 padding on both sides.
-        const available = el.clientWidth - 32;
+        // The canvas sits inside the page gutter on both sides.
+        const available = el.clientWidth - 16;
         if (available <= 0) return;
         const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, available / contentWidth));
         setScale(prev => (Math.abs(prev - next) < 0.005 ? prev : next));

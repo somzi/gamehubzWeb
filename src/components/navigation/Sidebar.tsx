@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router-dom';
+import type { LucideIcon } from 'lucide-react';
 import { Bell, Gamepad2, HelpCircle, LogOut, Settings } from 'lucide-react';
 import { NAV_ITEMS } from './navItems';
 import { NavBadge } from './NavBadge';
@@ -10,37 +11,67 @@ import { useNotifications } from '../../context/NotificationsContext';
 import { cn } from '../../lib/utils';
 import logo from '../../assets/logo.png';
 
+interface SidebarLink { to: string; title: string; Icon: LucideIcon; count?: number }
+
+/**
+ * Desktop navigation rail. Icon-only from `md`, labelled from `lg`. The two groups — where you
+ * play and your account — are separated by space and a hairline rather than caption labels.
+ */
 export function Sidebar() {
     const { t } = useTranslation();
     const { user, logout } = useAuth();
     const { badges } = useBadges();
     const { summary } = useNotifications();
-    const items = [
-        ...NAV_ITEMS.filter(item => item.to !== '/profile').map(item => ({ ...item, title: t('common:nav.' + item.label.toLowerCase()), count: item.badge(badges) })),
-        { to: '/my-matches', title: t('match:myMatches.title'), Icon: Gamepad2, count: 0 },
+    const primary: SidebarLink[] = [
+        ...NAV_ITEMS.filter(item => item.to !== '/profile').map(item => ({ to: item.to, Icon: item.Icon, title: t('common:nav.' + item.label.toLowerCase()), count: item.badge(badges) })),
+        { to: '/my-matches', title: t('match:myMatches.title'), Icon: Gamepad2 },
         { to: '/notifications', title: t('notifications:title'), Icon: Bell, count: summary.unseen },
     ];
-    return <aside className="fixed inset-y-0 left-0 z-30 hidden w-20 flex-col border-r border-white/[0.07] bg-background-deep md:flex lg:w-60">
-        <NavLink to="/home" aria-label="GameHubz" className="flex h-[72px] shrink-0 items-center justify-center gap-3 px-5 lg:justify-start">
-            <img src={logo} alt="" className="h-9 w-9 rounded-xl" /><span className="hidden text-lg font-semibold tracking-tight text-white lg:block">GameHubz<span className="text-primary">.</span></span>
+    const account: SidebarLink[] = [
+        { to: '/settings', title: t('settings:title'), Icon: Settings },
+        { to: '/help', title: t('support:helpCenter'), Icon: HelpCircle },
+    ];
+    const name = user?.nickName || user?.username || '';
+
+    return <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col border-r border-ink/10 bg-card md:flex lg:w-[248px]">
+        <NavLink to="/home" aria-label="GameHubz" className="flex h-16 shrink-0 items-center justify-center gap-3 px-5 lg:justify-start">
+            <img src={logo} alt="" className="h-8 w-8 rounded-lg" />
+            <span className="hidden font-display text-[22px] font-bold leading-none tracking-[0.01em] text-ink lg:block">GameHubz</span>
         </NavLink>
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 pt-6">
-            <p className="mb-3 hidden px-3 text-[10px] font-medium uppercase tracking-[.16em] text-slate-500 lg:block">{t('web:redesign.workspace')}</p>
-            {items.map(({ to, title, Icon, count }) => <NavLink key={to} to={to} title={title} className={({ isActive }) => cn('flex h-11 items-center justify-center gap-3 rounded-xl px-3 text-sm transition-colors lg:justify-start', isActive ? 'bg-primary/10 text-primary' : 'text-slate-400 hover:bg-white/5 hover:text-white')}>
-                <span className="relative shrink-0"><Icon size={19} strokeWidth={1.7} /><NavBadge count={count} className="absolute -right-2 -top-2 lg:hidden" /></span><span className="hidden flex-1 font-medium lg:block">{title}</span><NavBadge count={count} className="hidden lg:flex" />
-            </NavLink>)}
-            <p className="hidden px-3 pb-2 pt-8 text-[10px] font-medium uppercase tracking-[.16em] text-slate-500 lg:block">{t('web:redesign.account')}</p>
-            {[
-                { to: '/profile', title: t('common:nav.profile'), Icon: NAV_ITEMS[4].Icon },
-                { to: '/settings', title: t('settings:title'), Icon: Settings },
-                { to: '/help', title: t('support:helpCenter'), Icon: HelpCircle },
-            ].map(({ to, title, Icon }) => <NavLink to={to} key={to} title={title} className={({ isActive }) => cn('flex h-11 items-center justify-center gap-3 rounded-xl px-3 text-sm lg:justify-start', isActive ? 'bg-white/5 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-white')}><Icon size={19} strokeWidth={1.7} /><span className="hidden font-medium lg:block">{title}</span></NavLink>)}
+
+        <nav aria-label={t('web:redesign.workspace')} className="flex flex-1 flex-col overflow-y-auto px-3 pb-4 pt-5">
+            <ul className="space-y-0.5">{primary.map(link => <li key={link.to}><SidebarItem {...link} /></li>)}</ul>
+            <div aria-hidden className="mx-3 my-5 h-px bg-ink/[0.08]" />
+            <ul aria-label={t('web:redesign.account')} className="space-y-0.5">{account.map(link => <li key={link.to}><SidebarItem {...link} /></li>)}</ul>
         </nav>
-        <div className="m-3 flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3">
-            <NavLink to="/profile" aria-label={t('common:nav.profile')}><PlayerAvatar src={user?.avatarUrl} name={user?.nickName || user?.username || ''} size="sm" /></NavLink>
-            <NavLink to="/profile" className="hidden min-w-0 flex-1 lg:block"><p className="truncate text-xs font-semibold text-white">{user?.nickName || user?.username}</p><p className="mt-1 truncate text-[11px] text-slate-500">@{user?.username}</p></NavLink>
-            <button type="button" onClick={logout} aria-label={t('settings:logOut')} title={t('settings:logOut')} className="hidden rounded-lg p-2 text-slate-500 hover:bg-white/5 hover:text-red-400 lg:block"><LogOut size={16} /></button>
+
+        <div className="border-t border-ink/[0.08] p-3">
+            <div className="flex items-center gap-3 rounded-lg p-2 lg:hover:bg-background">
+                <NavLink to="/profile" aria-label={t('common:nav.profile')} className="mx-auto shrink-0 rounded-full lg:mx-0"><PlayerAvatar src={user?.avatarUrl} name={name} size="sm" /></NavLink>
+                <NavLink to="/profile" className="hidden min-w-0 flex-1 lg:block">
+                    <p className="truncate text-sm font-semibold text-ink">{name}</p>
+                    <p className="truncate text-xs text-ink-4">@{user?.username}</p>
+                </NavLink>
+                <button type="button" onClick={logout} aria-label={t('settings:logOut')} title={t('settings:logOut')} className="hidden h-8 w-8 items-center justify-center rounded-md text-ink-4 transition-colors hover:bg-destructive/10 hover:text-destructive lg:flex"><LogOut size={16} /></button>
+            </div>
+            <button type="button" onClick={logout} aria-label={t('settings:logOut')} title={t('settings:logOut')} className="mx-auto mt-1 flex h-9 w-9 items-center justify-center rounded-md text-ink-4 hover:bg-destructive/10 hover:text-destructive lg:hidden"><LogOut size={17} /></button>
         </div>
-        <button type="button" onClick={logout} aria-label={t('settings:logOut')} className="mx-auto mb-4 p-2 text-slate-400 lg:hidden"><LogOut size={18} /></button>
     </aside>;
+}
+
+function SidebarItem({ to, title, Icon, count = 0 }: SidebarLink) {
+    return <NavLink to={to} title={title} className={({ isActive }) => cn(
+        'group relative flex h-10 items-center justify-center gap-3 rounded-lg px-3 text-[14px] font-medium transition-colors lg:justify-start',
+        isActive ? 'bg-primary/[0.08] text-ink' : 'text-ink-3 hover:bg-background hover:text-ink',
+    )}>
+        {({ isActive }) => <>
+            <span aria-hidden className={cn('absolute -left-3 top-2 bottom-2 w-[3px] rounded-r-full bg-primary transition-opacity', isActive ? 'opacity-100' : 'opacity-0')} />
+            <span className="relative shrink-0">
+                <Icon size={18} strokeWidth={isActive ? 2.1 : 1.8} className={isActive ? 'text-primary' : 'text-ink-4 group-hover:text-ink-2'} />
+                <NavBadge count={count} className="absolute -right-2 -top-2 lg:hidden" />
+            </span>
+            <span className="hidden flex-1 truncate lg:block">{title}</span>
+            <NavBadge count={count} variant="inline" className="hidden lg:flex" />
+        </>}
+    </NavLink>;
 }

@@ -45,7 +45,7 @@ export function EvidenceSection({
             : t('evidence.addScreenshots');
 
     return (
-        <div className={cn('rounded-[20px] bg-card/60 border border-white/[0.05] overflow-hidden', className)}>
+        <div className={cn('rounded-xl bg-card/60 border border-ink/[0.05] overflow-hidden', className)}>
             <div className="flex flex-row items-center gap-2.5 p-3.5">
                 <button
                     type="button"
@@ -58,9 +58,9 @@ export function EvidenceSection({
                     </span>
                     <span className="flex-1 min-w-0 mr-1">
                         <span className="flex flex-row items-center gap-2">
-                            <span className="text-[11px] font-semibold text-white uppercase tracking-[2px]">{t('evidence.evidence')}</span>
+                            <span className="text-xs font-semibold text-ink">{t('evidence.evidence')}</span>
                             {uploadedCount > 0 && (
-                                <span className="bg-white/[0.06] px-2 py-0.5 rounded-full text-[9px] font-semibold text-slate-400">
+                                <span className="bg-ink/[0.06] px-2 py-0.5 rounded-full text-[9px] font-semibold text-ink-3">
                                     {uploadedCount}
                                 </span>
                             )}
@@ -68,7 +68,7 @@ export function EvidenceSection({
                         <span
                             className={cn(
                                 'block text-[10px] font-medium mt-0.5 truncate',
-                                pendingCount > 0 ? 'text-warning' : 'text-slate-500',
+                                pendingCount > 0 ? 'text-warning' : 'text-ink-4',
                             )}
                         >
                             {summary}
@@ -83,14 +83,14 @@ export function EvidenceSection({
                         className="shrink-0 flex flex-row items-center bg-primary/10 border border-primary/20 px-2.5 py-1.5 rounded-xl hover:bg-primary/20 transition-colors"
                     >
                         <Plus size={14} className="text-primary" />
-                        <span className="text-[10px] font-semibold text-primary ml-1 uppercase tracking-wider">{t('evidence.add')}</span>
+                        <span className="text-xs font-semibold text-primary ml-1">{t('evidence.add')}</span>
                     </button>
                 )}
                 <button
                     type="button"
                     onClick={() => onToggle(!open)}
                     aria-label={t('evidence.evidence')}
-                    className="shrink-0 text-slate-600 hover:text-slate-400 transition-colors"
+                    className="shrink-0 text-ink-5 hover:text-ink-3 transition-colors"
                 >
                     {open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                 </button>

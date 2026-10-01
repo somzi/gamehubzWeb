@@ -75,7 +75,7 @@ function BestOfField({ label, value, onChange, inheritLabel, inheritFallback, hi
     const { t } = useTranslation('match');
     return (
         <div>
-            <span className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-widest">{label}</span>
+            <span className="block text-xs font-semibold text-ink-3 mb-2">{label}</span>
 
             <SegmentedToggle
                 label={label}
@@ -93,7 +93,7 @@ function BestOfField({ label, value, onChange, inheritLabel, inheritFallback, hi
                 </div>
             )}
 
-            <p className="text-[11px] text-slate-500 mt-2 leading-4">{hint}</p>
+            <p className="text-[11px] text-ink-4 mt-2 leading-4">{hint}</p>
         </div>
     );
 }
@@ -177,21 +177,21 @@ export function RoundScheduleModal({
 
     return (
         <div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 px-4 animate-fade-in"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-pine/40 backdrop-blur-[3px] px-4 animate-fade-in"
             role="dialog"
             aria-modal="true"
             aria-label={tw('round.title', { n: roundNumber })}
         >
             <button type="button" aria-label={tc('close')} className="absolute inset-0 cursor-default" onClick={onClose} />
 
-            <div className="relative bg-background w-full max-w-md rounded-2xl border border-white/10 overflow-hidden shadow-2xl max-h-[90vh] overflow-y-auto animate-scale-in">
-                <div className="px-6 py-5 border-b border-white/5 bg-card flex flex-row justify-between items-center">
-                    <h2 className="text-xl font-bold text-white">{tw('round.title', { n: roundNumber })}</h2>
+            <div className="relative bg-background w-full max-w-md rounded-xl border border-ink/10 overflow-hidden shadow-2xl max-h-[90vh] overflow-y-auto animate-scale-in">
+                <div className="px-6 py-5 border-b border-ink/5 bg-card flex flex-row justify-between items-center">
+                    <h2 className="text-xl font-bold text-ink">{tw('round.title', { n: roundNumber })}</h2>
                     <button
                         type="button"
                         onClick={onClose}
                         aria-label={tc('close')}
-                        className="p-2 bg-white/5 rounded-full text-slate-400 hover:text-foreground transition-colors"
+                        className="p-2 bg-ink/5 rounded-full text-ink-3 hover:text-foreground transition-colors"
                     >
                         <X size={20} />
                     </button>
@@ -202,7 +202,7 @@ export function RoundScheduleModal({
                         id="round-opens-at"
                         label={t('round.roundOpensAt')}
                         value={openAt}
-                        accent="#10B981"
+                        accent="rgb(var(--primary))"
                         emptyIcon={<LockOpen size={16} />}
                         emptyLabel={t('round.roundOpenEmpty')}
                         lockedSentinel={openIsLocked}
@@ -211,18 +211,18 @@ export function RoundScheduleModal({
                     />
 
                     <div className="flex flex-col items-center my-2">
-                        <span aria-hidden className="w-px h-2.5 bg-white/10" />
-                        <span className="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center my-1 text-slate-500">
+                        <span aria-hidden className="w-px h-2.5 bg-ink/10" />
+                        <span className="w-7 h-7 rounded-full bg-ink/5 border border-ink/10 flex items-center justify-center my-1 text-ink-4">
                             <ArrowDown size={14} />
                         </span>
-                        <span aria-hidden className="w-px h-2.5 bg-white/10" />
+                        <span aria-hidden className="w-px h-2.5 bg-ink/10" />
                     </div>
 
                     <ScheduleField
                         id="round-deadline"
                         label={t('round.roundDeadline')}
                         value={deadline}
-                        accent="#ef4444"
+                        accent="rgb(var(--destructive))"
                         emptyIcon={<InfinityIcon size={16} />}
                         emptyLabel={t('round.roundDeadlineEmpty')}
                         min={openAt && !openIsLocked ? toInputValue(openDate) : undefined}
@@ -232,7 +232,7 @@ export function RoundScheduleModal({
 
                     {/* Round format — the same round-level control as the schedule above, so an
                         organizer can make one round a Bo3 without touching the whole tournament. */}
-                    <div className="mt-5 pt-5 border-t border-white/5">
+                    <div className="mt-5 pt-5 border-t border-ink/5">
                         <BestOfField
                             label={t('round.matchFormat')}
                             value={bestOf}
@@ -274,7 +274,7 @@ export function RoundScheduleModal({
                             </div>
                         )}
                         {windowMs === null && (
-                            <p className="text-center text-slate-500 text-xs">{t('round.localTimezone')}</p>
+                            <p className="text-center text-ink-4 text-xs">{t('round.localTimezone')}</p>
                         )}
                     </div>
 
@@ -282,7 +282,7 @@ export function RoundScheduleModal({
                         type="button"
                         onClick={handleSave}
                         disabled={isInvalid}
-                        className={`w-full py-4 rounded-2xl flex items-center justify-center font-bold text-lg transition-colors ${isInvalid ? 'bg-white/10 text-slate-500' : 'bg-primary text-background'}`}
+                        className={`w-full py-4 rounded-xl flex items-center justify-center font-bold text-lg transition-colors ${isInvalid ? 'bg-ink/10 text-ink-4' : 'bg-primary text-background'}`}
                     >
                         {t('round.saveSchedule')}
                     </button>
@@ -321,17 +321,17 @@ function ScheduleField({
     if (date && lockedSentinel) {
         return (
             <div>
-                <span className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-widest">{label}</span>
+                <span className="block text-xs font-semibold text-ink-3 mb-2">{label}</span>
                 <div className="flex flex-row items-center gap-2">
-                    <div className="flex-1 bg-white/5 rounded-xl border border-white/10 px-4 py-3.5 flex flex-row items-center gap-2">
+                    <div className="flex-1 bg-ink/5 rounded-xl border border-ink/10 px-4 py-3.5 flex flex-row items-center gap-2">
                         <Lock size={16} className="text-warning shrink-0" />
-                        <span className="text-slate-300 font-semibold text-sm">{t('round.lockedOpensAfter')}</span>
+                        <span className="text-ink-2 font-semibold text-sm">{t('round.lockedOpensAfter')}</span>
                     </div>
                     <button
                         type="button"
                         onClick={onClear}
                         aria-label={`${t('details.clear')} · ${label}`}
-                        className="bg-white/10 p-1.5 rounded-full text-slate-400 hover:text-foreground transition-colors"
+                        className="bg-ink/10 p-1.5 rounded-full text-ink-3 hover:text-foreground transition-colors"
                     >
                         <X size={14} />
                     </button>
@@ -342,7 +342,7 @@ function ScheduleField({
 
     return (
         <div>
-            <label htmlFor={id} className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-widest">
+            <label htmlFor={id} className="block text-xs font-semibold text-ink-3 mb-2">
                 {label}
             </label>
             <div className="flex flex-row items-center gap-2">
@@ -353,11 +353,11 @@ function ScheduleField({
                         value={toInputValue(date)}
                         min={min}
                         onChange={e => onChange(e.target.value || null)}
-                        className="w-full bg-white/5 rounded-xl border border-white/10 px-4 py-3.5 text-white font-semibold outline-none focus:border-primary/40 transition-colors [color-scheme:dark]"
+                        className="w-full bg-ink/5 rounded-xl border border-ink/10 px-4 py-3.5 text-ink font-semibold outline-none focus:border-primary/40 transition-colors [color-scheme:dark]"
                         style={{ accentColor: accent }}
                     />
                     {!date && (
-                        <span className="pointer-events-none absolute inset-0 flex flex-row items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-background/80 text-slate-500 font-medium text-sm px-4">
+                        <span className="pointer-events-none absolute inset-0 flex flex-row items-center justify-center gap-2 rounded-xl border border-dashed border-ink/15 bg-background/80 text-ink-4 font-medium text-sm px-4">
                             {emptyIcon}
                             {emptyLabel}
                         </span>
@@ -368,7 +368,7 @@ function ScheduleField({
                         type="button"
                         onClick={onClear}
                         aria-label={`${t('details.clear')} · ${label}`}
-                        className="bg-white/10 p-1.5 rounded-full text-slate-400 hover:text-foreground transition-colors"
+                        className="bg-ink/10 p-1.5 rounded-full text-ink-3 hover:text-foreground transition-colors"
                     >
                         <X size={14} />
                     </button>

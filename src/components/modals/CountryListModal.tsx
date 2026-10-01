@@ -55,22 +55,22 @@ export function CountryListModal({ visible, onClose, codes, title = i18n.t("comm
 
     return (
         <div
-            className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/60 animate-fade-in"
+            className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-pine/40 backdrop-blur-[3px] animate-fade-in"
             role="dialog"
             aria-modal="true"
             aria-label={title}
         >
             <button type="button" aria-label={i18n.t("common:close")} className="absolute inset-0 cursor-default" onClick={onClose} />
 
-            <div className="relative bg-background w-full sm:max-w-md h-[70vh] sm:h-auto sm:max-h-[80vh] rounded-t-[32px] sm:rounded-2xl border-t sm:border border-white/10 overflow-hidden flex flex-col animate-slide-up">
+            <div className="relative bg-background w-full sm:max-w-md h-[70vh] sm:h-auto sm:max-h-[80vh] rounded-t-xl sm:rounded-xl border-t sm:border border-ink/10 overflow-hidden flex flex-col animate-slide-up">
                 {/* Grab handle — phone sheet affordance, hidden once it's a centred dialog. */}
                 <div className="flex justify-center py-3 sm:hidden">
-                    <span aria-hidden className="w-12 h-1.5 bg-white/10 rounded-full" />
+                    <span aria-hidden className="w-12 h-1.5 bg-ink/10 rounded-full" />
                 </div>
 
                 <div className="px-6 py-3 flex flex-row justify-between items-center bg-card/50 shrink-0">
                     <div className="flex flex-row items-center gap-2.5 min-w-0">
-                        <h2 className="text-xl font-semibold text-white tracking-tight truncate">{title}</h2>
+                        <h2 className="text-xl font-semibold text-ink tracking-tight truncate">{title}</h2>
                         <span className="bg-primary/15 px-2.5 py-0.5 rounded-full text-primary text-xs font-semibold shrink-0">
                             {codes.length}
                         </span>
@@ -79,7 +79,7 @@ export function CountryListModal({ visible, onClose, codes, title = i18n.t("comm
                         type="button"
                         onClick={onClose}
                         aria-label={i18n.t("common:close")}
-                        className="w-10 h-10 shrink-0 rounded-full bg-white/5 flex items-center justify-center text-slate-400 hover:text-foreground transition-colors"
+                        className="w-10 h-10 shrink-0 rounded-full bg-ink/5 flex items-center justify-center text-ink-3 hover:text-foreground transition-colors"
                     >
                         <X size={22} />
                     </button>
@@ -93,12 +93,12 @@ export function CountryListModal({ visible, onClose, codes, title = i18n.t("comm
 
                 <div className="flex-1 overflow-y-auto px-4 py-2">
                     {items.length === 0 ? (
-                        <p className="text-slate-500 text-center mt-8 font-medium">{i18n.t("common:ui.noCountries")}</p>
+                        <p className="text-ink-4 text-center mt-8 font-medium">{i18n.t("common:ui.noCountries")}</p>
                     ) : (
                         items.map(item => (
-                            <div key={item.code} className="px-4 py-3.5 rounded-2xl mb-2 flex flex-row items-center gap-3 bg-white/5">
+                            <div key={item.code} className="px-4 py-3.5 rounded-xl mb-2 flex flex-row items-center gap-3 bg-ink/5">
                                 <span className="text-2xl leading-none">{item.flag}</span>
-                                <span className="text-base font-bold text-slate-200">{item.name}</span>
+                                <span className="text-base font-bold text-ink-2">{item.name}</span>
                             </div>
                         ))
                     )}

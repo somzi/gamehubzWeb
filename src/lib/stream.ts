@@ -33,7 +33,7 @@ export function getPlatformMeta(platform: SocialType): PlatformMeta {
         case SocialType.Kick:
             return { name: 'Kick', color: '#53FC18' };
         default:
-            return { name: 'Stream', color: '#10B981' };
+            return { name: 'Stream', color: 'rgb(var(--primary))' };
     }
 }
 

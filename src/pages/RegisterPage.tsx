@@ -155,20 +155,20 @@ export default function RegisterPage() {
                 <div className="flex-1 mr-4">
                     <div className="flex flex-row items-center gap-2 mb-3">
                         <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                        <span className="text-slate-500 text-[10px] font-semibold uppercase tracking-[3px]">{i18n.t('auth:brand')} </span>
+                        <span className="text-ink-4 text-xs font-semibold">{i18n.t('auth:brand')} </span>
                     </div>
-                    <h1 className="text-white font-semibold tracking-tight text-[34px] leading-[38px]">{i18n.t('auth:register.createAccount')} </h1>
-                    <p className="text-slate-400 text-[13px] font-medium mt-3 leading-5">
+                    <h1 className="web-page-title">{i18n.t('auth:register.createAccount')} </h1>
+                    <p className="text-ink-3 text-[13px] font-medium mt-3 leading-5">
                         {i18n.t('auth:register.tagline')} </p>
                 </div>
-                <div className="w-14 h-14 shrink-0 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+                <div className="w-14 h-14 shrink-0 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
                     <UserPlus size={24} />
                 </div>
             </div>
 
             <form onSubmit={handleRegister} noValidate className="w-full max-w-xl flex flex-col gap-5">
                 {/* ── Account ── */}
-                <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl p-4">
+                <div className="bg-ink/[0.02] border border-ink/[0.05] rounded-xl p-4">
                     <SectionLabel icon={<AtSign size={13} />} title={i18n.t('auth:register.sectionAccount')} />
                     <div className="flex flex-col gap-4">
                         <Input
@@ -205,7 +205,7 @@ export default function RegisterPage() {
                 </div>
 
                 {/* ── Player profile ── */}
-                <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl p-4">
+                <div className="bg-ink/[0.02] border border-ink/[0.05] rounded-xl p-4">
                     <SectionLabel icon={<Earth size={13} />} title={i18n.t('auth:register.sectionPlayerProfile')} />
                     <div className="flex flex-col gap-4">
                         <CountryPicker
@@ -217,9 +217,9 @@ export default function RegisterPage() {
                         />
 
                         {formData.country ? (
-                            <div className="flex flex-row items-center -mt-1 ml-1 text-slate-500">
+                            <div className="flex flex-row items-center -mt-1 ml-1 text-ink-4">
                                 <Earth size={13} />
-                                <span className="text-slate-500 text-xs font-medium ml-1.5">
+                                <span className="text-ink-4 text-xs font-medium ml-1.5">
                                     {i18n.t("web:copy.region")}{' '}{getRegionName(formData.region)} {' '}{i18n.t("web:copy.fromCountry")}{' '}</span>
                             </div>
                         ) : (
@@ -257,7 +257,7 @@ export default function RegisterPage() {
                 </div>
 
                 {/* ── Security ── */}
-                <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl p-4">
+                <div className="bg-ink/[0.02] border border-ink/[0.05] rounded-xl p-4">
                     <SectionLabel icon={<Lock size={13} />} title={i18n.t('auth:register.sectionSecurity')} />
                     <div className="flex flex-col gap-4">
                         <Input
@@ -295,7 +295,7 @@ export default function RegisterPage() {
                 </Button>
 
                 <div className="flex flex-row items-center justify-center mt-2 mb-4">
-                    <span className="text-slate-500">{i18n.t('auth:register.haveAccount')}</span>
+                    <span className="text-ink-4">{i18n.t('auth:register.haveAccount')}</span>
                     <Link to="/login" className="text-primary font-semibold hover:text-primary-bright transition-colors">
                         {i18n.t('auth:register.logIn')} </Link>
                 </div>

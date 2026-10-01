@@ -27,18 +27,18 @@ export function AppShell() {
         <NotificationsProvider>
             <div className="min-h-screen bg-background">
                 <DialogAccessibility />
-                <a href="#main-content" className="fixed left-4 top-4 z-[100] -translate-y-24 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground focus:translate-y-0">{t('redesign.skip')}</a>
+                <a href="#main-content" className="fixed left-4 top-4 z-[100] -translate-y-24 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground focus:translate-y-0">{t('redesign.skip')}</a>
                 <Sidebar />
                 <MobileTabBar />
 
                 {/* Offsets: sidebar width from md, tab-bar height below it. */}
-                <main id="main-content" tabIndex={-1} className="md:pl-20 lg:pl-60 pb-[76px] md:pb-0 min-h-screen outline-none">
+                <main id="main-content" tabIndex={-1} className="md:pl-[72px] lg:pl-[248px] pb-[76px] md:pb-0 min-h-screen outline-none">
                     <WorkspaceHeader />
                     {/* 7xl (1280px) is a comfortable reading width, but on a 1080p-and-wider
                         monitor it leaves ~400px of the viewport empty either side. Above 2xl the
                         column grows so the card grids get an extra column rather than fatter
                         cards — see the `2xl:grid-cols-*` steps on the list pages. */}
-                    <div className="mx-auto w-full max-w-[1440px] pt-2">
+                    <div className="mx-auto w-full max-w-[1480px]">
                         {/* Inside the shell on purpose: a route chunk loading swaps only the
                             content, leaving the sidebar and tab bar on screen.
 

@@ -43,11 +43,11 @@ export function PlayerIdentity({
 
     return (
         <span className={cn('flex flex-col items-center w-full min-w-0', className)}>
-            <span className="block max-w-full text-xs font-bold text-slate-300 text-center px-1 truncate">{name}</span>
+            <span className="block max-w-full text-xs font-bold text-ink-2 text-center px-1 truncate">{name}</span>
             {showNickname ? (
                 <span className="flex flex-row items-center justify-center gap-1 mt-1 px-1 max-w-full">
                     <Gamepad2 size={12} className={cn('shrink-0', tone === 'away' ? 'text-info' : 'text-primary')} />
-                    <span className="text-[11px] font-semibold text-slate-500 truncate">{nick}</span>
+                    <span className="text-[11px] font-semibold text-ink-4 truncate">{nick}</span>
                 </span>
             ) : reserveNicknameSpace ? (
                 <span aria-hidden className="block mt-1 px-1 text-[11px] font-semibold opacity-0">&nbsp;</span>

@@ -1,16 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
 import { useCallback, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+    ArrowLeft,
     AlertCircle,
-    Calendar,
     CheckCircle2,
     Clock,
-    FileText,
     Globe,
-    Info,
     LayoutGrid,
     Loader2,
     Lock,
@@ -19,7 +18,6 @@ import {
     Settings,
     Share2,
     Trophy,
-    User as UserIcon,
     Users,
     WifiOff,
 } from 'lucide-react';
@@ -27,9 +25,9 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { PremiumTabs } from '../components/ui/PremiumTabs';
 import type { PremiumTabItem } from '../components/ui/PremiumTabs';
-import { CollapsibleCard, InfoRow, QuoteBlock } from '../components/ui/CollapsibleCard';
-import { TournamentCard } from '../components/cards/TournamentCard';
-import { CardSurface, RingAvatar, SocialSearchBar } from '../components/social/SocialPrimitives';
+import { TournamentTable } from '../components/tournament/TournamentTable';
+import { SearchInput } from '../components/ui/SearchInput';
+import { PlayerAvatar } from '../components/ui/PlayerAvatar';
 import { ConfirmationModal } from '../components/modals/ConfirmationModal';
 import { StatusModal } from '../components/modals/StatusModal';
 import { ShareHubCardModal } from '../components/modals/ShareHubCardModal';
@@ -38,7 +36,8 @@ import { HubRoleBadge } from '../components/hub/HubRoleBadge';
 import { useAuth } from '../context/AuthContext';
 import { useBadges } from '../context/BadgesContext';
 import { ENDPOINTS, authenticatedFetch, getErrorMessage } from '../lib/api';
-import { formatDateSafe, getCurrencySymbol } from '../lib/utils';
+import { formatDateSafe, formatLocalDateTime, getCurrencySymbol } from '../lib/utils';
+import { dateLocale } from '../i18n';
 import { useDebouncedValue, useInfiniteScroll } from '../hooks/useInfiniteScroll';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { hubKeys, useHubDetails, useHubMembers, useHubTournaments } from '../hooks/useHubProfile';
@@ -82,8 +81,6 @@ export default function HubProfilePage() {
 
     const [hubTab, setHubTab] = useState<HubTab>('overview');
     const [tournamentFilter, setTournamentFilter] = useState<TournamentFilter>('live');
-    const [isGeneralInfoOpen, setIsGeneralInfoOpen] = useState(true);
-    const [isAboutOpen, setIsAboutOpen] = useState(true);
     const [memberSearch, setMemberSearch] = useState('');
     const debouncedMemberSearch = useDebouncedValue(memberSearch.trim(), 300);
 
@@ -256,11 +253,11 @@ export default function HubProfilePage() {
             <div>
                 <PageHeader title={i18n.t("hub:profile.headerHub")} showBack backTo="/hubs" />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
-                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
+                    <div className="w-16 h-16 rounded-xl bg-amber-500/10 flex items-center justify-center mb-4">
                         <WifiOff size={28} className="text-warning" />
                     </div>
-                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
-                    <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
+                    <p className="text-sm text-warning text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                    <p className="text-xs text-ink-5 text-center">{i18n.t("web:copy.offlineHint")}</p>
                 </div>
             </div>
         );
@@ -296,7 +293,7 @@ export default function HubProfilePage() {
     const hubTabs: PremiumTabItem[] = [
         { label: i18n.t("hub:profile.tabOverview"), value: 'overview', icon: <LayoutGrid size={12} /> },
         {
-            label: i18n.t("common:share.statTournaments"), value: 'tournaments', icon: <Trophy size={12} />,
+            label: i18n.t("common:nav.tournaments"), value: 'tournaments', icon: <Trophy size={12} />,
             badge: hubTournamentsCount > 0 ? hubTournamentsCount : undefined,
             badgeTone: 'alert',
         },
@@ -320,48 +317,40 @@ export default function HubProfilePage() {
     const ownerId = hub.ownerId || hub.OwnerId || hub.userId || hub.UserId || hub.createdBy || hub.CreatedBy;
     const socials: HubSocialItem[] = hub.hubSocials || hub.HubSocials || [];
 
-    return (
-        <div className="pb-8">
-            <PageHeader
-                title={i18n.t("hub:profile.headerHub")}
-                showBack
-                backTo="/hubs"
-                rightElement={
-                    <>
-                        {/* Pull-to-refresh has no web equivalent — an explicit button takes its place. */}
-                        <button
-                            type="button"
-                            onClick={handleRefresh}
-                            aria-label={i18n.t("web:refresh")}
-                            className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors"
-                        >
-                            <RefreshCw size={18} className={hubQuery.isFetching ? 'animate-spin' : undefined} />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setShareCardVisible(true)}
-                            aria-label={i18n.t("hub:profile.shareHub")}
-                            title={i18n.t("hub:profile.shareHub")}
-                            className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-foreground hover:bg-white/10 transition-colors"
-                        >
-                            <Share2 size={18} />
-                        </button>
-                        {(isOwner || isAdmin) && (
-                            <button
-                                type="button"
-                                onClick={() => navigate(`/hub/${id}/manage`)}
-                                aria-label={i18n.t("hub:manage.title")}
-                                title={i18n.t("hub:manage.title")}
-                                className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors"
-                            >
-                                <Settings size={18} />
-                            </button>
-                        )}
-                    </>
-                }
-            />
+    const memberCount = hub.numberOfUsers ?? hub.NumberOfUsers ?? 0;
+    const tournamentCount = hub.numberOfTournaments ?? hub.NumberOfTournaments ?? 0;
+    const createdOn = hub.createdOn || hub.CreatedOn;
+    const details: { label: string; value: ReactNode; onClick?: () => void }[] = [
+        { label: i18n.t("hub:profile.accessLabel"), value: <span className="inline-flex items-center gap-1.5">{isPublic ? <Globe size={14} className="text-primary" /> : <Lock size={14} className="text-warning" />}{i18n.t(isPublic ? 'hub:profile.public' : 'hub:profile.private')}</span> },
+        ...(myRole != null ? [{ label: i18n.t("hub:profile.yourRole"), value: <HubRoleBadge role={myRole} /> }] : []),
+        ...(ownerName ? [{ label: i18n.t("hub:role.owner"), value: ownerName, onClick: ownerId ? () => navigate(`/player/${ownerId}`) : undefined }] : []),
+        ...(createdOn ? [{ label: i18n.t("hub:profile.established"), value: formatDateSafe(createdOn) }] : []),
+    ];
+    const gutter = 'px-5 sm:px-8 xl:px-10';
 
-            <div className="px-5 sm:px-8">
+    return (
+        <div className="pb-12">
+            {/* Page toolbar: the way back on the left, page-level tools on the right. */}
+            <div className={`flex items-center justify-between gap-4 pb-4 pt-6 ${gutter}`}>
+                <button type="button" onClick={() => { if (window.history.state?.idx > 0) navigate(-1); else navigate('/hubs'); }} className="inline-flex items-center gap-2 rounded-md py-1 pr-2 text-sm font-medium text-ink-3 transition-colors hover:text-ink">
+                    <ArrowLeft size={16} />{i18n.t("common:nav.hubs")}
+                </button>
+                <div className="flex items-center gap-2">
+                    <button type="button" onClick={handleRefresh} aria-label={i18n.t("web:refresh")} title={i18n.t("web:refresh")} className="web-icon-button">
+                        <RefreshCw size={16} className={hubQuery.isFetching ? 'animate-spin' : undefined} />
+                    </button>
+                    <button type="button" onClick={() => setShareCardVisible(true)} aria-label={i18n.t("hub:profile.shareHub")} title={i18n.t("hub:profile.shareHub")} className="web-icon-button">
+                        <Share2 size={16} />
+                    </button>
+                    {(isOwner || isAdmin) && (
+                        <button type="button" onClick={() => navigate(`/hub/${id}/manage`)} className="desktop-secondary-button" aria-label={i18n.t("hub:manage.title")}>
+                            <Settings size={16} /><span className="hidden sm:inline">{i18n.t("hub:manage.title")}</span>
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            <div className={gutter}>
                 <HubHero
                     name={hubName}
                     avatarUrl={hubAvatarUrl}
@@ -373,142 +362,92 @@ export default function HubProfilePage() {
                     isPublic={isPublic}
                     isBusy={isRequestingJoin}
                     onFollowToggle={handleFollowToggle}
+                    facts={[
+                        { label: i18n.t("hub:members.tabMembers"), value: memberCount.toLocaleString(dateLocale()) },
+                        { label: i18n.t("common:nav.tournaments"), value: tournamentCount.toLocaleString(dateLocale()) },
+                    ]}
                 />
             </div>
 
-            <div className="px-5 sm:px-8 mt-6 mb-5">
+            <div className="mx-5 mb-8 border-b border-ink/10 sm:mx-8 xl:mx-10">
                 <PremiumTabs
+                    variant="underline"
                     tabs={hubTabs}
                     activeTab={hubTab}
                     onTabChange={value => setHubTab(value as HubTab)}
-                    className="lg:max-w-xl"
                 />
             </div>
 
             {/* ─── OVERVIEW ─── */}
             {hubTab === 'overview' && (
-                // Two columns from lg: General Info and About sit side by side instead of
-                // leaving half the viewport empty.
-                <div className="px-5 sm:px-8 pb-12 grid gap-6 lg:grid-cols-2 items-start">
-                    <CollapsibleCard
-                        icon={<Info size={17} />}
-                        iconColor="#F59E0B"
-                        title={i18n.t("hub:profile.generalInfo")}
-                        isOpen={isGeneralInfoOpen}
-                        onToggle={() => setIsGeneralInfoOpen(!isGeneralInfoOpen)}
-                    >
-                        <InfoRow
-                            icon={<Users size={15} />}
-                            iconColor="#818CF8"
-                            label={i18n.t("hub:members.tabMembers")}
-                            value={(hub.numberOfUsers ?? hub.NumberOfUsers ?? 0).toLocaleString()}
-                        />
-                        <InfoRow
-                            icon={<Trophy size={15} />}
-                            iconColor="#FBBF24"
-                            label={i18n.t("common:share.statTournaments")}
-                            value={String(hub.numberOfTournaments ?? hub.NumberOfTournaments ?? 0)}
-                        />
-                        <InfoRow
-                            icon={isPublic ? <Globe size={15} /> : <Lock size={15} />}
-                            iconColor={isPublic ? '#34D399' : '#F59E0B'}
-                            label={i18n.t("hub:profile.accessLabel")}
-                            value={isPublic ? 'Public' : 'Private'}
-                        />
-                        {(hub.createdOn || hub.CreatedOn) && (
-                            <InfoRow
-                                icon={<Calendar size={15} />}
-                                iconColor="#38BDF8"
-                                label={i18n.t("hub:profile.established")}
-                                value={formatDateSafe(hub.createdOn || hub.CreatedOn)}
-                            />
-                        )}
-                        {myRole != null && (
-                            <InfoRow
-                                icon={<UserIcon size={15} />}
-                                iconColor="#94A3B8"
-                                label={i18n.t("hub:profile.yourRole")}
-                                value={<HubRoleBadge role={myRole} />}
-                            />
-                        )}
-                        {ownerName && (
-                            <InfoRow
-                                icon={<UserIcon size={15} />}
-                                iconColor="#34D399"
-                                label={i18n.t("hub:role.owner")}
-                                value={
-                                    <span className="text-[14px] font-semibold text-emerald-300 text-right line-clamp-2">
-                                        {ownerName}
-                                    </span>
-                                }
-                                onClick={ownerId ? () => navigate(`/player/${ownerId}`) : undefined}
-                            />
-                        )}
-                    </CollapsibleCard>
-
-                    {hubDescription && (
-                        <CollapsibleCard
-                            icon={<FileText size={17} />}
-                            iconColor="#FBBF24"
-                            title={i18n.t("hub:profile.about")}
-                            isOpen={isAboutOpen}
-                            onToggle={() => setIsAboutOpen(!isAboutOpen)}
-                        >
-                            <QuoteBlock accentColor="#FBBF24">{hubDescription}</QuoteBlock>
-                        </CollapsibleCard>
-                    )}
+                <div className={`grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px] ${gutter}`}>
+                    <section className="min-w-0">
+                        <h2 className="desktop-section-title">{i18n.t("hub:profile.about")}</h2>
+                        <p className="mt-3 max-w-[70ch] whitespace-pre-line text-[15px] leading-7 text-ink-2">{hubDescription || <span className="text-ink-4">—</span>}</p>
+                    </section>
+                    <aside className="web-panel min-w-0 lg:sticky lg:top-24">
+                        <h2 className="border-b border-ink/[0.08] px-5 py-3.5 text-sm font-semibold text-ink">{i18n.t("hub:profile.generalInfo")}</h2>
+                        <dl className="divide-y divide-ink/[0.07] px-5">
+                            {details.map(row => <div key={row.label} className="flex items-center justify-between gap-4 py-3">
+                                <dt className="shrink-0 text-sm text-ink-3">{row.label}</dt>
+                                <dd className="min-w-0 text-right text-sm font-medium text-ink">
+                                    {row.onClick
+                                        ? <button type="button" onClick={row.onClick} className="font-semibold text-primary hover:text-primary-bright">{row.value}</button>
+                                        : row.value}
+                                </dd>
+                            </div>)}
+                        </dl>
+                    </aside>
                 </div>
             )}
 
             {/* ─── MEMBERS ─── */}
             {hubTab === 'members' && (
-                <div className="px-4 pb-12">
+                <div className={gutter}>
                     {canSeePrivate ? (
                         <>
-                            <div className="lg:max-w-xl">
-                                <SocialSearchBar value={memberSearch} onChange={setMemberSearch} placeholder={i18n.t("hub:members.searchMembers")} />
+                            <div className="mb-5 max-w-md">
+                                <SearchInput value={memberSearch} onChange={setMemberSearch} placeholder={i18n.t("hub:members.searchMembers")} />
                             </div>
 
-                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                            <ul className="web-panel grid overflow-hidden sm:grid-cols-2 xl:grid-cols-3 [&>li]:border-b [&>li]:border-ink/[0.07]">
                                 {members.map((member, index) => {
                                     const mId = member.userId || member.UserId;
                                     const mName = member.username || member.Username || 'Unknown';
                                     const mAvatar = member.avatarUrl || member.AvatarUrl;
                                     const role = member.hubRole ?? member.HubRole ?? HubRole.HubMember;
                                     return (
-                                        <CardSurface
-                                            key={mId || `m-${index}`}
-                                            onClick={mId ? () => navigate(`/player/${mId}`) : undefined}
-                                        >
-                                            <div className="flex flex-row items-center justify-between gap-2 px-4 py-3">
-                                                <div className="flex flex-row items-center gap-3 flex-1 min-w-0">
-                                                    <RingAvatar src={mAvatar} name={mName} />
-                                                    <span className="text-white font-semibold text-sm truncate">{mName}</span>
-                                                </div>
-                                                <HubRoleBadge role={role} />
-                                            </div>
-                                        </CardSurface>
+                                        <li key={mId || `m-${index}`}>
+                                            <button
+                                                type="button"
+                                                disabled={!mId}
+                                                onClick={() => { if (mId) navigate(`/player/${mId}`); }}
+                                                className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-card-elevated"
+                                            >
+                                                <PlayerAvatar src={mAvatar} name={mName} size="sm" />
+                                                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink group-hover:text-primary">{mName}</span>
+                                                {role !== HubRole.HubMember && <HubRoleBadge role={role} />}
+                                            </button>
+                                        </li>
                                     );
                                 })}
-                            </div>
+                            </ul>
 
                             <div ref={membersSentinel} aria-hidden />
 
                             {(membersQuery.isPending || membersQuery.isFetchingNextPage) && (
                                 <div className="py-6 flex items-center justify-center">
-                                    <Loader2 size={20} className="animate-spin text-indigo-400" />
+                                    <Loader2 size={20} className="animate-spin text-info" />
                                 </div>
                             )}
 
                             {!membersQuery.isPending && members.length === 0 && (
-                                <div className="bg-card rounded-2xl border border-white/5 py-12 flex flex-col items-center px-6">
-                                    <div className="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center mb-3 text-[#334155]">
-                                        <Users size={24} />
-                                    </div>
-                                    <p className="text-sm font-semibold text-slate-500">
+                                <div className="web-panel py-12 flex flex-col items-center px-6">
+                                    <Users size={28} className="mb-3 text-ink-5" />
+                                    <p className="text-sm font-semibold text-ink-4">
                                         {memberSearch ? i18n.t("hub:profile.noMatches") : i18n.t("hub:profile.noMembersYet")}
                                     </p>
-                                    {memberSearch ? <p className="text-xs text-slate-600 mt-1">{i18n.t("hub:profile.tryDifferentSearch")}</p> : null}
+                                    {memberSearch ? <p className="text-xs text-ink-5 mt-1">{i18n.t("hub:profile.tryDifferentSearch")}</p> : null}
                                 </div>
                             )}
                         </>
@@ -520,10 +459,10 @@ export default function HubProfilePage() {
 
             {/* ─── TOURNAMENTS ─── */}
             {hubTab === 'tournaments' && (
-                <div className="px-4 pb-12">
+                <div className={gutter}>
                     {canSeePrivate ? (
                         <>
-                            <div className="mb-5 lg:max-w-xl">
+                            <div className="mb-5 w-fit max-w-full">
                                 <PremiumTabs
                                     tabs={tournamentFilterTabs}
                                     activeTab={tournamentFilter}
@@ -532,32 +471,29 @@ export default function HubProfilePage() {
                             </div>
 
                             {tournaments.length === 0 && !tournamentsQuery.isFetching ? (
-                                <div className="bg-card rounded-[24px] p-10 border border-white/5 flex flex-col items-center">
-                                    <Trophy size={48} className="text-[#1E293B]" />
-                                    <p className="text-slate-600 mt-4 text-center text-sm">{i18n.t("hub:profile.noTournamentsFound")}</p>
+                                <div className="web-panel p-10 flex flex-col items-center">
+                                    <Trophy size={28} className="text-ink-5" />
+                                    <p className="text-ink-5 mt-4 text-center text-sm">{i18n.t("hub:profile.noTournamentsFound")}</p>
                                 </div>
                             ) : (
-                                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                                    {tournaments.map((tournament, index) => {
-                                        const tId = tournament.id || tournament.Id || tournament.tournamentId || '';
-                                        return (
-                                            <TournamentCard
-                                                key={`${tId || 't'}-${index}`}
-                                                name={tournament.name || tournament.Name || ''}
-                                                description={tournament.description || tournament.Description}
-                                                status={getTournamentStatus(tournament.status ?? tournament.Status)}
-                                                date={formatDateSafe(tournament.startDate || tournament.StartDate)}
-                                                region={getTournamentRegionName(tournament.region ?? tournament.Region)}
-                                                prizePool={`${getCurrencySymbol(tournament.prizeCurrency ?? tournament.PrizeCurrency)}${tournament.prize ?? tournament.Prize ?? 0}`}
-                                                index={index}
-                                                badgeCount={tournamentApprovals(tId)?.total ?? 0}
-                                                hubName={hubName}
-                                                hubAvatarUrl={hubAvatarUrl}
-                                                onClick={() => navigate(`/tournament/${tId}`)}
-                                            />
-                                        );
-                                    })}
-                                </div>
+                                <TournamentTable rows={tournaments.map(tournament => {
+                                    const tId = tournament.id || tournament.Id || tournament.tournamentId || '';
+                                    const opensAt = tournament.registrationOpensAt || tournament.RegistrationOpensAt || null;
+                                    const status = getTournamentStatus(tournament.status ?? tournament.Status, opensAt);
+                                    return {
+                                        id: tId,
+                                        name: tournament.name || tournament.Name || '',
+                                        description: tournament.description || tournament.Description,
+                                        status,
+                                        date: status === 'scheduled' ? formatLocalDateTime(opensAt) : formatDateSafe(tournament.startDate || tournament.StartDate),
+                                        region: getTournamentRegionName(tournament.region ?? tournament.Region),
+                                        prizePool: `${getCurrencySymbol(tournament.prizeCurrency ?? tournament.PrizeCurrency)}${tournament.prize ?? tournament.Prize ?? 0}`,
+                                        hubName,
+                                        hubAvatarUrl,
+                                        isPrivate: !!(tournament.isPrivate ?? tournament.IsPrivate),
+                                        badgeCount: tournamentApprovals(tId)?.total ?? 0,
+                                    };
+                                })} />
                             )}
 
                             <div ref={tournamentsSentinel} aria-hidden />
@@ -615,13 +551,11 @@ export default function HubProfilePage() {
 function PrivateContent({ message }: { message: string }) {
     useTranslation();
     return (
-        <div className="bg-card rounded-2xl border border-white/5 overflow-hidden">
+        <div className="web-panel overflow-hidden">
             <div className="py-12 flex flex-col items-center justify-center px-6">
-                <div className="w-16 h-16 rounded-2xl bg-background flex items-center justify-center mb-4 border border-white/5 text-[#334155]">
-                    <Lock size={28} />
-                </div>
-                <p className="text-white font-semibold text-lg text-center">{i18n.t("hub:profile.privateContent")}</p>
-                <p className="text-slate-500 mt-2 text-center text-sm px-6">{message}</p>
+                <Lock size={28} className="mb-3 text-ink-5" />
+                <p className="text-ink font-semibold text-base text-center">{i18n.t("hub:profile.privateContent")}</p>
+                <p className="text-ink-4 mt-2 text-center text-sm px-6">{message}</p>
             </div>
         </div>
     );

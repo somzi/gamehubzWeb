@@ -103,8 +103,8 @@ export function RequestVerificationModal({ visible, hubId, isAlreadyVerified, on
                     <span className="w-14 h-14 rounded-full bg-sky-500 flex items-center justify-center mb-3 text-white">
                         <Check size={32} />
                     </span>
-                    <p className="text-white font-semibold text-base">{i18n.t("hub:verification.isVerified")}</p>
-                    <p className="text-slate-500 text-xs mt-1 text-center">
+                    <p className="text-ink font-semibold text-base">{i18n.t("hub:verification.isVerified")}</p>
+                    <p className="text-ink-4 text-xs mt-1 text-center">
                         {i18n.t("hub:verification.isVerifiedHint")}{' '}</p>
                 </div>
             );
@@ -113,7 +113,7 @@ export function RequestVerificationModal({ visible, hubId, isAlreadyVerified, on
         if (isLoading) {
             return (
                 <div className="flex items-center justify-center py-10">
-                    <Loader2 size={32} className="animate-spin text-[#818CF8]" />
+                    <Loader2 size={32} className="animate-spin text-info" />
                 </div>
             );
         }
@@ -121,21 +121,21 @@ export function RequestVerificationModal({ visible, hubId, isAlreadyVerified, on
         if (isPending) {
             return (
                 <div>
-                    <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 mb-4 flex flex-row items-center gap-3">
+                    <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 mb-4 flex flex-row items-center gap-3">
                         <span className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center text-warning shrink-0">
                             <Clock size={20} />
                         </span>
                         <div className="flex-1 min-w-0">
-                            <p className="text-amber-400 font-semibold text-sm">{i18n.t("hub:verification.pendingReview")}</p>
-                            <p className="text-amber-300/70 text-xs mt-0.5">
+                            <p className="text-warning font-semibold text-sm">{i18n.t("hub:verification.pendingReview")}</p>
+                            <p className="text-warning/70 text-xs mt-0.5">
                                 {i18n.t("web:copy.submitted")}{' '}{request?.createdOn ? formatDateSafe(request.createdOn, '') : ''}
                             </p>
                         </div>
                     </div>
 
-                    <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">{i18n.t("hub:verification.yourSubmission")}</p>
-                    <div className="bg-card border border-white/5 rounded-xl p-3">
-                        <p className="text-slate-300 text-sm leading-5 whitespace-pre-line">{request?.reason}</p>
+                    <p className="text-xs font-semibold text-ink-4 mb-2">{i18n.t("hub:verification.yourSubmission")}</p>
+                    <div className="bg-card border border-ink/5 rounded-xl p-3">
+                        <p className="text-ink-2 text-sm leading-5 whitespace-pre-line">{request?.reason}</p>
                     </div>
                 </div>
             );
@@ -144,18 +144,18 @@ export function RequestVerificationModal({ visible, hubId, isAlreadyVerified, on
         return (
             <div>
                 {request?.status === HubVerificationStatus.Rejected && (
-                    <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4 mb-4 flex flex-row items-center gap-3">
+                    <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 mb-4 flex flex-row items-center gap-3">
                         <span className="w-10 h-10 rounded-xl bg-red-500/20 flex items-center justify-center text-destructive shrink-0">
                             <XCircle size={20} />
                         </span>
                         <div className="flex-1 min-w-0">
-                            <p className="text-red-400 font-semibold text-sm">{i18n.t("hub:verification.previousRejected")}</p>
-                            <p className="text-red-300/70 text-xs mt-0.5">{i18n.t("hub:verification.previousRejectedHint")}</p>
+                            <p className="text-destructive font-semibold text-sm">{i18n.t("hub:verification.previousRejected")}</p>
+                            <p className="text-destructive/70 text-xs mt-0.5">{i18n.t("hub:verification.previousRejectedHint")}</p>
                         </div>
                     </div>
                 )}
 
-                <label htmlFor="verification-reason" className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                <label htmlFor="verification-reason" className="block text-xs font-semibold text-ink-4 mb-2">
                     {i18n.t("hub:verification.whyVerify")}{' '}</label>
                 <textarea
                     id="verification-reason"
@@ -164,13 +164,13 @@ export function RequestVerificationModal({ visible, hubId, isAlreadyVerified, on
                     placeholder={i18n.t("hub:verification.reasonPlaceholder")}
                     rows={6}
                     maxLength={2000}
-                    className="w-full bg-card border border-white/5 rounded-xl px-3 py-3 text-white text-sm min-h-[140px] resize-none outline-none focus:border-sky-500/40 placeholder:text-slate-600"
+                    className="w-full bg-card border border-ink/5 rounded-xl px-3 py-3 text-ink text-sm min-h-[140px] resize-none outline-none focus:border-sky-500/40 placeholder:text-ink-5"
                 />
-                <p className="text-[10px] text-slate-600 mt-1.5 text-right">{reason.length}/2000</p>
+                <p className="text-[10px] text-ink-5 mt-1.5 text-right">{reason.length}/2000</p>
 
                 <div className="bg-indigo-500/[0.06] border border-indigo-500/20 rounded-xl p-3 mt-3 flex flex-row gap-2.5">
-                    <Info size={16} className="text-[#818CF8] shrink-0 mt-0.5" />
-                    <p className="text-slate-400 text-xs flex-1 leading-4">
+                    <Info size={16} className="text-info shrink-0 mt-0.5" />
+                    <p className="text-ink-3 text-xs flex-1 leading-4">
                         {i18n.t("hub:verification.humanReview")}{' '}</p>
                 </div>
             </div>
@@ -179,7 +179,7 @@ export function RequestVerificationModal({ visible, hubId, isAlreadyVerified, on
 
     return (
         <div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-5 animate-fade-in"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-pine/40 backdrop-blur-[3px] p-5 animate-fade-in"
             role="dialog"
             aria-modal="true"
             aria-label={i18n.t("hub:verification.title")}
@@ -191,19 +191,19 @@ export function RequestVerificationModal({ visible, hubId, isAlreadyVerified, on
                 onClick={isSubmitting ? undefined : onClose}
             />
 
-            <div className="relative bg-card rounded-2xl w-full max-w-md border border-white/5 overflow-hidden shadow-2xl animate-scale-in">
+            <div className="relative bg-card rounded-xl w-full max-w-md border border-ink/5 overflow-hidden shadow-2xl animate-scale-in">
                 <div className="flex flex-row items-center justify-between px-5 pt-5 pb-3">
                     <div className="flex flex-row items-center gap-2.5">
-                        <span className="w-9 h-9 rounded-xl bg-sky-500/15 flex items-center justify-center text-[#0EA5E9]">
+                        <span className="w-9 h-9 rounded-xl bg-sky-500/15 flex items-center justify-center text-info">
                             <ShieldCheck size={18} />
                         </span>
-                        <h2 className="text-white font-semibold text-base">{i18n.t("hub:verification.title")}</h2>
+                        <h2 className="text-ink font-semibold text-base">{i18n.t("hub:verification.title")}</h2>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
                         aria-label={i18n.t("common:close")}
-                        className="text-slate-500 hover:text-foreground transition-colors"
+                        className="text-ink-4 hover:text-foreground transition-colors"
                     >
                         <X size={22} />
                     </button>
@@ -212,7 +212,7 @@ export function RequestVerificationModal({ visible, hubId, isAlreadyVerified, on
                 <div className="px-5 max-h-[460px] overflow-y-auto">{renderBody()}</div>
 
                 {canSubmit ? (
-                    <div className="flex flex-row px-5 py-4 border-t border-white/5 gap-2.5">
+                    <div className="flex flex-row px-5 py-4 border-t border-ink/5 gap-2.5">
                         <Button variant="secondary" onClick={onClose} className="flex-1" disabled={isSubmitting}>
                             {i18n.t("common:cancel")}{' '}</Button>
                         <Button onClick={handleSubmit} className="flex-1" disabled={isSubmitting || !reason.trim()}>
@@ -220,7 +220,7 @@ export function RequestVerificationModal({ visible, hubId, isAlreadyVerified, on
                         </Button>
                     </div>
                 ) : (
-                    <div className="px-5 py-4 border-t border-white/5">
+                    <div className="px-5 py-4 border-t border-ink/5">
                         <Button variant="secondary" onClick={onClose} className="w-full">
                             {i18n.t("common:close")}{' '}</Button>
                     </div>

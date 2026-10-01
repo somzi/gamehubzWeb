@@ -61,7 +61,7 @@ export const MatchScheduleCard = memo(function MatchScheduleCard({
     const { t } = useTranslation('match');
     const cardBestOf = normalizeBestOf(bestOf);
     const statusColor =
-        status === 'pending_availability' ? '#F59E0B' : status === 'scheduled' ? '#10B981' : '#6366F1';
+        status === 'pending_availability' ? 'rgb(var(--warning))' : status === 'scheduled' ? 'rgb(var(--primary))' : 'rgb(var(--info))';
 
     const showUnreadBadge = unreadMessages > 0 && status !== 'completed';
     const isSetAvailability = status === 'pending_availability';
@@ -72,30 +72,30 @@ export const MatchScheduleCard = memo(function MatchScheduleCard({
                 return (
                     <span
                         className="inline-flex flex-row items-center gap-1.5 px-2.5 py-1 rounded-lg"
-                        style={{ backgroundColor: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.28)' }}
+                        style={{ backgroundColor: 'rgba(178, 106, 0, 0.12)', border: '1px solid rgba(178, 106, 0, 0.28)' }}
                     >
-                        <Calendar size={11} className="text-amber-400" />
-                        <span className="text-xs font-medium text-amber-300 ">{t('card.setAvailability')}</span>
+                        <Calendar size={11} className="text-warning" />
+                        <span className="text-xs font-medium text-warning ">{t('card.setAvailability')}</span>
                     </span>
                 );
             case 'scheduled':
                 return (
                     <span
                         className="inline-flex flex-row items-center gap-1.5 px-2.5 py-1 rounded-lg"
-                        style={{ backgroundColor: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.28)' }}
+                        style={{ backgroundColor: 'rgba(11, 132, 87, 0.12)', border: '1px solid rgba(11, 132, 87, 0.28)' }}
                     >
-                        <Clock size={11} className="text-emerald-400" />
-                        <span className="text-xs font-medium text-emerald-300 ">{scheduledTime}</span>
+                        <Clock size={11} className="text-primary" />
+                        <span className="text-xs font-medium text-primary ">{scheduledTime}</span>
                     </span>
                 );
             case 'ready_phase':
                 return (
                     <span
                         className="inline-flex flex-row items-center gap-1.5 px-2.5 py-1 rounded-lg"
-                        style={{ backgroundColor: 'rgba(99, 102, 241, 0.12)', border: '1px solid rgba(99, 102, 241, 0.28)' }}
+                        style={{ backgroundColor: 'rgba(74, 84, 214, 0.12)', border: '1px solid rgba(74, 84, 214, 0.28)' }}
                     >
-                        <Zap size={11} className="text-indigo-300" />
-                        <span className="text-xs font-medium text-indigo-300 ">{t('card.readyCheck')}</span>
+                        <Zap size={11} className="text-info" />
+                        <span className="text-xs font-medium text-info ">{t('card.readyCheck')}</span>
                     </span>
                 );
             default:
@@ -109,15 +109,15 @@ export const MatchScheduleCard = memo(function MatchScheduleCard({
                 type="button"
                 onClick={onClick}
                 className={cn(
-                    'w-[240px] shrink-0 text-left bg-card/60 rounded-2xl border border-white/5 p-5 transition-transform active:scale-[0.99]',
-                    status === 'ready_phase' && 'border-indigo-500/30 shadow-[0_0_20px_rgba(99,102,241,0.1)]',
+                    'w-[240px] shrink-0 text-left bg-card/60 rounded-xl border border-ink/5 p-5 transition-transform active:scale-[0.99]',
+                    status === 'ready_phase' && 'border-indigo-500/30 shadow-[0_0_20px_rgba(74,84,214,0.1)]',
                     className,
                 )}
             >
                 <div className="flex flex-row items-center justify-between mb-4 gap-2">
                     <span
                         className={cn(
-                            'w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center',
+                            'w-12 h-12 shrink-0 rounded-xl flex items-center justify-center',
                             isSetAvailability ? 'bg-yellow-500/10' : status === 'scheduled' ? 'bg-primary/10' : 'bg-indigo-500/10',
                         )}
                         style={{ color: statusColor }}
@@ -125,40 +125,40 @@ export const MatchScheduleCard = memo(function MatchScheduleCard({
                         {isSetAvailability ? <Calendar size={24} /> : <Zap size={24} />}
                     </span>
                     <span className="flex flex-col items-end min-w-0">
-                        <span className="text-xs font-medium text-slate-400 uppercase tracking-widest leading-none mb-1 truncate">
+                        <span className="text-xs font-medium text-ink-3 leading-none mb-1 truncate">
                             {roundName}
                         </span>
-                        <span className="text-[10px] font-bold text-slate-500 truncate">{tournamentName}</span>
+                        <span className="text-[10px] font-bold text-ink-4 truncate">{tournamentName}</span>
                     </span>
                 </div>
 
                 <div className="flex flex-row items-center gap-2">
-                    <p className="flex-1 min-w-0 text-xl font-semibold text-white leading-tight truncate">vs {opponentName}</p>
+                    <p className="flex-1 min-w-0 text-xl font-semibold text-ink leading-tight truncate">vs {opponentName}</p>
                     {/* Format on the card face: players should know it's a Bo3 before they open it. */}
-                    {opponentNickname && opponentNickname.toLowerCase() !== opponentName.toLowerCase() && <span className="text-xs text-slate-500 truncate">{opponentNickname}</span>}
+                    {opponentNickname && opponentNickname.toLowerCase() !== opponentName.toLowerCase() && <span className="text-xs text-ink-4 truncate">{opponentNickname}</span>}
                     {cardBestOf > 1 && (
-                        <span className="shrink-0 px-2 py-0.5 rounded-lg bg-white/[0.06] border border-white/[0.06] text-[9px] font-semibold text-slate-400 tracking-[1px]">
+                        <span className="shrink-0 px-2 py-0.5 rounded-lg bg-ink/[0.06] border border-ink/[0.06] text-[9px] font-semibold text-ink-3 tracking-[1px]">
                             BO{cardBestOf}
                         </span>
                     )}
                 </div>
 
                 {checkIn && status !== 'completed' && <MatchCheckInSummary state={checkIn} />}
-                <div className="mt-4 pt-4 border-t border-white/5">{statusChip}</div>
+                <div className="mt-4 pt-4 border-t border-ink/5">{statusChip}</div>
             </button>
         );
     }
 
     return <button type="button" onClick={onClick} className={cn('web-card group p-5', className)}>
-        <div className="mb-4 flex w-full items-center justify-between gap-3 text-xs text-slate-400"><span className="truncate">{roundName}</span><span className="truncate text-slate-500">{tournamentName}</span></div>
+        <div className="mb-4 flex w-full items-center justify-between gap-3 text-xs text-ink-3"><span className="truncate">{roundName}</span><span className="truncate text-ink-4">{tournamentName}</span></div>
         <div className="flex w-full items-center gap-3">
             <PlayerAvatar src={opponentAvatarUrl} name={opponentName} size="md" className="rounded-xl" />
-            <div className="min-w-0 flex-1"><p className="flex items-center gap-2"><span className="text-xs text-slate-500">vs</span><span className="truncate text-base font-semibold text-white">{opponentName}</span>{cardBestOf > 1 && <span className="shrink-0 rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] text-slate-400">BO{cardBestOf}</span>}</p>{opponentNickname && opponentNickname.toLowerCase() !== opponentName.toLowerCase() && <p className="mt-1 text-xs text-slate-500">{opponentNickname}</p>}</div>
-            {showUnreadBadge && <span className="flex h-6 shrink-0 items-center gap-1 rounded-md bg-destructive/15 px-2 text-xs text-rose-300"><MessageCircle size={12} />{unreadMessages > 99 ? '99+' : unreadMessages}</span>}
-            <ChevronRight size={18} className="shrink-0 text-slate-500 group-hover:text-primary" />
+            <div className="min-w-0 flex-1"><p className="flex items-center gap-2"><span className="text-xs text-ink-4">vs</span><span className="truncate text-base font-semibold text-ink">{opponentName}</span>{cardBestOf > 1 && <span className="shrink-0 rounded-md border border-ink/10 px-1.5 py-0.5 text-[10px] text-ink-3">BO{cardBestOf}</span>}</p>{opponentNickname && opponentNickname.toLowerCase() !== opponentName.toLowerCase() && <p className="mt-1 text-xs text-ink-4">{opponentNickname}</p>}</div>
+            {showUnreadBadge && <span className="flex h-6 shrink-0 items-center gap-1 rounded-md bg-destructive/15 px-2 text-xs text-live"><MessageCircle size={12} />{unreadMessages > 99 ? '99+' : unreadMessages}</span>}
+            <ChevronRight size={18} className="shrink-0 text-ink-4 group-hover:text-primary" />
         </div>
         <div className="mt-4">{statusChip}</div>
         {checkIn && status !== 'completed' && <MatchCheckInSummary state={checkIn} />}
-        {status !== 'completed' && <MatchDeadlineBar deadline={deadline} className="mt-4 w-full border-t border-white/[0.07] pt-3" />}
+        {status !== 'completed' && <MatchDeadlineBar deadline={deadline} className="mt-4 w-full border-t border-ink/[0.07] pt-3" />}
     </button>;
 });

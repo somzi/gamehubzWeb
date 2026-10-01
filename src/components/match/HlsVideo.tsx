@@ -90,12 +90,12 @@ export function HlsVideo({ src, className }: { src: string; className?: string }
     if (mode === 'error') {
         return (
             <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-black px-6">
-                <p className="text-xs text-slate-400 text-center">{error}</p>
+                <p className="text-xs text-ink-3 text-center">{error}</p>
                 <a
                     href={src}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[10px] font-semibold uppercase tracking-widest text-primary hover:text-primary-bright transition-colors"
+                    className="text-xs font-semibold text-primary hover:text-primary-bright transition-colors"
                 >
                     {i18n.t("web:copy.openExternal")}{' '}</a>
             </div>

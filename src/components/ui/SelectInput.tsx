@@ -68,7 +68,7 @@ export function SelectInput({
     return (
         <div className={cn('w-full relative', className)} ref={wrapperRef}>
             {label && (
-                <span id={labelId} className="block text-[11px] font-semibold text-muted-foreground mb-2 ml-1 uppercase tracking-widest">
+                <span id={labelId} className="block text-xs font-semibold text-muted-foreground mb-2 ml-1">
                     {label}
                 </span>
             )}
@@ -80,20 +80,20 @@ export function SelectInput({
                 aria-expanded={open}
                 aria-labelledby={label ? labelId : undefined}
                 className={cn(
-                    'flex flex-row items-center w-full h-14 bg-card/50 border rounded-2xl px-4 text-left',
+                    'flex flex-row items-center w-full h-14 bg-card/50 border rounded-xl px-4 text-left',
                     'transition-colors hover:bg-card',
-                    error ? 'border-destructive/50' : 'border-white/5',
+                    error ? 'border-destructive/50' : 'border-ink/5',
                 )}
             >
                 {leftIcon && (
                     <span className={cn('mr-3 shrink-0', error ? 'text-destructive' : 'text-primary')}>{leftIcon}</span>
                 )}
 
-                <span className={cn('flex-1 text-[15px] font-medium truncate', selectedOption ? 'text-white' : 'text-slate-500')}>
+                <span className={cn('flex-1 text-[15px] font-medium truncate', selectedOption ? 'text-ink' : 'text-ink-4')}>
                     {selectedOption ? selectedOption.label : placeholder}
                 </span>
 
-                <span className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center shrink-0 text-slate-500">
+                <span className="w-8 h-8 rounded-full bg-ink/5 flex items-center justify-center shrink-0 text-ink-4">
                     <ChevronDown size={16} className={cn('transition-transform', open && 'rotate-180')} />
                 </span>
             </button>
@@ -104,7 +104,7 @@ export function SelectInput({
                 <div
                     role="listbox"
                     aria-labelledby={label ? labelId : undefined}
-                    className="absolute z-40 mt-2 w-full max-h-72 overflow-y-auto rounded-2xl border border-white/10 bg-background p-2 shadow-2xl animate-scale-in"
+                    className="absolute z-40 mt-2 w-full max-h-72 overflow-y-auto rounded-xl border border-ink/10 bg-background p-2 shadow-2xl animate-scale-in"
                 >
                     {options.map(item => {
                         const isSelected = value === item.value;
@@ -116,13 +116,13 @@ export function SelectInput({
                                 aria-selected={isSelected}
                                 onClick={() => handleSelect(item.value)}
                                 className={cn(
-                                    'w-full p-4 rounded-2xl mb-2 last:mb-0 flex flex-row justify-between items-center text-left transition-colors',
-                                    isSelected ? 'bg-primary/10 border border-primary/20' : 'bg-white/5 hover:bg-white/10',
+                                    'w-full p-4 rounded-xl mb-2 last:mb-0 flex flex-row justify-between items-center text-left transition-colors',
+                                    isSelected ? 'bg-primary/10 border border-primary/20' : 'bg-ink/5 hover:bg-ink/10',
                                 )}
                             >
                                 <span className="flex flex-row items-center gap-3">
                                     {isSelected && <span className="w-1.5 h-6 bg-primary rounded-full" />}
-                                    <span className={cn('text-base font-bold', isSelected ? 'text-primary' : 'text-slate-300')}>
+                                    <span className={cn('text-base font-bold', isSelected ? 'text-primary' : 'text-ink-2')}>
                                         {item.label}
                                     </span>
                                 </span>

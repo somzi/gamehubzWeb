@@ -24,7 +24,7 @@ import { StatusModal } from './StatusModal';
 import { TEAM_LABELS } from '../../lib/teamConstants';
 import { getMatchDetails, getTieBreakStatus, submitTieBreakRepresentative } from '../../lib/teamApi';
 import { getErrorMessage } from '../../lib/api';
-import { cn } from '../../lib/utils';
+import { cn, withAlpha } from '../../lib/utils';
 import {
     TEAM_MATCH_COLORS as C,
     deriveSubState,
@@ -114,8 +114,8 @@ function Avatar({
                 width: size,
                 height: size,
                 borderRadius: Math.round(size * 0.32),
-                border: `${ring ? 2 : 1}px solid ${ring ? ringColor : 'rgba(255,255,255,0.08)'}`,
-                backgroundColor: 'rgba(255,255,255,0.04)',
+                border: `${ring ? 2 : 1}px solid ${ring ? ringColor : 'rgb(var(--ink) / 0.104)'}`,
+                backgroundColor: 'rgb(var(--ink) / 0.052)',
             }}
         >
             {url ? (
@@ -139,7 +139,7 @@ function TeamCrest({ avatarUrl, teamName, isWinner }: { avatarUrl?: string; team
                 className="inline-flex"
                 style={{
                     borderRadius: Math.round(SIZE * 0.32),
-                    boxShadow: isWinner ? `0 4px 14px ${C.emerald}59` : '0 4px 7px rgba(0,0,0,0.22)',
+                    boxShadow: isWinner ? `0 4px 14px ${withAlpha(C.emerald, 0.349)}` : '0 1px 2px rgb(var(--ink) / 0.05)',
                 }}
             >
                 {avatarUrl ? (
@@ -151,8 +151,8 @@ function TeamCrest({ avatarUrl, teamName, isWinner }: { avatarUrl?: string; team
                             width: SIZE,
                             height: SIZE,
                             borderRadius: Math.round(SIZE * 0.32),
-                            border: `2px solid ${isWinner ? C.emeraldRing : 'rgba(255,255,255,0.08)'}`,
-                            backgroundColor: 'rgba(255,255,255,0.03)',
+                            border: `2px solid ${isWinner ? C.emeraldRing : 'rgb(var(--ink) / 0.104)'}`,
+                            backgroundColor: 'rgb(var(--ink) / 0.039)',
                             color: isWinner ? C.emerald : C.textDim,
                         }}
                     >
@@ -432,7 +432,7 @@ export function TeamMatchDetailModal({
 
     if (!visible) return null;
 
-    const chipClass = 'inline-flex items-center rounded-full border px-2.5 py-1 text-[8px] font-semibold uppercase tracking-[2px]';
+    const chipClass = 'inline-flex items-center rounded-full border px-2.5 py-1 text-[8px] font-semibold';
 
     return (
         <>
@@ -447,7 +447,7 @@ export function TeamMatchDetailModal({
                 <div
                     aria-hidden
                     className="pointer-events-none absolute inset-x-0 top-0 h-[220px]"
-                    style={{ background: 'linear-gradient(to bottom, rgba(16,185,129,0.10), transparent)' }}
+                    style={{ background: 'linear-gradient(to bottom, rgba(11,132,87,0.10), transparent)' }}
                 />
 
                 <div className="relative w-full max-w-3xl pt-6 pb-12">
@@ -457,13 +457,13 @@ export function TeamMatchDetailModal({
                             type="button"
                             onClick={onClose}
                             aria-label={i18n.t("common:close")}
-                            className="w-10 h-10 rounded-full flex items-center justify-center border bg-white/5 hover:bg-white/10 transition-colors"
+                            className="w-10 h-10 rounded-full flex items-center justify-center border bg-ink/5 hover:bg-ink/10 transition-colors"
                             style={{ borderColor: C.border, color: C.textDim }}
                         >
                             <X size={18} />
                         </button>
                         <div className="flex flex-col items-center">
-                            <span className="text-[10px] font-semibold uppercase tracking-[3px]" style={{ color: C.textFaint }}>
+                            <span className="text-xs font-semibold" style={{ color: C.textFaint }}>
                                 {i18n.t("team:matchModal.eyebrow")}{' '}</span>
                             <span className="text-sm font-semibold tracking-[0.4px] mt-0.5" style={{ color: C.text }}>
                                 {i18n.t("team:matchModal.title")}{' '}</span>
@@ -474,7 +474,7 @@ export function TeamMatchDetailModal({
                     {isLoading ? (
                         <div className="flex flex-col items-center justify-center py-24">
                             <Loader2 size={32} className="animate-spin" style={{ color: C.emerald }} />
-                            <span className="mt-4 text-[10px] font-extrabold uppercase tracking-[2px]" style={{ color: C.textDim }}>
+                            <span className="mt-4 text-xs font-extrabold" style={{ color: C.textDim }}>
                                 {i18n.t("team:matchModal.loading")}{' '}</span>
                         </div>
                     ) : error || !data ? (
@@ -490,23 +490,23 @@ export function TeamMatchDetailModal({
                             {/* ─── HERO CARD ─────────────────────────────────────── */}
                             <div className="px-4 mb-[18px]">
                                 <div
-                                    className="relative rounded-2xl overflow-hidden border"
-                                    style={{ backgroundColor: C.surfaceRaised, borderColor: C.border, boxShadow: '0 8px 16px rgba(0,0,0,0.35)' }}
+                                    className="relative rounded-xl overflow-hidden border"
+                                    style={{ backgroundColor: C.surfaceRaised, borderColor: C.border, boxShadow: '0 1px 0 rgb(var(--ink) / 0.04)' }}
                                 >
                                     <div
                                         aria-hidden
                                         className="absolute inset-0"
-                                        style={{ background: 'linear-gradient(to bottom, rgba(255,255,255,0.04), transparent)' }}
+                                        style={{ background: 'linear-gradient(to bottom, rgb(var(--ink) / 0.052), transparent)' }}
                                     />
 
                                     {/* Label chips + state pill */}
                                     <div className="relative flex flex-row items-center justify-between gap-2 px-[18px] pt-4">
                                         <div className="flex flex-row items-center gap-1.5 flex-wrap">
-                                            <span className={chipClass} style={{ backgroundColor: 'rgba(255,255,255,0.04)', borderColor: C.border, color: C.textFaint }}>
+                                            <span className={chipClass} style={{ backgroundColor: 'rgb(var(--ink) / 0.052)', borderColor: C.border, color: C.textFaint }}>
                                                 {i18n.t("common:app.bestOf")}{' '}{totalSubs || '—'}
                                             </span>
                                             {winCondition !== null && (
-                                                <span className={chipClass} style={{ backgroundColor: 'rgba(255,255,255,0.04)', borderColor: C.border, color: C.textFaint }}>
+                                                <span className={chipClass} style={{ backgroundColor: 'rgb(var(--ink) / 0.052)', borderColor: C.border, color: C.textFaint }}>
                                                     {isAggregateCondition ? i18n.t("team:aggregateScoreLabel") : i18n.t("team:matchModal.matchWins")}
                                                 </span>
                                             )}
@@ -526,14 +526,14 @@ export function TeamMatchDetailModal({
                                             <div className="flex flex-row items-baseline">
                                                 <span
                                                     className="font-semibold text-[46px] leading-[50px] tracking-[-1.5px]"
-                                                    style={{ color: homeIsHeroWinner ? C.emerald : (winnerSide === null ? C.text : 'rgba(255,255,255,0.18)') }}
+                                                    style={{ color: homeIsHeroWinner ? C.emerald : (winnerSide === null ? C.text : 'rgb(var(--ink) / 0.234)') }}
                                                 >
                                                     {heroHomeScore}
                                                 </span>
-                                                <span className="text-[22px] font-semibold mx-2" style={{ color: 'rgba(255,255,255,0.10)' }}>:</span>
+                                                <span className="text-[22px] font-semibold mx-2" style={{ color: 'rgb(var(--ink) / 0.13)' }}>:</span>
                                                 <span
                                                     className="font-semibold text-[46px] leading-[50px] tracking-[-1.5px]"
-                                                    style={{ color: awayIsHeroWinner ? C.emerald : (winnerSide === null ? C.text : 'rgba(255,255,255,0.18)') }}
+                                                    style={{ color: awayIsHeroWinner ? C.emerald : (winnerSide === null ? C.text : 'rgb(var(--ink) / 0.234)') }}
                                                 >
                                                     {heroAwayScore}
                                                 </span>
@@ -550,11 +550,11 @@ export function TeamMatchDetailModal({
                                     {/* Bottom stat strip — the other metric + progress */}
                                     <div
                                         className="relative flex flex-row items-center justify-between gap-3 px-[18px] py-3 border-t"
-                                        style={{ borderTopColor: 'rgba(255,255,255,0.04)', backgroundColor: 'rgba(0,0,0,0.25)' }}
+                                        style={{ borderTopColor: 'rgb(var(--ink) / 0.052)', backgroundColor: 'rgb(var(--ink) / 0.05)' }}
                                     >
                                         <div className="flex flex-row items-center gap-2.5 min-w-0">
                                             <BarChart3 size={11} style={{ color: C.textFaint }} className="shrink-0" />
-                                            <span className="text-[9px] font-semibold uppercase tracking-[2px]" style={{ color: C.textFaint }}>
+                                            <span className="text-xs font-semibold" style={{ color: C.textFaint }}>
                                                 {isAggregateCondition ? i18n.t("team:matchModal.matchWins") : i18n.t("team:matchModal.aggregate")}
                                             </span>
                                             <span className="text-[11px] font-semibold ml-0.5 whitespace-nowrap" style={{ color: C.textDim }}>
@@ -563,7 +563,7 @@ export function TeamMatchDetailModal({
                                                 {isAggregateCondition ? awayWins : awayTotal}
                                             </span>
                                         </div>
-                                        <span className="text-[10px] font-semibold uppercase tracking-[1.5px] shrink-0" style={{ color: C.textFaint }}>
+                                        <span className="text-xs font-semibold shrink-0" style={{ color: C.textFaint }}>
                                             {completedSubs} / {totalSubs} {' '}{i18n.t("common:done")}{' '}</span>
                                     </div>
                                 </div>
@@ -573,14 +573,14 @@ export function TeamMatchDetailModal({
                             {tieBreakStatus?.isRequired && !data.winnerTeamParticipantId && (
                                 <div className="px-4 mb-[18px]">
                                     <div
-                                        className="relative rounded-[24px] overflow-hidden border"
+                                        className="relative rounded-xl overflow-hidden border"
                                         style={{ backgroundColor: C.surfaceRaised, borderColor: C.amberRing }}
                                     >
                                         <span aria-hidden className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ backgroundColor: C.amber }} />
                                         <span
                                             aria-hidden
                                             className="absolute inset-0"
-                                            style={{ background: 'linear-gradient(to bottom, rgba(245,158,11,0.10), transparent)' }}
+                                            style={{ background: 'linear-gradient(to bottom, rgba(178,106,0,0.10), transparent)' }}
                                         />
 
                                         <div className="relative p-[18px] pl-[22px]">
@@ -592,7 +592,7 @@ export function TeamMatchDetailModal({
                                                     <Zap size={16} />
                                                 </span>
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="text-[9px] font-semibold uppercase tracking-[2px] mb-0.5" style={{ color: C.amber }}>
+                                                    <p className="text-xs font-semibold mb-0.5" style={{ color: C.amber }}>
                                                         {i18n.t("team:matchModal.tieBreakRequired")}{' '}</p>
                                                     <p className="text-xs font-extrabold" style={{ color: C.text }}>
                                                         {tieBreakStatus.homeRepresentative && tieBreakStatus.awayRepresentative
@@ -605,7 +605,7 @@ export function TeamMatchDetailModal({
                                             {/* Reps */}
                                             <div
                                                 className="rounded-[14px] px-3 py-2.5 mb-3 border"
-                                                style={{ backgroundColor: 'rgba(0,0,0,0.30)', borderColor: 'rgba(255,255,255,0.04)' }}
+                                                style={{ backgroundColor: 'rgb(var(--ink) / 0.06)', borderColor: 'rgb(var(--ink) / 0.052)' }}
                                             >
                                                 <div className="flex flex-row items-center justify-between gap-3 mb-1.5">
                                                     <span className="text-[10px] font-extrabold tracking-[0.5px]" style={{ color: C.textDim }}>
@@ -636,8 +636,8 @@ export function TeamMatchDetailModal({
                                                     type="button"
                                                     onClick={() => setShowRepPicker(true)}
                                                     disabled={isSubmittingRep}
-                                                    className="w-full rounded-[14px] py-2.5 flex items-center justify-center font-semibold text-[10px] uppercase tracking-[1.6px] disabled:opacity-60 transition-opacity hover:opacity-90"
-                                                    style={{ backgroundColor: C.amber, color: '#101214' }}
+                                                    className="w-full rounded-[14px] py-2.5 flex items-center justify-center font-semibold text-xs disabled:opacity-60 transition-opacity hover:opacity-90"
+                                                    style={{ backgroundColor: C.amber, color: '#111A16' }}
                                                 >
                                                     {isSubmittingRep ? (
                                                         <Loader2 size={16} className="animate-spin" />
@@ -662,11 +662,11 @@ export function TeamMatchDetailModal({
                             {/* ─── SUB-MATCHES ───────────────────────────────────── */}
                             <div className="px-4">
                                 <div className="flex flex-row items-center mb-3 px-1">
-                                    <span className="text-[10px] font-semibold uppercase tracking-[2.5px]" style={{ color: C.textFaint }}>
+                                    <span className="text-xs font-semibold" style={{ color: C.textFaint }}>
                                         {i18n.t("team:matchModal.individualGames")}{' '}</span>
                                     <span
                                         className="ml-2.5 rounded-full border px-2 py-0.5 text-[9px] font-semibold"
-                                        style={{ backgroundColor: 'rgba(255,255,255,0.04)', borderColor: C.border, color: C.textDim }}
+                                        style={{ backgroundColor: 'rgb(var(--ink) / 0.052)', borderColor: C.border, color: C.textDim }}
                                     >
                                         {totalSubs}
                                     </span>
@@ -692,13 +692,13 @@ export function TeamMatchDetailModal({
                                         return (
                                             <div
                                                 key={sm.matchId}
-                                                className="relative rounded-[18px] overflow-hidden border"
+                                                className="relative rounded-xl overflow-hidden border"
                                                 style={{
                                                     backgroundColor: C.surfaceRaised,
-                                                    borderColor: subState === 'completed' ? 'rgba(16,185,129,0.16)' : C.border,
+                                                    borderColor: subState === 'completed' ? 'rgba(11,132,87,0.16)' : C.border,
                                                     boxShadow: subState === 'completed'
-                                                        ? `0 3px 10px ${C.emerald}24`
-                                                        : '0 3px 6px rgba(0,0,0,0.18)',
+                                                        ? `0 3px 10px ${withAlpha(C.emerald, 0.141)}`
+                                                        : '0 1px 2px rgb(var(--ink) / 0.05)',
                                                 }}
                                             >
                                                 <span
@@ -721,7 +721,7 @@ export function TeamMatchDetailModal({
                                                     }}
                                                     className={cn(
                                                         'relative flex flex-row items-center py-2.5 pl-3 pr-2.5',
-                                                        onOpenSubMatch && 'cursor-pointer hover:bg-white/[0.02] transition-colors',
+                                                        onOpenSubMatch && 'cursor-pointer hover:bg-ink/[0.02] transition-colors',
                                                     )}
                                                 >
                                                     {/* Home player */}
@@ -745,7 +745,7 @@ export function TeamMatchDetailModal({
                                                     {/* Center — game label + score / state */}
                                                     <div className="w-[60px] shrink-0 flex flex-col items-center px-0.5">
                                                         <span
-                                                            className="text-[7.5px] font-semibold uppercase tracking-[1.3px] mb-0.5"
+                                                            className="text-[7.5px] font-semibold mb-0.5"
                                                             style={{ color: sm.isTieBreakMatch ? C.amber : C.textFaint }}
                                                         >
                                                             {sm.isTieBreakMatch ? TEAM_LABELS.TIE_BREAK_LABEL : i18n.t("team:matchModal.game", { number: idx + 1 })}
@@ -754,14 +754,14 @@ export function TeamMatchDetailModal({
                                                             <span className="flex flex-row items-baseline">
                                                                 <span
                                                                     className="text-base font-semibold"
-                                                                    style={{ color: (sm.homeScore ?? 0) > (sm.awayScore ?? 0) ? C.emerald : 'rgba(255,255,255,0.30)' }}
+                                                                    style={{ color: (sm.homeScore ?? 0) > (sm.awayScore ?? 0) ? C.emerald : 'rgb(var(--ink) / 0.39)' }}
                                                                 >
                                                                     {sm.homeScore}
                                                                 </span>
                                                                 <span className="text-[11px] font-semibold mx-[3px]" style={{ color: C.textGhost }}>:</span>
                                                                 <span
                                                                     className="text-base font-semibold"
-                                                                    style={{ color: (sm.awayScore ?? 0) > (sm.homeScore ?? 0) ? C.emerald : 'rgba(255,255,255,0.30)' }}
+                                                                    style={{ color: (sm.awayScore ?? 0) > (sm.homeScore ?? 0) ? C.emerald : 'rgb(var(--ink) / 0.39)' }}
                                                                 >
                                                                     {sm.awayScore}
                                                                 </span>
@@ -799,13 +799,13 @@ export function TeamMatchDetailModal({
                                                     type="button"
                                                     onClick={() => onOpenSubMatch?.(sm, 'match')}
                                                     disabled={!onOpenSubMatch}
-                                                    className="relative w-full flex flex-row items-center justify-between gap-2 px-3.5 py-2.5 border-t hover:bg-white/[0.02] transition-colors disabled:hover:bg-transparent"
-                                                    style={{ borderTopColor: 'rgba(255,255,255,0.05)' }}
+                                                    className="relative w-full flex flex-row items-center justify-between gap-2 px-3.5 py-2.5 border-t hover:bg-ink/[0.02] transition-colors disabled:hover:bg-transparent"
+                                                    style={{ borderTopColor: 'rgb(var(--ink) / 0.065)' }}
                                                 >
                                                     <StatusPill state={subState} size="sm" />
                                                     {onOpenSubMatch && (
                                                         <span className="flex flex-row items-center gap-1.5" style={{ color: C.emerald }}>
-                                                            <span className="text-[10px] font-semibold uppercase tracking-[1.4px]">{i18n.t("team:matchModal.seeDetails")}</span>
+                                                            <span className="text-xs font-semibold">{i18n.t("team:matchModal.seeDetails")}</span>
                                                             <ChevronRight size={14} />
                                                         </span>
                                                     )}
@@ -822,7 +822,7 @@ export function TeamMatchDetailModal({
                                     // Nobody played a single game. Muted slate, deliberately NOT the emerald
                                     // winner card and NOT "Match Draw".
                                     <div
-                                        className="rounded-[22px] border px-5 py-[18px] flex flex-row items-center gap-3"
+                                        className="rounded-xl border px-5 py-[18px] flex flex-row items-center gap-3"
                                         style={{ backgroundColor: C.surfaceRaised, borderColor: 'rgba(100,116,139,0.28)' }}
                                     >
                                         <span
@@ -832,7 +832,7 @@ export function TeamMatchDetailModal({
                                             <Ban size={16} />
                                         </span>
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-[11px] font-semibold uppercase tracking-[1.6px] mb-[3px]" style={{ color: C.textDim }}>
+                                            <p className="text-xs font-semibold mb-[3px]" style={{ color: C.textDim }}>
                                                 {i18n.t("team:matchModal.voidedTitle")}{' '}</p>
                                             <p className="text-[11px] font-semibold leading-[15px]" style={{ color: C.textFaint }}>
                                                 {i18n.t("team:matchModal.voidedBody")}{' '}</p>
@@ -863,30 +863,30 @@ export function TeamMatchDetailModal({
 
                                         return (
                                             <div
-                                                className="relative rounded-2xl overflow-hidden border"
-                                                style={{ borderColor: C.emeraldRing, backgroundColor: C.surfaceRaised, boxShadow: `0 8px 18px ${C.emerald}40` }}
+                                                className="relative rounded-xl overflow-hidden border"
+                                                style={{ borderColor: C.emeraldRing, backgroundColor: C.surfaceRaised, boxShadow: `0 8px 18px ${withAlpha(C.emerald, 0.251)}` }}
                                             >
                                                 <span
                                                     aria-hidden
                                                     className="absolute inset-0"
-                                                    style={{ background: 'linear-gradient(to bottom right, rgba(16,185,129,0.18), rgba(16,185,129,0.04))' }}
+                                                    style={{ background: 'linear-gradient(to bottom right, rgba(11,132,87,0.18), rgba(11,132,87,0.04))' }}
                                                 />
                                                 <div className="relative flex flex-row items-center p-5 gap-4">
                                                     <span
-                                                        className="w-16 h-16 shrink-0 rounded-[22px] flex items-center justify-center border"
+                                                        className="w-16 h-16 shrink-0 rounded-xl flex items-center justify-center border"
                                                         style={{
-                                                            backgroundColor: 'rgba(16,185,129,0.18)',
+                                                            backgroundColor: 'rgba(11,132,87,0.18)',
                                                             borderColor: C.emeraldRing,
                                                             color: C.emerald,
-                                                            boxShadow: `0 4px 12px ${C.emerald}73`,
+                                                            boxShadow: `0 4px 12px ${withAlpha(C.emerald, 0.451)}`,
                                                         }}
                                                     >
                                                         {isTie ? <Shield size={30} /> : <Trophy size={30} />}
                                                     </span>
                                                     <div className="flex-1 min-w-0">
                                                         <p
-                                                            className="text-[9px] font-semibold uppercase tracking-[2.2px] mb-1"
-                                                            style={{ color: 'rgba(16,185,129,0.7)' }}
+                                                            className="text-xs font-semibold mb-1"
+                                                            style={{ color: 'rgba(11,132,87,0.7)' }}
                                                         >
                                                             {isTie ? i18n.t("team:matchModal.result") : i18n.t("team:matchModal.matchWinner")}
                                                         </p>
@@ -898,10 +898,10 @@ export function TeamMatchDetailModal({
                                                         </p>
                                                         <span
                                                             className="inline-flex flex-row items-center gap-1.5 rounded-[10px] border px-2.5 py-1"
-                                                            style={{ backgroundColor: 'rgba(16,185,129,0.15)', borderColor: C.emeraldRing, color: C.emerald }}
+                                                            style={{ backgroundColor: 'rgba(11,132,87,0.15)', borderColor: C.emeraldRing, color: C.emerald }}
                                                         >
                                                             <MetricIcon size={11} className="shrink-0" />
-                                                            <span className="text-[9px] font-semibold uppercase tracking-[1.4px]">
+                                                            <span className="text-xs font-semibold">
                                                                 {isTie
                                                                     ? i18n.t("team:matchModal.drawWith", { score: isAggregateCondition ? `${winningTotal} – ${losingTotal}` : `${winningWins} – ${losingWins}` })
                                                                     : decidedByAggregate
@@ -916,7 +916,7 @@ export function TeamMatchDetailModal({
                                     })()
                                 ) : teamState === 'tieBreak' ? (
                                     <div
-                                        className="rounded-[22px] border px-5 py-[18px] flex flex-row items-center gap-3"
+                                        className="rounded-xl border px-5 py-[18px] flex flex-row items-center gap-3"
                                         style={{ backgroundColor: C.surfaceRaised, borderColor: C.amberRing }}
                                     >
                                         <span
@@ -925,7 +925,7 @@ export function TeamMatchDetailModal({
                                         >
                                             <Zap size={16} />
                                         </span>
-                                        <span className="flex-1 text-[11px] font-semibold uppercase tracking-[1.6px]" style={{ color: C.amber }}>
+                                        <span className="flex-1 text-xs font-semibold" style={{ color: C.amber }}>
                                             {TEAM_LABELS.TIE_BREAK_BANNER}
                                         </span>
                                     </div>
@@ -939,7 +939,7 @@ export function TeamMatchDetailModal({
             {/* Representative picker — one layer above the modal. */}
             {showRepPicker && (
                 <div
-                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-6 animate-fade-in"
+                    className="fixed inset-0 z-[60] flex items-center justify-center bg-pine/40 backdrop-blur-[3px] p-6 animate-fade-in"
                     role="dialog"
                     aria-modal="true"
                     aria-label={TEAM_LABELS.SELECT_REPRESENTATIVE}
@@ -952,7 +952,7 @@ export function TeamMatchDetailModal({
                     />
 
                     <div
-                        className="relative w-full max-w-sm rounded-2xl overflow-hidden border flex flex-col max-h-[85vh] animate-scale-in"
+                        className="relative w-full max-w-sm rounded-xl overflow-hidden border flex flex-col max-h-[85vh] animate-scale-in"
                         style={{ backgroundColor: C.surfaceRaised, borderColor: C.borderStrong }}
                     >
                         {pendingRep ? (() => {
@@ -965,7 +965,7 @@ export function TeamMatchDetailModal({
                             return (
                                 <>
                                     <div className="p-[22px] border-b" style={{ borderBottomColor: C.border }}>
-                                        <p className="text-[9px] font-semibold uppercase tracking-[2px] text-center mb-1" style={{ color: C.amber }}>
+                                        <p className="text-xs font-semibold text-center mb-1" style={{ color: C.amber }}>
                                             {i18n.t("team:tieBreakLabel")}{' '}</p>
                                         <p className="text-base font-semibold text-center" style={{ color: C.text }}>
                                             {TEAM_LABELS.CONFIRM_REPRESENTATIVE}
@@ -1020,7 +1020,7 @@ export function TeamMatchDetailModal({
                         })() : (
                             <>
                                 <div className="p-[22px] border-b" style={{ borderBottomColor: C.border }}>
-                                    <p className="text-[9px] font-semibold uppercase tracking-[2px] text-center mb-1" style={{ color: C.amber }}>
+                                    <p className="text-xs font-semibold text-center mb-1" style={{ color: C.amber }}>
                                         {i18n.t("team:tieBreakLabel")}{' '}</p>
                                     <p className="text-base font-semibold text-center" style={{ color: C.text }}>
                                         {isManagerPicker ? TEAM_LABELS.SELECT_REPRESENTATIVES : TEAM_LABELS.SELECT_REPRESENTATIVE}
@@ -1038,10 +1038,10 @@ export function TeamMatchDetailModal({
                                             {/* Team header — labels whose roster is being picked from. */}
                                             <div
                                                 className="flex flex-row items-center gap-2 px-[18px] py-2.5 border-b"
-                                                style={{ backgroundColor: 'rgba(255,255,255,0.03)', borderBottomColor: C.border }}
+                                                style={{ backgroundColor: 'rgb(var(--ink) / 0.039)', borderBottomColor: C.border }}
                                             >
                                                 <span
-                                                    className="flex-1 min-w-0 truncate text-[9px] font-semibold uppercase tracking-[1.6px]"
+                                                    className="flex-1 min-w-0 truncate text-xs font-semibold"
                                                     style={{ color: C.textDim }}
                                                 >
                                                     {section.teamName}
@@ -1063,7 +1063,7 @@ export function TeamMatchDetailModal({
                                                         type="button"
                                                         onClick={() => setPendingRep({ member, teamName: section.teamName, side: section.side })}
                                                         disabled={isSubmittingRep}
-                                                        className="w-full flex flex-row items-center gap-3 px-[18px] py-3.5 border-b text-left hover:bg-white/[0.03] transition-colors disabled:opacity-60"
+                                                        className="w-full flex flex-row items-center gap-3 px-[18px] py-3.5 border-b text-left hover:bg-ink/[0.03] transition-colors disabled:opacity-60"
                                                         style={{
                                                             borderBottomColor: C.border,
                                                             backgroundColor: isCurrentRep ? C.emeraldSoft : 'transparent',
@@ -1078,9 +1078,9 @@ export function TeamMatchDetailModal({
                                                                 <span
                                                                     className="shrink-0 rounded-full border px-1.5 py-px text-[8px] font-semibold tracking-[0.6px]"
                                                                     style={{
-                                                                        backgroundColor: 'rgba(129,140,248,0.14)',
-                                                                        borderColor: 'rgba(129,140,248,0.28)',
-                                                                        color: '#A5B4FC',
+                                                                        backgroundColor: 'rgba(74,84,214,0.14)',
+                                                                        borderColor: 'rgba(74,84,214,0.28)',
+                                                                        color: 'rgb(var(--info))',
                                                                     }}
                                                                 >
                                                                     {i18n.t("team:dashboard.reserve")}{' '}</span>

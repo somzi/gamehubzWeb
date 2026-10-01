@@ -69,7 +69,7 @@ export function EditHubModal({
 
     return (
         <div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-5 animate-fade-in"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-pine/40 backdrop-blur-[3px] p-5 animate-fade-in"
             role="dialog"
             aria-modal="true"
             aria-label={i18n.t("hub:edit.title")}
@@ -81,15 +81,15 @@ export function EditHubModal({
                 onClick={isSaving ? undefined : onClose}
             />
 
-            <div className="relative bg-[#0D1525] rounded-2xl p-6 w-full max-w-md max-h-[88vh] flex flex-col border border-white/[0.06] shadow-2xl animate-scale-in">
+            <div className="relative bg-card rounded-xl p-6 w-full max-w-md max-h-[88vh] flex flex-col border border-ink/[0.06] shadow-2xl animate-scale-in">
                 <div className="flex flex-row justify-between items-center mb-5">
-                    <h2 className="text-xl font-semibold text-white">{i18n.t("hub:edit.title")}</h2>
+                    <h2 className="text-xl font-semibold text-ink">{i18n.t("hub:edit.title")}</h2>
                     <button
                         type="button"
                         onClick={onClose}
                         disabled={isSaving}
                         aria-label={i18n.t("common:close")}
-                        className="w-8 h-8 rounded-xl bg-white/[0.05] flex items-center justify-center text-slate-500 hover:text-foreground transition-colors"
+                        className="w-8 h-8 rounded-xl bg-ink/[0.05] flex items-center justify-center text-ink-4 hover:text-foreground transition-colors"
                     >
                         <X size={18} />
                     </button>
@@ -97,19 +97,19 @@ export function EditHubModal({
 
                 <div className="overflow-y-auto min-h-0">
                     <div className="mb-4">
-                        <label htmlFor="edit-hub-name" className="block text-xs font-semibold text-slate-500 uppercase tracking-widest mb-2">
+                        <label htmlFor="edit-hub-name" className="block text-xs font-semibold text-ink-4 mb-2">
                             {i18n.t("hub:list.hubName")}{' '}</label>
                         <input
                             id="edit-hub-name"
                             value={name}
                             onChange={e => setName(e.target.value)}
                             placeholder={i18n.t("hub:edit.hubNamePlaceholder")}
-                            className="w-full bg-white/[0.03] p-3.5 rounded-2xl text-white border border-white/[0.06] text-sm outline-none focus:border-primary/40 placeholder:text-[#334155]"
+                            className="w-full bg-ink/[0.03] p-3.5 rounded-xl text-ink border border-ink/[0.06] text-sm outline-none focus:border-primary/40 placeholder:text-ink-5"
                         />
                     </div>
 
                     <div className="mb-5">
-                        <label htmlFor="edit-hub-description" className="block text-xs font-semibold text-slate-500 uppercase tracking-widest mb-2">
+                        <label htmlFor="edit-hub-description" className="block text-xs font-semibold text-ink-4 mb-2">
                             {i18n.t("hub:list.description")}{' '}</label>
                         <textarea
                             id="edit-hub-description"
@@ -117,27 +117,27 @@ export function EditHubModal({
                             onChange={e => setDescription(e.target.value)}
                             placeholder={i18n.t("hub:edit.descriptionPlaceholder")}
                             rows={4}
-                            className="w-full bg-white/[0.03] p-3.5 rounded-2xl text-white border border-white/[0.06] text-sm h-24 resize-none outline-none focus:border-primary/40 placeholder:text-[#334155]"
+                            className="w-full bg-ink/[0.03] p-3.5 rounded-xl text-ink border border-ink/[0.06] text-sm h-24 resize-none outline-none focus:border-primary/40 placeholder:text-ink-5"
                         />
                     </div>
 
-                    <div className="h-px bg-white/5 mb-5" />
+                    <div className="h-px bg-ink/5 mb-5" />
 
-                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-2">{i18n.t("hub:list.privacy")}</p>
-                    <div className="bg-white/[0.03] p-4 rounded-2xl border border-white/[0.06]">
+                    <p className="text-xs font-semibold text-ink-4 mb-2">{i18n.t("hub:list.privacy")}</p>
+                    <div className="bg-ink/[0.03] p-4 rounded-xl border border-ink/[0.06]">
                         <div className="flex flex-row items-center justify-between gap-3">
                             <div className="flex flex-row items-center gap-3 flex-1 min-w-0">
                                 <span
                                     className={cn(
-                                        'w-10 h-10 rounded-2xl flex items-center justify-center shrink-0',
-                                        isPublic ? 'bg-emerald-500/10 text-[#10B981]' : 'bg-amber-500/10 text-[#F59E0B]',
+                                        'w-10 h-10 rounded-xl flex items-center justify-center shrink-0',
+                                        isPublic ? 'bg-emerald-500/10 text-primary' : 'bg-amber-500/10 text-warning',
                                     )}
                                 >
                                     {isPublic ? <Globe size={18} /> : <Lock size={18} />}
                                 </span>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-white font-bold text-sm">{isPublic ? i18n.t("hub:list.publicHub") : i18n.t("hub:list.privateHub")}</p>
-                                    <p className="text-slate-500 text-xs mt-0.5">
+                                    <p className="text-ink font-bold text-sm">{isPublic ? i18n.t("hub:list.publicHub") : i18n.t("hub:list.privateHub")}</p>
+                                    <p className="text-ink-4 text-xs mt-0.5">
                                         {isPublic ? i18n.t("hub:list.publicHint") : i18n.t("hub:list.privateHint")}
                                     </p>
                                 </div>
@@ -145,8 +145,8 @@ export function EditHubModal({
                             <Toggle
                                 value={isPublic}
                                 onValueChange={setIsPublic}
-                                activeColor="#10B981"
-                                inactiveColor="#F59E0B"
+                                activeColor="rgb(var(--primary))"
+                                inactiveColor="rgb(var(--warning))"
                                 label={isPublic ? i18n.t("web:copy.makePrivate") : i18n.t("web:copy.makePublic")}
                             />
                         </div>

@@ -191,11 +191,11 @@ export default function ManageHubPage() {
             <div>
                 <PageHeader title={i18n.t("hub:manage.title")} showBack backTo={`/hub/${id}`} />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
-                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
+                    <div className="w-16 h-16 rounded-xl bg-amber-500/10 flex items-center justify-center mb-4">
                         <WifiOff size={28} className="text-warning" />
                     </div>
-                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
-                    <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
+                    <p className="text-sm text-warning text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                    <p className="text-xs text-ink-5 text-center">{i18n.t("web:copy.offlineHint")}</p>
                 </div>
             </div>
         );
@@ -231,9 +231,9 @@ export default function ManageHubPage() {
         <div className="pb-12">
             <PageHeader title={i18n.t("hub:manage.title")} showBack backTo={`/hub/${id}`} />
 
-            <div className="px-6 max-w-5xl mx-auto">
+            <div className="max-w-6xl px-5 sm:px-8 xl:px-10">
                 {/* Hub identity + avatar upload */}
-                <div className="flex flex-col items-center py-6 mb-2">
+                <div className="mb-6 flex items-center gap-5 border-b border-ink/10 pb-8 pt-2">
                     <div className="relative">
                         <PlayerAvatar name={hubName} src={hubAvatarUrl} size="xl" className="w-20 h-20" />
                         {isOwner && (
@@ -252,14 +252,14 @@ export default function ManageHubPage() {
                                     onClick={() => fileInputRef.current?.click()}
                                     disabled={isUploadingAvatar}
                                     aria-label={i18n.t("web:copy.changeHubAvatar")}
-                                    className="absolute -bottom-1 -right-1 bg-primary w-8 h-8 rounded-full flex items-center justify-center border-2 border-background text-white shadow-sm disabled:opacity-70"
+                                    className="absolute -bottom-1 -right-1 bg-primary w-8 h-8 rounded-full flex items-center justify-center border-2 border-background text-primary-foreground shadow-sm disabled:opacity-70"
                                 >
                                     {isUploadingAvatar ? <Loader2 size={14} className="animate-spin" /> : <Camera size={14} />}
                                 </button>
                             </>
                         )}
                     </div>
-                    <p className="text-xl font-bold text-white text-center mt-3">{hubName}</p>
+                    <p className="font-display text-[36px] font-bold leading-none text-ink">{hubName}</p>
                 </div>
 
                 {/* Management menu — grouped cards. Two columns from lg, where one long column
@@ -267,7 +267,7 @@ export default function ManageHubPage() {
                 <div className="grid gap-5 lg:grid-cols-2 items-start">
                     <section>
                         <SectionLabel icon={<Users size={15} />} title={i18n.t("hub:manage.sectionCommunity")} color={COLORS.info} />
-                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl overflow-hidden">
+                        <div className="web-panel overflow-hidden">
                             <MenuItem
                                 icon={<UserPlus size={17} />}
                                 label={i18n.t("hub:manage.manageMembers")}
@@ -284,7 +284,7 @@ export default function ManageHubPage() {
 
                     <section>
                         <SectionLabel icon={<Settings size={15} />} title={i18n.t("hub:manage.sectionSettings")} />
-                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl overflow-hidden">
+                        <div className="web-panel overflow-hidden">
                             {isOwner && (
                                 <MenuItem icon={<Pencil size={17} />} label={i18n.t("hub:manage.editHubInfo")} onClick={() => setShowEditModal(true)} />
                             )}
@@ -301,13 +301,13 @@ export default function ManageHubPage() {
                                     onClick={() => navigate(`/hub/${id}/discord`)}
                                     rightElement={
                                         discordWebhookUrl ? (
-                                            <span className="flex flex-row items-center gap-1 bg-indigo-500/15 border border-indigo-500/30 px-2.5 py-1 rounded-full text-indigo-300">
+                                            <span className="flex flex-row items-center gap-1 bg-indigo-500/15 border border-indigo-500/30 px-2.5 py-1 rounded-full text-info">
                                                 <Check size={11} />
-                                                <span className="text-[10px] font-semibold uppercase tracking-wider">{i18n.t("hub:manage.connected")}</span>
+                                                <span className="text-xs font-semibold">{i18n.t("hub:manage.connected")}</span>
                                             </span>
                                         ) : (
-                                            <span className="bg-white/[0.05] border border-white/10 px-2.5 py-1 rounded-full">
-                                                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{i18n.t("hub:manage.off")}</span>
+                                            <span className="bg-ink/[0.05] border border-ink/10 px-2.5 py-1 rounded-full">
+                                                <span className="text-xs font-semibold text-ink-4">{i18n.t("hub:manage.off")}</span>
                                             </span>
                                         )
                                     }
@@ -321,19 +321,19 @@ export default function ManageHubPage() {
                                     isLast
                                     rightElement={
                                         isVerified ? (
-                                            <span className="flex flex-row items-center gap-1 bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 rounded-full text-sky-300">
+                                            <span className="flex flex-row items-center gap-1 bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 rounded-full text-info">
                                                 <Check size={11} />
-                                                <span className="text-[10px] font-semibold uppercase tracking-wider">{i18n.t("hub:manage.verified")}</span>
+                                                <span className="text-xs font-semibold">{i18n.t("hub:manage.verified")}</span>
                                             </span>
                                         ) : verificationStatus === HubVerificationStatus.Pending ? (
-                                            <span className="flex flex-row items-center gap-1 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-full text-amber-300">
+                                            <span className="flex flex-row items-center gap-1 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-full text-warning">
                                                 <Clock size={11} />
-                                                <span className="text-[10px] font-semibold uppercase tracking-wider">{i18n.t("hub:manage.pending")}</span>
+                                                <span className="text-xs font-semibold">{i18n.t("hub:manage.pending")}</span>
                                             </span>
                                         ) : verificationStatus === HubVerificationStatus.Rejected ? (
-                                            <span className="flex flex-row items-center gap-1 bg-red-500/15 border border-red-500/30 px-2.5 py-1 rounded-full text-red-300">
+                                            <span className="flex flex-row items-center gap-1 bg-red-500/15 border border-red-500/30 px-2.5 py-1 rounded-full text-destructive">
                                                 <X size={11} />
-                                                <span className="text-[10px] font-semibold uppercase tracking-wider">{i18n.t("hub:manage.rejected")}</span>
+                                                <span className="text-xs font-semibold">{i18n.t("hub:manage.rejected")}</span>
                                             </span>
                                         ) : null
                                     }
@@ -345,7 +345,7 @@ export default function ManageHubPage() {
                     {isOwner && (
                         <section>
                             <SectionLabel icon={<LogOut size={15} />} title={i18n.t("hub:manage.sectionOwnerActions")} color={COLORS.destructive} />
-                            <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl overflow-hidden">
+                            <div className="web-panel overflow-hidden">
                                 <MenuItem
                                     icon={<Trash2 size={17} />}
                                     label={i18n.t("hub:manage.deleteHub")}

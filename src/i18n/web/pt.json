@@ -205,5 +205,31 @@
     "communityActivity": "Atividade da comunidade",
     "scheduledSummary": "Partidas agendadas: {{count}}",
     "refreshFailed": "Não foi possível atualizar. Exibindo os últimos dados carregados."
+  },
+  "tournamentPage": {
+    "details": "Detalhes do torneio",
+    "format": "Formato",
+    "mode": "Modo",
+    "access": "Acesso",
+    "country": "País",
+    "modeSolo": "Solo",
+    "modeTeam": "Equipe",
+    "exclusiveMembers": "Membros exclusivos",
+    "noPrize": "Sem prêmio",
+    "startTbd": "A anunciar",
+    "aggregateScore": "Placar agregado",
+    "matchWins": "Vitórias em partidas"
+  },
+  "theme": {
+    "label": "Aparência",
+    "hint": "Claro ou azul-marinho escuro. Salvo neste dispositivo.",
+    "light": "Claro",
+    "dark": "Escuro",
+    "switchToDark": "Mudar para o tema escuro",
+    "switchToLight": "Mudar para o tema claro"
+  },
+  "socialPage": {
+    "pickTitle": "Escolha uma conversa",
+    "pickHint": "Abra um chat da lista ou mande mensagem para um amigo."
   }
 }

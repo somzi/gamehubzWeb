@@ -26,7 +26,7 @@ export default function PlaceholderPage({ title, mobileScreen }: { title: string
                 {i18n.t("web:copy.notAvailableYet")}{' '}{mobileScreen && (
                     <>
                         {' '}
-                        {i18n.t("web:copy.mobileSource")}{' '}<code className="text-slate-300 break-all">{mobileScreen}</code>
+                        {i18n.t("web:copy.mobileSource")}{' '}<code className="text-ink-2 break-all">{mobileScreen}</code>
                     </>
                 )}
             </p>

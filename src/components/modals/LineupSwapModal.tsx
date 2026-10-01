@@ -1,3 +1,4 @@
+import { withAlpha } from '../../lib/utils';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import { useEffect, useState } from 'react';
@@ -81,7 +82,7 @@ export function LineupSwapModal({
     return (
         <>
             <div
-                className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/70 sm:p-6 animate-fade-in"
+                className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-pine/40 backdrop-blur-[3px] sm:p-6 animate-fade-in"
                 role="dialog"
                 aria-modal="true"
                 aria-label={i18n.t("team:lineupSwap.title")}
@@ -93,27 +94,27 @@ export function LineupSwapModal({
                     onClick={busy ? undefined : onClose}
                 />
 
-                <div className="relative w-full sm:max-w-md max-h-[88vh] flex flex-col bg-card rounded-t-[32px] sm:rounded-2xl border-t sm:border border-white/[0.07] overflow-hidden animate-scale-in">
-                    <span aria-hidden className="sm:hidden block mx-auto w-10 h-1 rounded-full bg-white/15 mt-3 mb-3" />
+                <div className="relative w-full sm:max-w-md max-h-[88vh] flex flex-col bg-card rounded-t-xl sm:rounded-xl border-t sm:border border-ink/[0.07] overflow-hidden animate-scale-in">
+                    <span aria-hidden className="sm:hidden block mx-auto w-10 h-1 rounded-full bg-ink/15 mt-3 mb-3" />
 
                     {/* ── Header ─────────────────────────────────────────────────────────── */}
-                    <div className="px-5 py-4 flex flex-row items-center gap-3 border-b border-white/[0.05] shrink-0">
+                    <div className="px-5 py-4 flex flex-row items-center gap-3 border-b border-ink/[0.05] shrink-0">
                         <span
-                            className="w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center"
-                            style={{ backgroundColor: `${accent}1F`, border: `1px solid ${accent}38`, color: accent }}
+                            className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center"
+                            style={{ backgroundColor: `${withAlpha(accent, 0.122)}`, border: `1px solid ${withAlpha(accent, 0.22)}`, color: accent }}
                         >
                             <Repeat size={20} />
                         </span>
                         <div className="flex-1 min-w-0">
-                            <p className="text-white text-lg font-semibold truncate">{i18n.t("team:lineupSwap.title")}</p>
-                            <p className="text-slate-500 text-[11px] mt-0.5 line-clamp-2">
+                            <p className="text-ink text-lg font-semibold truncate">{i18n.t("team:lineupSwap.title")}</p>
+                            <p className="text-ink-4 text-[11px] mt-0.5 line-clamp-2">
                                 {i18n.t("team:lineupSwap.subtitle")}{' '}</p>
                         </div>
                         <button
                             type="button"
                             onClick={busy ? undefined : onClose}
                             aria-label={i18n.t("common:close")}
-                            className="w-9 h-9 shrink-0 rounded-full bg-white/[0.05] flex items-center justify-center text-slate-400"
+                            className="w-9 h-9 shrink-0 rounded-full bg-ink/[0.05] flex items-center justify-center text-ink-3"
                         >
                             <X size={18} />
                         </button>
@@ -123,27 +124,27 @@ export function LineupSwapModal({
                         {/* ── Coming in ──────────────────────────────────────────────────── */}
                         {reserve && (
                             <div className="px-5 pt-4">
-                                <p className="text-[10px] font-semibold uppercase tracking-[1.6px] text-slate-500 mb-2.5">
+                                <p className="text-xs font-semibold text-ink-4 mb-2.5">
                                     {i18n.t("team:lineupSwap.comingIn")}{' '}</p>
                                 <div
-                                    className="relative rounded-2xl overflow-hidden"
-                                    style={{ backgroundColor: 'rgba(255,255,255,0.025)', border: `1px solid ${accent}2E` }}
+                                    className="relative rounded-xl overflow-hidden"
+                                    style={{ backgroundColor: 'rgb(var(--ink) / 0.033)', border: `1px solid ${withAlpha(accent, 0.18)}` }}
                                 >
                                     <span
                                         aria-hidden
                                         className="absolute inset-0"
-                                        style={{ background: `linear-gradient(to bottom right, ${accent}16, transparent 90%)` }}
+                                        style={{ background: `linear-gradient(to bottom right, ${withAlpha(accent, 0.086)}, transparent 90%)` }}
                                     />
                                     <div className="relative flex flex-row items-center p-4 gap-3">
                                         <span
                                             className="rounded-full p-0.5 shrink-0"
-                                            style={{ border: `1.5px solid ${accent}66` }}
+                                            style={{ border: `1.5px solid ${withAlpha(accent, 0.4)}` }}
                                         >
                                             <PlayerAvatar src={reserve.avatarUrl ?? undefined} name={reserve.username} size="md" className="border-0" />
                                         </span>
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-white font-semibold text-[15px] truncate">{reserve.username}</p>
-                                            <p className="text-[10px] font-semibold uppercase tracking-wider mt-1" style={{ color: accent }}>
+                                            <p className="text-ink font-semibold text-[15px] truncate">{reserve.username}</p>
+                                            <p className="text-xs font-semibold mt-1" style={{ color: accent }}>
                                                 {i18n.t("team:lineupSwap.fromTheBench")}{' '}</p>
                                         </div>
                                         <ArrowRight size={18} style={{ color: accent }} className="shrink-0" />
@@ -154,16 +155,16 @@ export function LineupSwapModal({
 
                         {/* ── Going out ──────────────────────────────────────────────────── */}
                         <div className="px-5 pt-5 pb-3">
-                            <p className="text-[10px] font-semibold uppercase tracking-[1.6px] text-slate-500 mb-2.5">
+                            <p className="text-xs font-semibold text-ink-4 mb-2.5">
                                 {i18n.t("team:lineupSwap.goingOut")}{' '}</p>
 
                             {starters.length === 0 ? (
                                 <div
-                                    className="flex flex-col items-center py-8 px-6 rounded-2xl text-[#475569]"
-                                    style={{ backgroundColor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}
+                                    className="flex flex-col items-center py-8 px-6 rounded-xl text-ink-5"
+                                    style={{ backgroundColor: 'rgb(var(--ink) / 0.026)', border: '1px solid rgb(var(--ink) / 0.078)' }}
                                 >
                                     <Users size={32} />
-                                    <p className="text-slate-400 text-[13px] font-bold mt-3 text-center">
+                                    <p className="text-ink-3 text-[13px] font-bold mt-3 text-center">
                                         {i18n.t("team:lineupSwap.noOneInLineup")}{' '}</p>
                                 </div>
                             ) : (
@@ -175,27 +176,27 @@ export function LineupSwapModal({
                                                 key={starter.userId}
                                                 type="button"
                                                 onClick={() => setSelectedId(isSelected ? null : starter.userId)}
-                                                className="w-full flex flex-row items-center gap-3 p-3 rounded-2xl text-left transition-transform active:scale-[0.99]"
+                                                className="w-full flex flex-row items-center gap-3 p-3 rounded-xl text-left transition-transform active:scale-[0.99]"
                                                 style={{
-                                                    backgroundColor: isSelected ? 'rgba(239,68,68,0.10)' : 'rgba(255,255,255,0.025)',
-                                                    border: `1px solid ${isSelected ? 'rgba(239,68,68,0.40)' : 'rgba(255,255,255,0.06)'}`,
+                                                    backgroundColor: isSelected ? 'rgba(212,53,53,0.10)' : 'rgb(var(--ink) / 0.033)',
+                                                    border: `1px solid ${isSelected ? 'rgba(212,53,53,0.40)' : 'rgb(var(--ink) / 0.078)'}`,
                                                 }}
                                             >
                                                 <PlayerAvatar src={starter.avatarUrl ?? undefined} name={starter.username} size="sm" />
                                                 <span className="flex-1 min-w-0">
-                                                    <span className="block text-white font-bold text-[14px] truncate">{starter.username}</span>
+                                                    <span className="block text-ink font-bold text-[14px] truncate">{starter.username}</span>
                                                     <span
-                                                        className="block text-[10px] font-semibold uppercase tracking-wider mt-0.5"
+                                                        className="block text-xs font-semibold mt-0.5"
                                                         style={{ color: starter.isCaptain ? COLORS.warning : COLORS.slate500 }}
                                                     >
                                                         {starter.isCaptain ? i18n.t("team:captainBadge") : i18n.t("team:dashboard.inTheLineup")}
                                                     </span>
                                                 </span>
                                                 <span
-                                                    className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-white"
+                                                    className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-ink"
                                                     style={{
-                                                        backgroundColor: isSelected ? COLORS.destructive : 'rgba(255,255,255,0.05)',
-                                                        border: `1px solid ${isSelected ? COLORS.destructive : 'rgba(255,255,255,0.12)'}`,
+                                                        backgroundColor: isSelected ? COLORS.destructive : 'rgb(var(--ink) / 0.065)',
+                                                        border: `1px solid ${isSelected ? COLORS.destructive : 'rgb(var(--ink) / 0.156)'}`,
                                                     }}
                                                 >
                                                     {isSelected && <ArrowDown size={13} />}
@@ -209,22 +210,22 @@ export function LineupSwapModal({
                     </div>
 
                     {/* ── Confirm ────────────────────────────────────────────────────────── */}
-                    <div className="px-5 py-3 border-t border-white/[0.05] shrink-0">
+                    <div className="px-5 py-3 border-t border-ink/[0.05] shrink-0">
                         {selected && reserve && (
                             <div className="flex flex-row items-center justify-center gap-2.5 mb-3 min-w-0">
-                                <span className="text-slate-400 text-[12px] font-bold truncate">{selected.username}</span>
+                                <span className="text-ink-3 text-[12px] font-bold truncate">{selected.username}</span>
                                 <Repeat size={14} style={{ color: accent }} className="shrink-0" />
-                                <span className="text-white text-[12px] font-semibold truncate">{reserve.username}</span>
+                                <span className="text-ink text-[12px] font-semibold truncate">{reserve.username}</span>
                             </div>
                         )}
 
                         {error && (
                             <div
-                                className="flex flex-row items-start gap-2 p-3 rounded-2xl mb-3"
-                                style={{ backgroundColor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.22)' }}
+                                className="flex flex-row items-start gap-2 p-3 rounded-xl mb-3"
+                                style={{ backgroundColor: 'rgba(212,53,53,0.08)', border: '1px solid rgba(212,53,53,0.22)' }}
                             >
                                 <AlertCircle size={15} style={{ color: COLORS.destructive }} className="shrink-0 mt-0.5" />
-                                <p className="flex-1 text-[12px] leading-[17px] text-red-200">{error}</p>
+                                <p className="flex-1 text-[12px] leading-[17px] text-destructive">{error}</p>
                             </div>
                         )}
 
@@ -232,11 +233,11 @@ export function LineupSwapModal({
                             type="button"
                             onClick={() => selected && setConfirming(true)}
                             disabled={!selected || busy}
-                            className="w-full h-14 rounded-2xl flex flex-row items-center justify-center gap-2 transition-transform active:scale-[0.98] disabled:active:scale-100"
+                            className="w-full h-14 rounded-xl flex flex-row items-center justify-center gap-2 transition-transform active:scale-[0.98] disabled:active:scale-100"
                             style={{
-                                backgroundColor: !selected || busy ? 'rgba(255,255,255,0.05)' : accent,
-                                border: `1px solid ${!selected || busy ? 'rgba(255,255,255,0.08)' : accent}`,
-                                color: selected && !busy ? COLORS.teamForeground : '#64748B',
+                                backgroundColor: !selected || busy ? 'rgb(var(--ink) / 0.065)' : accent,
+                                border: `1px solid ${!selected || busy ? 'rgb(var(--ink) / 0.104)' : accent}`,
+                                color: selected && !busy ? COLORS.teamForeground : 'rgb(var(--ink-4))',
                             }}
                         >
                             {busy ? (

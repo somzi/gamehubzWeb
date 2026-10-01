@@ -25,7 +25,7 @@ export function CircularProgress({
     percentage = 0,
     size = 100,
     strokeWidth = 8,
-    color = '#10B981',
+    color = 'rgb(var(--primary))',
     backgroundColor = '#374151',
     showText = true,
     className,
@@ -89,7 +89,7 @@ export function CircularProgress({
 
             {showText && (
                 <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-white font-bold text-xl">{percentage}%</span>
+                    <span className="text-ink font-bold text-xl">{percentage}%</span>
                 </div>
             )}
         </div>

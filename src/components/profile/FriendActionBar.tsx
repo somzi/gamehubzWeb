@@ -127,7 +127,7 @@ export function FriendActionBar({ otherUserId, otherUsername, otherAvatarUrl }: 
 
     if (loading) {
         return (
-            <div className="bg-card rounded-2xl h-12 flex items-center justify-center border border-white/[0.04]">
+            <div className="bg-card rounded-xl h-12 flex items-center justify-center border border-ink/[0.04]">
                 <Loader2 size={18} className="animate-spin text-primary" />
             </div>
         );
@@ -191,8 +191,8 @@ export function FriendActionBar({ otherUserId, otherUsername, otherAvatarUrl }: 
                     <ActionButton icon={<LockOpen size={16} />} label={i18n.t("profile:friend.unblock")} onClick={unblock} variant="secondary" busy={busy} />
                 )}
                 {s === FriendRelationStatus.BlockedByOther && (
-                    <div className="flex-1 bg-white/[0.03] border border-white/[0.04] rounded-2xl h-12 flex items-center justify-center">
-                        <span className="text-slate-500 text-xs font-bold">{i18n.t("profile:friend.notAvailable")}</span>
+                    <div className="flex-1 bg-ink/[0.03] border border-ink/[0.04] rounded-xl h-12 flex items-center justify-center">
+                        <span className="text-ink-4 text-xs font-bold">{i18n.t("profile:friend.notAvailable")}</span>
                     </div>
                 )}
 
@@ -207,8 +207,8 @@ export function FriendActionBar({ otherUserId, otherUsername, otherAvatarUrl }: 
                         disabled={busy}
                         aria-label={i18n.t("profile:friend.manageFriendship")}
                         className={cn(
-                            'h-12 px-3.5 rounded-2xl flex flex-row items-center justify-center gap-1.5 shrink-0',
-                            'bg-emerald-500/10 border border-emerald-500/25 text-emerald-300',
+                            'h-12 px-3.5 rounded-xl flex flex-row items-center justify-center gap-1.5 shrink-0',
+                            'bg-emerald-500/10 border border-emerald-500/25 text-primary',
                             'transition-transform active:scale-[0.97]',
                             busy && 'opacity-60',
                         )}
@@ -266,9 +266,9 @@ function ActionButton({
             onClick={onClick}
             disabled={busy}
             className={cn(
-                'flex-1 flex flex-row items-center justify-center h-12 rounded-2xl gap-1.5',
+                'flex-1 flex flex-row items-center justify-center h-12 rounded-xl gap-1.5',
                 'transition-transform active:scale-[0.97]',
-                variant === 'primary' ? 'bg-emerald-500 text-slate-900' : 'bg-white/5 border border-white/10 text-white',
+                variant === 'primary' ? 'bg-primary text-primary-foreground' : 'bg-ink/5 border border-ink/10 text-ink',
                 busy && 'opacity-60',
             )}
         >
@@ -295,7 +295,7 @@ function IconButton({
             aria-label={label}
             title={label}
             className={cn(
-                'w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-foreground',
+                'w-12 h-12 shrink-0 rounded-xl flex items-center justify-center bg-ink/5 border border-ink/10 text-foreground',
                 'transition-transform active:scale-[0.97]',
                 busy && 'opacity-60',
             )}

@@ -205,5 +205,31 @@
     "communityActivity": "Aktywność społeczności",
     "scheduledSummary": "Zaplanowane mecze: {{count}}",
     "refreshFailed": "Nie udało się odświeżyć. Wyświetlane są ostatnio pobrane dane."
+  },
+  "tournamentPage": {
+    "details": "Szczegóły turnieju",
+    "format": "Format",
+    "mode": "Tryb",
+    "access": "Dostęp",
+    "country": "Kraj",
+    "modeSolo": "Solo",
+    "modeTeam": "Drużynowy",
+    "exclusiveMembers": "Członkowie ekskluzywni",
+    "noPrize": "Brak nagrody",
+    "startTbd": "Do ogłoszenia",
+    "aggregateScore": "Suma wyników",
+    "matchWins": "Wygrane mecze"
+  },
+  "theme": {
+    "label": "Wygląd",
+    "hint": "Jasny lub ciemnogranatowy. Zapisywany na tym urządzeniu.",
+    "light": "Jasny",
+    "dark": "Ciemny",
+    "switchToDark": "Przełącz na ciemny motyw",
+    "switchToLight": "Przełącz na jasny motyw"
+  },
+  "socialPage": {
+    "pickTitle": "Wybierz rozmowę",
+    "pickHint": "Otwórz czat z listy albo napisz do kogoś ze znajomych."
   }
 }

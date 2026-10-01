@@ -35,7 +35,7 @@ export function StatStrip({ items, className }: { items: StatStripItem[]; classN
     if (items.length === 0) return null;
 
     return (
-        <div className={cn('flex-1 min-w-0 flex flex-row rounded-2xl bg-card border border-white/[0.06] overflow-hidden', className)}>
+        <div className={cn('flex-1 min-w-0 flex flex-row rounded-xl bg-card border border-ink/[0.06] overflow-hidden', className)}>
             {items.map((item, index) => {
                 const color = TONES[item.tone];
                 const content = (
@@ -44,7 +44,7 @@ export function StatStrip({ items, className }: { items: StatStripItem[]; classN
                             <span className="shrink-0 flex">{item.icon}</span>
                             <span className="text-[12px] font-semibold tracking-tight truncate">{item.value}</span>
                         </span>
-                        <span className="text-[8px] font-semibold uppercase tracking-widest text-slate-500 mt-0.5 truncate max-w-full">
+                        <span className="text-[8px] font-semibold text-ink-4 mt-0.5 truncate max-w-full">
                             {item.label}
                         </span>
                     </span>
@@ -53,13 +53,13 @@ export function StatStrip({ items, className }: { items: StatStripItem[]; classN
                 return (
                     <div
                         key={item.key}
-                        className={cn('flex-1 min-w-0 flex flex-row', index > 0 && 'border-l border-white/[0.06]')}
+                        className={cn('flex-1 min-w-0 flex flex-row', index > 0 && 'border-l border-ink/[0.06]')}
                     >
                         {item.onClick ? (
                             <button
                                 type="button"
                                 onClick={item.onClick}
-                                className="flex-1 min-w-0 flex flex-row hover:bg-white/[0.03] active:opacity-60 transition-colors"
+                                className="flex-1 min-w-0 flex flex-row hover:bg-ink/[0.03] active:opacity-60 transition-colors"
                             >
                                 {content}
                             </button>

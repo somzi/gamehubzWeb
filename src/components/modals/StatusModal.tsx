@@ -1,3 +1,4 @@
+import { withAlpha } from '../../lib/utils';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
@@ -14,9 +15,9 @@ export interface StatusModalProps {
 }
 
 const ICONS = {
-    success: { Icon: CheckCircle2, color: '#10B981' },
-    error: { Icon: AlertCircle, color: '#EF4444' },
-    info: { Icon: Info, color: '#3B82F6' },
+    success: { Icon: CheckCircle2, color: 'rgb(var(--primary))' },
+    error: { Icon: AlertCircle, color: 'rgb(var(--destructive))' },
+    info: { Icon: Info, color: '#2F6BDE' },
 } as const;
 
 export function StatusModal({
@@ -44,7 +45,7 @@ export function StatusModal({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6 animate-fade-in"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-pine/40 backdrop-blur-[3px] p-6 animate-fade-in"
             role="dialog"
             aria-modal="true"
             aria-label={title}
@@ -56,11 +57,11 @@ export function StatusModal({
                 onClick={onClose}
             />
 
-            <div className="relative bg-card w-full max-w-sm rounded-2xl overflow-hidden border border-white/10 shadow-2xl animate-scale-in">
+            <div className="relative bg-card w-full max-w-sm rounded-xl overflow-hidden border border-ink/10 shadow-2xl animate-scale-in">
                 <div className="p-8 flex flex-col items-center">
                     <div
                         className="w-20 h-20 rounded-full flex items-center justify-center mb-6"
-                        style={{ backgroundColor: `${color}15` }}
+                        style={{ backgroundColor: `${withAlpha(color, 0.082)}` }}
                     >
                         <Icon size={48} color={color} />
                     </div>
@@ -73,7 +74,7 @@ export function StatusModal({
                     </p>
 
                     <Button
-                        className="w-full h-14 rounded-2xl"
+                        className="w-full h-14 rounded-xl"
                         onClick={onClose}
                         variant={type === 'error' ? 'destructive' : 'default'}
                         autoFocus

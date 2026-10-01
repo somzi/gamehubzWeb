@@ -286,7 +286,7 @@ test('desktop tournament records preserve navigation, private and scheduled stat
     assert.match(html, /Opens.*30 Sep/);
     assert.match(html, /\$0/);
     assert.doesNotMatch(html, /undefined|NaN/);
-    assert.equal((html.match(/<tr>/g) ?? []).length, 3);
+    assert.equal((html.match(/<tr[ >]/g) ?? []).length, 3);
 });
 
 test('profile analytics retain the newest ten outcomes in chronological order without padding invented results', () => {

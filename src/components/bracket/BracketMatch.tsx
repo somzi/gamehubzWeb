@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Ban, CheckCircle2, ChevronRight, Clock, Hourglass, SkipForward, Users, Zap } from 'lucide-react';
 import { PlayerAvatar } from '../ui/PlayerAvatar';
-import { cn } from '../../lib/utils';
+import { cn, withAlpha } from '../../lib/utils';
 import type { BracketParticipant } from '../../types/bracket';
 
 /** Running state of a team fixture while its individual games are still being played. */
@@ -91,16 +91,16 @@ export function BracketMatch({
 
         if (!participant) {
             return (
-                <div className={cn('flex flex-row items-center px-4 py-3', isTop ? 'rounded-t-2xl' : 'rounded-b-2xl')}>
+                <div className={cn('flex flex-row items-center px-4 py-3', isTop ? 'rounded-t-xl' : 'rounded-b-xl')}>
                     <span
                         aria-hidden
                         className="w-7 h-7 shrink-0 rounded-full"
-                        style={{ border: '1.5px dashed rgba(255,255,255,0.1)' }}
+                        style={{ border: '1px dashed rgb(var(--ink) / 0.2)' }}
                     />
-                    <span className="text-xs text-slate-700 italic ml-3 flex-1 font-medium">
+                    <span className="text-[13px] text-ink-5 ml-3 flex-1">
                         {isCompletedBye ? t('bye') : t('common:app.tbd')}
                     </span>
-                    <span className="w-8 h-8 shrink-0 rounded-xl bg-white/[0.02] flex items-center justify-center text-xs text-slate-700 font-semibold">
+                    <span className="w-8 h-8 shrink-0 rounded-md bg-ink/[0.03] flex items-center justify-center text-xs text-ink-5 font-semibold">
                         —
                     </span>
                 </div>
@@ -119,21 +119,19 @@ export function BracketMatch({
                 type="button"
                 onClick={e => { e.stopPropagation(); handlePlayerClick(participant.userId); }}
                 className={cn(
-                    'relative w-full flex flex-row items-center px-4 py-3 text-left transition-opacity hover:opacity-90',
-                    isTop ? 'rounded-t-2xl' : 'rounded-b-2xl',
-                    isWinner && 'bg-emerald-500/[0.06]',
+                    'relative w-full flex flex-row items-center px-3 py-2 text-left transition-colors hover:bg-ink/[0.03]',
                 )}
             >
                 {/* Winner accent bar */}
                 {isWinner && (
-                    <span aria-hidden className="absolute left-0 top-1.5 bottom-1.5 w-[3px] bg-emerald-400 rounded-full" />
+                    <span aria-hidden className="absolute left-0 top-2 bottom-2 w-[3px] bg-primary rounded-r-full" />
                 )}
 
                 {isTeamTournament ? (
                     <span
                         className={cn(
                             'w-7 h-7 shrink-0 rounded-xl flex items-center justify-center',
-                            isWinner ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/[0.05] text-slate-600',
+                            isWinner ? 'bg-emerald-500/20 text-primary' : 'bg-ink/[0.05] text-ink-5',
                         )}
                     >
                         <Users size={13} />
@@ -143,14 +141,14 @@ export function BracketMatch({
                         name={participant.username}
                         src={participant.avatarUrl ?? (participant as any).AvatarUrl ?? undefined}
                         size="sm"
-                        className={isWinner ? 'border-emerald-400/70' : 'border-white/10'}
+                        className={isWinner ? 'border-primary/50' : 'border-ink/10'}
                     />
                 )}
 
                 <span
                     className={cn(
-                        'text-sm font-semibold flex-1 ml-3 truncate',
-                        isWinner ? 'text-emerald-300' : 'text-slate-200',
+                        'text-sm flex-1 ml-2.5 truncate',
+                        isWinner ? 'font-semibold text-ink' : 'font-medium text-ink-2',
                     )}
                 >
                     {participant.username}
@@ -159,20 +157,20 @@ export function BracketMatch({
                 {/* Score chip */}
                 <span
                     className={cn(
-                        'min-w-[32px] h-8 px-2 shrink-0 rounded-xl flex items-center justify-center ml-2',
-                        isWinner ? 'bg-emerald-500/20' : liveScore !== null ? 'bg-white/[0.07]' : 'bg-white/[0.04]',
+                        'min-w-[32px] h-8 px-2 shrink-0 rounded-md flex items-center justify-center ml-2',
+                        isWinner ? 'bg-pine' : liveScore !== null ? 'bg-ink/[0.07]' : 'bg-ink/[0.04]',
                     )}
                 >
                     {hasMatchScore ? (
-                        <span className={cn('text-sm font-semibold', isWinner ? 'text-emerald-300' : 'text-slate-500')}>
+                        <span className={cn('stat-figure text-[19px]', isWinner ? 'text-mint' : 'text-ink-4')}>
                             {participant.score}
                         </span>
                     ) : liveScore !== null ? (
                         // Brighter than a settled loser's score, dimmer than a winner's: this is a
                         // running number, not a result.
-                        <span className="text-sm font-semibold text-slate-200">{liveScore}</span>
+                        <span className="stat-figure text-[19px] text-ink-2">{liveScore}</span>
                     ) : (
-                        <span className="text-xs text-slate-700 font-bold">—</span>
+                        <span className="text-xs text-ink-5 font-bold">—</span>
                     )}
                 </span>
             </button>
@@ -227,7 +225,7 @@ export function BracketMatch({
     const canReport = canShowDetails && !isAwaitingApproval && canUserReport
         && (isTieBreakNeeded || (!isAlreadyReported && (status === 2 || status === 1)));
 
-    const glow = canReport || isLive ? '#10B981' : isAwaitingApproval ? '#F59E0B' : null;
+    const glow = canReport || isLive ? 'rgb(var(--primary))' : isAwaitingApproval ? 'rgb(var(--warning))' : null;
 
     const showHeader = canReport || isAwaitingApproval || isLive || isCompleted || isNoShow || isTeamInProgress || isTieBreakNeeded;
 
@@ -242,37 +240,26 @@ export function BracketMatch({
                 ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); } }
                 : undefined}
             className={cn(
-                'relative rounded-[20px] bg-card border overflow-hidden',
-                canReport ? 'border-emerald-500/30' : isAwaitingApproval ? 'border-warning/25' : 'border-white/[0.06]',
-                canShowDetails && 'cursor-pointer transition-transform active:scale-[0.985] hover:opacity-95',
+                'relative rounded-lg bg-card border overflow-hidden',
+                canReport ? 'border-primary/45' : isAwaitingApproval ? 'border-warning/40' : 'border-ink/10',
+                canShowDetails && 'cursor-pointer transition-[border-color,box-shadow] hover:border-ink/25 hover:shadow-float',
                 className,
             )}
-            style={{
-                boxShadow: glow
-                    ? `0 5px 12px ${glow}33`
-                    : '0 5px 12px rgba(0,0,0,0.28)',
-            }}
+            style={{ boxShadow: glow ? `0 0 0 3px ${withAlpha(glow, 0.078)}` : '0 1px 0 rgb(var(--ink) / 0.04)' }}
         >
-            {glow && (
-                <span
-                    aria-hidden
-                    className="absolute inset-0 pointer-events-none"
-                    style={{ background: `linear-gradient(to right, ${glow}1F, transparent 90%)` }}
-                />
-            )}
 
             {/* Status / action header */}
             {showHeader && (
                 <div
                     className={cn(
-                        'relative flex flex-row items-center justify-between px-4 py-2',
+                        'relative flex flex-row items-center justify-between px-3 py-1.5 border-b border-ink/[0.06]',
                         canReport
-                            ? 'bg-emerald-500/[0.08]'
+                            ? 'bg-primary/[0.07]'
                             : isAwaitingApproval || isNoShow || isTieBreakNeeded
                                 ? 'bg-warning/[0.10]'
                                 : isLive || isTeamInProgress
-                                    ? 'bg-emerald-500/[0.06]'
-                                    : 'bg-white/[0.02]',
+                                    ? 'bg-primary/[0.05]'
+                                    : 'bg-ink/[0.025]',
                     )}
                 >
                     {canReport && (
@@ -280,8 +267,8 @@ export function BracketMatch({
                             <span className="flex flex-row items-center gap-1.5">
                                 <span aria-hidden className={cn('w-1.5 h-1.5 rounded-full', isTieBreakNeeded ? 'bg-warning' : 'bg-emerald-400')} />
                                 <span className={cn(
-                                    'text-[10px] font-semibold uppercase tracking-[1.5px] truncate',
-                                    isTieBreakNeeded ? 'text-warning' : 'text-emerald-400',
+                                    'text-xs font-semibold truncate',
+                                    isTieBreakNeeded ? 'text-warning' : 'text-primary',
                                 )}>
                                     {isTieBreakNeeded ? t('card.reportTiebreak') : t('card.reportResult')}
                                 </span>
@@ -290,11 +277,11 @@ export function BracketMatch({
                                 {/* Progress rides along with the CTA — an admin reporting game 2 of 2
                                     wants to see that game 1 is already in. */}
                                 {isTeamInProgress && (
-                                    <span className="text-[10px] font-semibold text-emerald-300/70 tracking-[0.5px]">
+                                    <span className="text-[10px] font-semibold text-primary/70 tracking-[0.5px]">
                                         {teamProgress!.decided}/{teamProgress!.total}
                                     </span>
                                 )}
-                                <ChevronRight size={11} className="text-emerald-400" />
+                                <ChevronRight size={11} className="text-primary" />
                             </span>
                         </>
                     )}
@@ -303,9 +290,9 @@ export function BracketMatch({
                         <>
                             <span className="flex flex-row items-center gap-1.5">
                                 <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                                <span className="text-[10px] font-semibold text-emerald-300 uppercase tracking-[1.5px]">{t('card.live')}</span>
+                                <span className="text-xs font-semibold text-primary">{t('card.live')}</span>
                             </span>
-                            <span className="text-[10px] font-semibold text-emerald-300/70 tracking-[0.5px]">
+                            <span className="text-[10px] font-semibold text-primary/70 tracking-[0.5px]">
                                 {tw('bracket.gamesDone', { decided: teamProgress!.decided, total: teamProgress!.total })}
                             </span>
                         </>
@@ -314,7 +301,7 @@ export function BracketMatch({
                         <>
                             <span className="flex flex-row items-center gap-1.5">
                                 <Hourglass size={11} className="text-warning" />
-                                <span className="text-[10px] font-semibold text-warning uppercase tracking-[1.5px]">
+                                <span className="text-xs font-semibold text-warning">
                                     {t('card.awaitingApproval')}
                                 </span>
                             </span>
@@ -323,39 +310,39 @@ export function BracketMatch({
                     )}
                     {!canReport && !isAwaitingApproval && !isTeamInProgress && isLive && (
                         <span className="flex flex-row items-center gap-1.5">
-                            <Clock size={11} className="text-emerald-400" />
-                            <span className="text-[10px] font-semibold text-emerald-300 uppercase tracking-[1.5px]">{t('card.scheduled')}</span>
+                            <Clock size={11} className="text-primary" />
+                            <span className="text-xs font-semibold text-primary">{t('card.scheduled')}</span>
                         </span>
                     )}
                     {!canReport && !isAwaitingApproval && isCompleted && !isDoubleWalkover && (
                         <span className="flex flex-row items-center gap-1.5">
-                            <CheckCircle2 size={11} className="text-emerald-400" />
-                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[1.5px]">{t('card.completed')}</span>
+                            <CheckCircle2 size={11} className="text-primary" />
+                            <span className="text-xs font-semibold text-ink-4">{t('card.completed')}</span>
                         </span>
                     )}
                     {!canReport && !isAwaitingApproval && isDoubleWalkover && (
                         <span className="flex flex-row items-center gap-1.5">
                             <SkipForward size={11} className="text-warning" />
-                            <span className="text-[10px] font-bold text-warning uppercase tracking-[1.5px]">{t('card.doubleWalkover')}</span>
+                            <span className="text-xs font-semibold text-warning">{t('card.doubleWalkover')}</span>
                         </span>
                     )}
                     {!canReport && isNoShow && (
                         <span className="flex flex-row items-center gap-1.5">
                             <Ban size={11} className="text-warning" />
-                            <span className="text-[10px] font-bold text-warning uppercase tracking-[1.5px]">{t('card.noShow')}</span>
+                            <span className="text-xs font-semibold text-warning">{t('card.noShow')}</span>
                         </span>
                     )}
                     {!canReport && isTieBreakNeeded && (
                         <span className="flex flex-row items-center gap-1.5">
                             <Zap size={11} className="text-warning" />
-                            <span className="text-[10px] font-bold text-warning uppercase tracking-[1.5px]">{t('card.tiebreakNeeded')}</span>
+                            <span className="text-xs font-semibold text-warning">{t('card.tiebreakNeeded')}</span>
                         </span>
                     )}
                 </div>
             )}
 
             <div className="relative">{renderParticipant(home, 'top')}</div>
-            <div className="relative h-px mx-4" style={{ backgroundColor: 'rgba(255,255,255,0.04)' }} />
+            <div className="relative h-px" style={{ backgroundColor: 'rgb(var(--ink) / 0.07)' }} />
             <div className="relative">{renderParticipant(away, 'bottom')}</div>
         </div>
     );

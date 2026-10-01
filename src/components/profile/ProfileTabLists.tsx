@@ -45,8 +45,8 @@ export function ProfileTabList({
         return (
             <div className="flex flex-col items-center py-16">
                 <WifiOff size={40} className="text-warning" />
-                <p className="text-amber-400 mt-4 text-center text-sm font-semibold">{i18n.t("web:offline.title")}</p>
-                <p className="text-slate-600 mt-1 text-center text-xs">{i18n.t("web:copy.offlineHint")}</p>
+                <p className="text-warning mt-4 text-center text-sm font-semibold">{i18n.t("web:offline.title")}</p>
+                <p className="text-ink-5 mt-1 text-center text-xs">{i18n.t("web:copy.offlineHint")}</p>
             </div>
         );
     }
@@ -59,13 +59,13 @@ export function ProfileTabList({
         );
     }
 
-    if (query.isError && isEmpty) return <div role="alert" className="py-12"><p className="mb-4 text-sm text-slate-400">{i18n.t("common:unexpectedError")}</p><button type="button" onClick={() => query.refetch?.()} className="desktop-secondary-button">{i18n.t("common:retry")}</button></div>;
+    if (query.isError && isEmpty) return <div role="alert" className="py-12"><p className="mb-4 text-sm text-ink-3">{i18n.t("common:unexpectedError")}</p><button type="button" onClick={() => query.refetch?.()} className="desktop-secondary-button">{i18n.t("common:retry")}</button></div>;
 
     if (isEmpty) {
         return (
             <div className="flex flex-col items-center py-16">
-                <span className="text-[#1E293B]">{emptyIcon}</span>
-                <p className="text-slate-600 mt-4 text-center text-sm">{emptyText}</p>
+                <span className="text-ink-5">{emptyIcon}</span>
+                <p className="text-ink-5 mt-4 text-center text-sm">{emptyText}</p>
             </div>
         );
     }
@@ -144,7 +144,7 @@ export function ProfileMatchesTab({
             emptyIcon={<FileText size={48} />}
             emptyText={i18n.t("profile:noMatchHistory")}
         >
-            <div className="overflow-x-auto rounded-lg border border-white/10" role="region" aria-label={i18n.t("profile:tabMatches")} tabIndex={0}>
+            <div className="overflow-x-auto rounded-lg border border-ink/10" role="region" aria-label={i18n.t("profile:tabMatches")} tabIndex={0}>
                 <table className="desktop-table min-w-[760px]">
                     <caption className="sr-only">{i18n.t("profile:tabMatches")}</caption>
                     <thead><tr><th scope="col">{i18n.t("profile:matchWord")}</th><th scope="col">{i18n.t("web:redesign.score")}</th><th scope="col">{i18n.t("profile:tournamentWord")}</th><th scope="col">{i18n.t("web:redesign.date")}</th><th scope="col">{i18n.t("web:redesign.result")}</th></tr></thead>
@@ -155,11 +155,11 @@ export function ProfileMatchesTab({
                         const userName = match.username || match.userName || match.Username || match.UserName || fallbackUserName;
                         const opponentName = match.opponentName || match.OpponentName || i18n.t("profile:opponent");
                         return <tr key={index}>
-                            <td><div className="flex items-center gap-3"><div className="flex -space-x-2"><PlayerAvatar name={userName} src={match.userAvatarUrl || match.userAvatar || match.UserAvatarUrl || match.UserAvatar || fallbackUserAvatarUrl} size="sm" /><PlayerAvatar name={opponentName} src={match.opponentAvatarUrl || match.opponentAvatar || match.OpponentAvatarUrl || match.OpponentAvatar} size="sm" /></div><div><p className="font-medium text-slate-200">{userName}</p><p className="mt-1 text-xs text-slate-400">{opponentName}</p></div></div></td>
-                            <td className="whitespace-nowrap font-medium tabular-nums text-white">{userScore ?? '—'} <span className="mx-1 text-slate-600">:</span> {opponentScore ?? '—'}</td>
-                            <td><p className="text-slate-300">{match.tournamentName || match.TournamentName || i18n.t("profile:tournamentWord")}</p><p className="mt-1 text-xs text-slate-500">{match.hubName || match.HubName || match.hub || match.Hub}</p></td>
-                            <td className="whitespace-nowrap text-xs text-slate-400">{formatDateSafe(match.scheduledTime || match.ScheduledTime, '—')}</td>
-                            <td className={result === 'win' ? 'text-primary' : result === 'draw' ? 'text-amber-300' : 'text-rose-300'}>{i18n.t(`profile:${result}`)}</td>
+                            <td><div className="flex items-center gap-3"><div className="flex -space-x-2"><PlayerAvatar name={userName} src={match.userAvatarUrl || match.userAvatar || match.UserAvatarUrl || match.UserAvatar || fallbackUserAvatarUrl} size="sm" /><PlayerAvatar name={opponentName} src={match.opponentAvatarUrl || match.opponentAvatar || match.OpponentAvatarUrl || match.OpponentAvatar} size="sm" /></div><div><p className="font-medium text-ink-2">{userName}</p><p className="mt-1 text-xs text-ink-3">{opponentName}</p></div></div></td>
+                            <td className="whitespace-nowrap font-medium tabular-nums text-ink">{userScore ?? '—'} <span className="mx-1 text-ink-5">:</span> {opponentScore ?? '—'}</td>
+                            <td><p className="text-ink-2">{match.tournamentName || match.TournamentName || i18n.t("profile:tournamentWord")}</p><p className="mt-1 text-xs text-ink-4">{match.hubName || match.HubName || match.hub || match.Hub}</p></td>
+                            <td className="whitespace-nowrap text-xs text-ink-3">{formatDateSafe(match.scheduledTime || match.ScheduledTime, '—')}</td>
+                            <td className={result === 'win' ? 'text-primary' : result === 'draw' ? 'text-warning' : 'text-live'}>{i18n.t(`profile:${result}`)}</td>
                         </tr>;
                     })}</tbody>
                 </table>

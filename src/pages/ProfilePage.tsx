@@ -85,7 +85,7 @@ export default function ProfilePage() {
                 />
 
                 <div className="min-w-0">
-                    <div className="mb-2 border-b border-white/10">
+                    <div className="mb-2 border-b border-ink/10">
                         <PremiumTabs variant="underline" tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
                     </div>
 

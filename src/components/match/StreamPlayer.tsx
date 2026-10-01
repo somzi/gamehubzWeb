@@ -47,22 +47,22 @@ export function StreamPlayer({ source, title = i18n.t("match:player.openStream")
 
     if (effectiveSource.kind === 'external') {
         return (
-            <div className="rounded-2xl border border-white/[0.06] bg-card p-5 flex flex-col items-center">
-                <span className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-3 text-primary">
+            <div className="rounded-xl border border-ink/[0.06] bg-card p-5 flex flex-col items-center">
+                <span className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-3 text-primary">
                     <ExternalLink size={22} />
                 </span>
-                <p className="text-sm font-bold text-white text-center">{i18n.t("match:player.cantPlayInApp")}</p>
+                <p className="text-sm font-bold text-ink text-center">{i18n.t("match:player.cantPlayInApp")}</p>
                 {!!effectiveSource.reason && (
-                    <p className="text-xs text-slate-500 text-center mt-1">{effectiveSource.reason}</p>
+                    <p className="text-xs text-ink-4 text-center mt-1">{effectiveSource.reason}</p>
                 )}
                 <a
                     href={effectiveSource.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 bg-primary rounded-2xl py-3 px-6 flex flex-row items-center gap-2 hover:opacity-90 transition-opacity"
+                    className="mt-4 bg-primary rounded-xl py-3 px-6 flex flex-row items-center gap-2 hover:opacity-90 transition-opacity"
                 >
                     <Play size={16} className="text-primary-foreground" />
-                    <span className="text-xs font-semibold text-primary-foreground uppercase tracking-widest">{title}</span>
+                    <span className="text-xs font-semibold text-primary-foreground">{title}</span>
                 </a>
             </div>
         );
@@ -70,14 +70,14 @@ export function StreamPlayer({ source, title = i18n.t("match:player.openStream")
 
     if (!started) {
         const meta = platform !== undefined ? getPlatformMeta(platform) : null;
-        const accent = meta?.color ?? '#10B981';
+        const accent = meta?.color ?? 'rgb(var(--primary))';
 
         return (
             <button
                 type="button"
                 onClick={handlePlay}
                 aria-label={title}
-                className="relative w-full rounded-2xl overflow-hidden flex items-center justify-center hover:opacity-95 transition-opacity"
+                className="relative w-full rounded-xl overflow-hidden flex items-center justify-center hover:opacity-95 transition-opacity"
                 style={{
                     aspectRatio: '16 / 9',
                     backgroundColor: '#0A0F1C',
@@ -90,7 +90,7 @@ export function StreamPlayer({ source, title = i18n.t("match:player.openStream")
                 }}
             >
                 {/* 1px inner top-highlight — the embossed "lens cap" trick */}
-                <span aria-hidden className="absolute top-0 left-0 right-0 h-px bg-white/[0.06]" />
+                <span aria-hidden className="absolute top-0 left-0 right-0 h-px bg-ink/[0.06]" />
 
                 {/* Refined white play button — drop shadow makes it float above the gradient */}
                 <span
@@ -99,9 +99,9 @@ export function StreamPlayer({ source, title = i18n.t("match:player.openStream")
                         width: 56,
                         height: 56,
                         borderRadius: 28,
-                        backgroundColor: '#FFFFFF',
+                        backgroundColor: 'rgb(var(--card))',
                         border: '1px solid rgba(255,255,255,0.4)',
-                        boxShadow: '0 8px 22px rgba(0,0,0,0.5)',
+                        boxShadow: '0 1px 0 rgb(var(--ink) / 0.04)',
                     }}
                 >
                     {/* marginLeft nudges the triangle to look optically centered */}
@@ -112,7 +112,7 @@ export function StreamPlayer({ source, title = i18n.t("match:player.openStream")
                 {live && (
                     <span className="absolute top-3 right-3 flex flex-row items-center gap-1 bg-red-500/20 border border-red-500/40 px-2 py-1 rounded-md">
                         <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-red-500" />
-                        <span className="text-[9px] font-semibold text-red-300 uppercase tracking-widest">{i18n.t("match:status.live")}</span>
+                        <span className="text-xs font-semibold text-destructive">{i18n.t("match:status.live")}</span>
                     </span>
                 )}
             </button>
@@ -121,7 +121,7 @@ export function StreamPlayer({ source, title = i18n.t("match:player.openStream")
 
     return (
         <div
-            className="rounded-2xl overflow-hidden border border-white/[0.06]"
+            className="rounded-xl overflow-hidden border border-ink/[0.06]"
             style={{ aspectRatio: '16 / 9', backgroundColor: '#000' }}
         >
             {effectiveSource.kind === 'hls' ? (

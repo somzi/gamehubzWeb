@@ -131,10 +131,10 @@ export function ProfileSettingsForm() {
 
     const form = (
         <>
-            <header className="mb-8"><h2 className="text-2xl font-medium tracking-tight text-white">{i18n.t("profile:edit.sectionBasicInfo")}</h2><p className="mt-2 text-sm leading-6 text-slate-400">{i18n.t("web:redesign.profileSettingsHint")}</p></header>
+            <header className="mb-8"><h2 className="text-2xl font-medium tracking-tight text-ink">{i18n.t("profile:edit.sectionBasicInfo")}</h2><p className="mt-2 text-sm leading-6 text-ink-3">{i18n.t("web:redesign.profileSettingsHint")}</p></header>
             <form className="max-w-3xl" onSubmit={event => { event.preventDefault(); void handleSave(); }}>
-                <div className="mb-8 flex items-center gap-5 border-b border-white/10 pb-8">
-                    <PlayerAvatar name={user?.username || i18n.t("profile:edit.userFallback")} src={user?.avatarUrl} size="xl" className="h-20 w-20 border border-white/15" />
+                <div className="mb-8 flex items-center gap-5 border-b border-ink/10 pb-8">
+                    <PlayerAvatar name={user?.username || i18n.t("profile:edit.userFallback")} src={user?.avatarUrl} size="xl" className="h-20 w-20 border border-ink/15" />
                     <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isUploadingAvatar} className="desktop-secondary-button">{isUploadingAvatar ? <Loader2 size={15} className="animate-spin" /> : <Camera size={15} />}{i18n.t("profile:edit.changePhoto")}</button>
                     <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" />
                 </div>
@@ -143,10 +143,10 @@ export function ProfileSettingsForm() {
                     <Input label={i18n.t("profile:edit.nicknameLabel")} value={nickName} onChange={e => setNickName(e.target.value)} placeholder={i18n.t("profile:edit.nicknamePlaceholder")} leftIcon={<IdCard size={16} />} />
                     <div>
                         <CountryPicker label={i18n.t("profile:edit.countryLabel")} value={country} onSelect={setCountry} locked={countryLocked} />
-                        {!countryLocked && country && <p className="mt-3 flex items-center gap-2 text-xs text-slate-500"><Globe size={13} />{i18n.t("web:copy.region")} {getRegionName(user?.region)} {i18n.t("web:copy.countryRegionHint")}</p>}
+                        {!countryLocked && country && <p className="mt-3 flex items-center gap-2 text-xs text-ink-4"><Globe size={13} />{i18n.t("web:copy.region")} {getRegionName(user?.region)} {i18n.t("web:copy.countryRegionHint")}</p>}
                     </div>
                 </div>
-                <div className="mt-9 flex justify-end border-t border-white/10 pt-6"><Button type="submit" loading={isLoading} disabled={isUploadingAvatar}>{i18n.t("profile:edit.saveChanges")}</Button></div>
+                <div className="mt-9 flex justify-end border-t border-ink/10 pt-6"><Button type="submit" loading={isLoading} disabled={isUploadingAvatar}>{i18n.t("profile:edit.saveChanges")}</Button></div>
             </form>
             <StatusModal
                 visible={!!statusModal}

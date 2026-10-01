@@ -98,26 +98,26 @@ export function TournamentGroups({
                         <div>
                             <div className="flex flex-row items-center gap-2.5 mb-4">
                                 <span
-                                    className="w-9 h-9 shrink-0 rounded-2xl flex items-center justify-center"
+                                    className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center"
                                     style={{
-                                        backgroundColor: 'rgba(99,102,241,0.12)',
-                                        border: '1px solid rgba(99,102,241,0.25)',
-                                        color: '#818CF8',
+                                        backgroundColor: 'rgba(74,84,214,0.12)',
+                                        border: '1px solid rgba(74,84,214,0.25)',
+                                        color: 'rgb(var(--info))',
                                     }}
                                 >
                                     <LayoutGrid size={16} />
                                 </span>
-                                <h3 className="text-lg font-semibold text-white flex-1 min-w-0 truncate">{group.name}</h3>
+                                <h3 className="text-lg font-semibold text-ink flex-1 min-w-0 truncate">{group.name}</h3>
                             </div>
 
                             <div
-                                className="rounded-[22px] border border-white/[0.06] overflow-hidden"
-                                style={{ backgroundColor: '#181B1F', boxShadow: '0 5px 12px rgba(0,0,0,0.25)' }}
+                                className="rounded-xl border border-ink/[0.06] overflow-hidden"
+                                style={{ backgroundColor: 'rgb(var(--card))', boxShadow: '0 1px 0 rgb(var(--ink) / 0.04)' }}
                             >
                                 <div className="overflow-x-auto">
                                     <table className="w-full min-w-[520px] border-collapse">
                                         <thead>
-                                            <tr className="bg-white/[0.03] border-b border-white/[0.04]">
+                                            <tr className="bg-ink/[0.03] border-b border-ink/[0.04]">
                                                 <Th className="w-10 text-center">#</Th>
                                                 <Th className="text-left">{t('card.player')}</Th>
                                                 <Th className="w-14 text-center">{t('card.pts')}</Th>
@@ -153,9 +153,9 @@ export function TournamentGroups({
 
                         <div>
                             <div className="flex flex-row items-center justify-between mb-4 gap-2">
-                                <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-widest">{t('card.matches')}</h4>
+                                <h4 className="text-xs font-semibold text-ink-4">{t('card.matches')}</h4>
                                 {totalRounds != null && totalRounds > 0 && (
-                                    <span className="text-[11px] font-bold text-slate-500">
+                                    <span className="text-[11px] font-bold text-ink-4">
                                         {tw('bracket.roundOf', { n: activeRound, total: totalRounds })}
                                     </span>
                                 )}
@@ -178,13 +178,13 @@ export function TournamentGroups({
                                                     'shrink-0 flex flex-row items-center gap-1.5 px-4 py-2 rounded-xl border transition-colors',
                                                     isActive
                                                         ? 'bg-indigo-500/10 border-indigo-500/20'
-                                                        : 'bg-transparent border-white/[0.04] hover:bg-white/[0.03]',
+                                                        : 'bg-transparent border-ink/[0.04] hover:bg-ink/[0.03]',
                                                 )}
                                             >
-                                                <span className={cn('text-xs font-bold whitespace-nowrap', isActive ? 'text-white' : 'text-slate-600')}>
+                                                <span className={cn('text-xs font-bold whitespace-nowrap', isActive ? 'text-ink' : 'text-ink-5')}>
                                                     {t('tournament:details.roundNumber', { number: roundNum })}
                                                 </span>
-                                                {isLocked && <Lock size={11} className={isActive ? 'text-indigo-400' : 'text-slate-600'} />}
+                                                {isLocked && <Lock size={11} className={isActive ? 'text-info' : 'text-ink-5'} />}
                                             </button>
                                         );
                                     })}
@@ -209,7 +209,7 @@ export function TournamentGroups({
                                             {currentRoundMatches[0]?.roundDeadline ? (
                                                 <span className="flex flex-row items-center gap-1.5">
                                                     <Clock size={11} className="text-destructive" />
-                                                    <span className="text-[10px] text-red-400 font-semibold">
+                                                    <span className="text-[10px] text-destructive font-semibold">
                                                         {parseUtcDate(currentRoundMatches[0].roundDeadline!).toLocaleDateString(dateLocale())}
                                                         {' '}
                                                         {parseUtcDate(currentRoundMatches[0].roundDeadline!).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', hour12: false })}
@@ -227,8 +227,8 @@ export function TournamentGroups({
                                                     })}
                                                     className="shrink-0 flex flex-row items-center gap-1 bg-indigo-500/10 px-3 py-1.5 rounded-xl border border-indigo-500/20 hover:bg-indigo-500/20 transition-colors"
                                                 >
-                                                    <CalendarDays size={10} className="text-indigo-400" />
-                                                    <span className="text-[9px] font-bold text-indigo-400 uppercase tracking-[1.5px]">
+                                                    <CalendarDays size={10} className="text-info" />
+                                                    <span className="text-xs font-semibold text-info">
                                                         {t('card.editSchedule')}
                                                     </span>
                                                 </button>
@@ -271,7 +271,7 @@ function Th({ children, className }: { children: ReactNode; className?: string }
     return (
         <th
             scope="col"
-            className={cn('py-3 px-2 text-[10px] font-semibold text-slate-500 uppercase tracking-wider', className)}
+            className={cn('py-3 px-2 text-xs font-semibold text-ink-4', className)}
         >
             {children}
         </th>
@@ -306,7 +306,7 @@ function StandingRow({
     const isPlayIn = !!qualificationZones
         && !isDirect
         && standing.position <= qualificationZones.playInEnd;
-    const zoneColor = isDirect ? '#10B981' : isPlayIn ? '#F59E0B' : null;
+    const zoneColor = isDirect ? 'rgb(var(--primary))' : isPlayIn ? 'rgb(var(--warning))' : null;
     // Team rows carry no real user (UserId = empty GUID) — disable the click so we don't navigate
     // to a non-existent player profile (the backend 500s on it).
     const canOpenProfile = !!standing.userId && standing.userId !== EMPTY_GUID;
@@ -322,11 +322,11 @@ function StandingRow({
                 ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenProfile(standing.userId); } }
                 : undefined}
             className={cn(
-                'border-b border-white/[0.03]',
+                'border-b border-ink/[0.03]',
                 isLast && 'border-b-0',
-                canOpenProfile && 'cursor-pointer hover:bg-white/[0.05]',
+                canOpenProfile && 'cursor-pointer hover:bg-ink/[0.05]',
             )}
-            style={{ backgroundColor: isMe ? 'rgba(16,185,129,0.08)' : undefined }}
+            style={{ backgroundColor: isMe ? 'rgba(11,132,87,0.08)' : undefined }}
         >
             <td className="relative py-3 px-2">
                 {zoneColor && (
@@ -340,9 +340,9 @@ function StandingRow({
                     <span
                         className={cn(
                             'w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-semibold',
-                            isDirect ? 'bg-emerald-500/15 text-emerald-400'
-                                : isPlayIn ? 'bg-amber-500/15 text-amber-400'
-                                    : 'bg-white/[0.04] text-slate-500',
+                            isDirect ? 'bg-emerald-500/15 text-primary'
+                                : isPlayIn ? 'bg-amber-500/15 text-warning'
+                                    : 'bg-ink/[0.04] text-ink-4',
                         )}
                     >
                         {standing.position}
@@ -351,35 +351,35 @@ function StandingRow({
             </td>
             <td className="py-3 px-2">
                 <span className="flex flex-row items-center gap-1.5 min-w-0">
-                    <span className={cn('text-xs font-bold truncate', isMe ? 'text-emerald-300' : 'text-slate-200')}>
+                    <span className={cn('text-xs font-bold truncate', isMe ? 'text-primary' : 'text-ink-2')}>
                         {displayName}
                     </span>
                     {isMe && (
                         <span
-                            className="shrink-0 px-1.5 py-0.5 rounded-full text-[8px] font-semibold uppercase tracking-wider text-emerald-300"
-                            style={{ backgroundColor: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)' }}
+                            className="shrink-0 px-1.5 py-0.5 rounded-full text-[8px] font-semibold text-primary"
+                            style={{ backgroundColor: 'rgba(11,132,87,0.15)', border: '1px solid rgba(11,132,87,0.3)' }}
                         >
                             {t('card.you')}
                         </span>
                     )}
                 </span>
             </td>
-            <td className="py-3 px-2 text-xs text-center font-semibold text-indigo-400">{standing.points}</td>
+            <td className="py-3 px-2 text-xs text-center font-semibold text-info">{standing.points}</td>
             {showBuchholz && (
-                <td className="py-3 px-2 text-xs text-center font-semibold text-slate-400">{standing.opponentPointsSum ?? 0}</td>
+                <td className="py-3 px-2 text-xs text-center font-semibold text-ink-3">{standing.opponentPointsSum ?? 0}</td>
             )}
-            <td className="py-3 px-2 text-xs text-center text-slate-500">{standing.matchesPlayed}</td>
-            <td className="py-3 px-2 text-xs text-center text-slate-400">{standing.wins}</td>
-            <td className="py-3 px-2 text-xs text-center text-slate-500">{standing.draws}</td>
-            <td className="py-3 px-2 text-xs text-center text-slate-500">{standing.losses}</td>
-            <td className="py-3 px-2 text-xs text-center text-slate-500">{standing.goalsFor}</td>
-            <td className="py-3 px-2 text-xs text-center text-slate-500">{standing.goalsAgainst}</td>
+            <td className="py-3 px-2 text-xs text-center text-ink-4">{standing.matchesPlayed}</td>
+            <td className="py-3 px-2 text-xs text-center text-ink-3">{standing.wins}</td>
+            <td className="py-3 px-2 text-xs text-center text-ink-4">{standing.draws}</td>
+            <td className="py-3 px-2 text-xs text-center text-ink-4">{standing.losses}</td>
+            <td className="py-3 px-2 text-xs text-center text-ink-4">{standing.goalsFor}</td>
+            <td className="py-3 px-2 text-xs text-center text-ink-4">{standing.goalsAgainst}</td>
             <td
                 className={cn(
                     'py-3 px-2 text-xs text-center font-bold',
-                    standing.goalDifference > 0 ? 'text-emerald-400'
-                        : standing.goalDifference < 0 ? 'text-red-400'
-                            : 'text-slate-500',
+                    standing.goalDifference > 0 ? 'text-primary'
+                        : standing.goalDifference < 0 ? 'text-destructive'
+                            : 'text-ink-4',
                 )}
             >
                 {standing.goalDifference > 0 ? `+${standing.goalDifference}` : standing.goalDifference}

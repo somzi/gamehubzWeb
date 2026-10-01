@@ -2,6 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Theme ──────────────────────────────────────────────────────────────────
+   Colours are RGB channels so Tailwind can add alpha (`bg-ink/5`). Light is the default; the
+   navy dark theme applies when lib/themeMode.ts sets <html data-theme="dark">. */
+:root {
+  --bg: 242 244 243;
+  --bg-deep: 232 236 234;
+  --card: 255 255 255;
+  --card-elevated: 247 249 248;
+  --ink: 17 26 22;
+  --ink-2: 43 55 50;
+  --ink-3: 78 91 85;
+  --ink-4: 102 115 109;
+  --ink-5: 155 166 160;
+  --primary: 11 132 87;
+  --primary-bright: 9 112 74;
+  --primary-fg: 255 255 255;
+  --mint: 93 228 173;
+  --pine: 14 42 32;
+  --warning: 178 106 0;
+  --highlight: 110 79 214;
+  --info: 74 84 214;
+  --team: 8 135 106;
+  --team-fg: 255 255 255;
+  --destructive: 212 53 53;
+  --live: 220 36 73;
+  --shadow-panel: 0 1px 0 rgb(17 26 22 / 0.04);
+  --shadow-float: 0 12px 32px -8px rgb(17 26 22 / 0.18), 0 2px 6px rgb(17 26 22 / 0.06);
+  --scrollbar: 197 205 201;
+  color-scheme: light;
+}
+
+/* Navy ("teget"): deep blue surfaces that step lighter as they come forward, cool off-white ink,
+   and the emerald lifted to mint so it holds its weight on dark. Buttons flip to dark text. */
+:root[data-theme='dark'] {
+  --bg: 10 20 40;
+  --bg-deep: 7 15 31;
+  --card: 15 28 51;
+  --card-elevated: 22 37 63;
+  --ink: 234 240 250;
+  --ink-2: 196 206 224;
+  --ink-3: 150 164 189;
+  --ink-4: 116 132 160;
+  --ink-5: 78 94 122;
+  --primary: 61 214 158;
+  --primary-bright: 104 230 182;
+  --primary-fg: 4 21 15;
+  --mint: 93 228 173;
+  --pine: 9 44 38;
+  --warning: 245 183 77;
+  --highlight: 167 139 250;
+  --info: 139 155 255;
+  --team: 47 212 163;
+  --team-fg: 4 21 15;
+  --destructive: 242 107 107;
+  --live: 255 92 122;
+  --shadow-panel: 0 1px 0 rgb(0 0 0 / 0.25);
+  --shadow-float: 0 18px 44px -12px rgb(0 0 0 / 0.65), 0 2px 8px rgb(0 0 0 / 0.3);
+  --scrollbar: 47 64 94;
+  color-scheme: dark;
+}
+
 @layer base {
   html,
   body,
@@ -10,76 +71,88 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
-    font-family:
-      Inter,
-      -apple-system,
-      BlinkMacSystemFont,
-      'Segoe UI',
-      Roboto,
-      'Helvetica Neue',
-      Arial,
-      sans-serif;
-    /* The mobile app is dark-only; keep native form controls (date pickers,
-       scrollbars, autofill) in the same scheme instead of light-on-dark. */
-    color-scheme: dark;
+    @apply bg-background font-sans text-[15px] text-ink antialiased;
+    font-feature-settings: 'ss01', 'cv11';
   }
 
-  ::selection { background: rgba(93, 228, 173, .25); color: #fff; }
-  :focus-visible { outline: 2px solid #5de4ad; outline-offset: 4px; }
+  ::selection { background: rgb(var(--primary) / 0.2); color: rgb(var(--ink)); }
+  :focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 3px; }
   button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   button:disabled { cursor: not-allowed; }
-  * { scrollbar-width: thin; scrollbar-color: #353b42 transparent; }
+  * { scrollbar-width: thin; scrollbar-color: rgb(var(--scrollbar)) transparent; }
 
-  /* Chrome paints autofilled inputs with a hard-coded light background that
-     overrides bg-*; the inset shadow trick is the only way to keep the dark
-     card surface on the login form. */
+  /* Keep Chrome's autofill from painting its own yellow over the input surface. */
   input:-webkit-autofill,
   input:-webkit-autofill:hover,
   input:-webkit-autofill:focus {
-    -webkit-text-fill-color: #f8fafc;
-    -webkit-box-shadow: 0 0 0 1000px #181b1f inset;
+    -webkit-text-fill-color: rgb(var(--ink));
+    -webkit-box-shadow: 0 0 0 1000px rgb(var(--card)) inset;
     transition: background-color 9999s ease-in-out 0s;
   }
 }
 
 @layer components {
-  .web-page { @apply pb-10; }
-  .web-page-heading { @apply flex flex-wrap items-center justify-between gap-4 px-5 py-7 sm:px-8; }
-  .web-page-title { @apply text-3xl font-semibold tracking-tight text-white sm:text-[34px]; }
-  .web-page-description { @apply mt-2 max-w-xl text-sm leading-6 text-slate-400; }
-  .web-toolbar { @apply mx-5 mb-6 flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-card p-3 sm:mx-8 lg:flex-row lg:items-center; }
-  .web-panel { @apply rounded-2xl border border-white/[0.08] bg-card; }
-  .web-icon-button { @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-400 transition-colors hover:border-white/20 hover:bg-white/[0.07] hover:text-white; }
-  .web-card { @apply relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-card text-left transition duration-200 hover:-translate-y-0.5 hover:border-white/20 hover:bg-card-elevated hover:shadow-xl hover:shadow-black/20; }
-  .auth-form input { @apply text-sm; }
-  .auth-form label { @apply text-xs font-medium normal-case tracking-normal text-slate-300; }
-  .desktop-content { @apply px-5 sm:px-8; }
-  .desktop-section-title { @apply text-lg font-medium tracking-tight text-white; }
-  .desktop-secondary-button { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-white/15 px-4 text-sm font-medium text-slate-200 transition-colors hover:border-white/30 hover:bg-white/5 disabled:opacity-50; }
-  .profile-masthead { @apply flex flex-col justify-between gap-6 py-10 lg:flex-row lg:items-center lg:gap-10; }
-  .profile-metrics { @apply grid grid-cols-2 gap-y-6 border-b border-white/10 py-8 sm:grid-cols-4; }
-  .profile-metrics > div { @apply border-l border-white/10 pl-6 first:border-0 first:pl-0 sm:pl-8; }
-  .profile-metrics dt { @apply text-sm text-slate-400; }
-  .profile-metrics dd { @apply mt-3 text-4xl font-medium tracking-tight text-white tabular-nums; }
-  .profile-analytics { @apply grid gap-10 py-9 xl:grid-cols-2 xl:gap-12; }
-  .profile-analytics > section + section { @apply border-t border-white/10 pt-8 xl:border-l xl:border-t-0 xl:pl-12 xl:pt-0; }
+  /* ── Page frame ─────────────────────────────────────────────────────────── */
+  .desktop-content { @apply px-5 sm:px-8 xl:px-10; }
+  .web-page { @apply pb-12; }
+  .web-page-heading { @apply flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-5 pb-6 pt-8 sm:px-8 xl:px-10; }
+  /* Scoreboard face for page titles: condensed, heavy, sentence case. */
+  .web-page-title { @apply font-display text-[40px] font-bold leading-[0.95] tracking-[0.005em] text-ink sm:text-[48px]; }
+  .web-page-description { @apply mt-3 max-w-[62ch] text-[15px] leading-6 text-ink-3; }
+  .desktop-section-title { @apply text-[17px] font-semibold tracking-[-0.01em] text-ink; }
+
+  /* ── Surfaces ───────────────────────────────────────────────────────────── */
+  .web-panel { @apply rounded-xl border border-ink/10 bg-card shadow-panel; }
+  .web-toolbar { @apply mx-5 mb-6 flex flex-col gap-3 rounded-xl border border-ink/10 bg-card p-2.5 shadow-panel sm:mx-8 lg:flex-row lg:items-center xl:mx-10; }
+  .web-card { @apply relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-ink/10 bg-card text-left shadow-panel transition-[border-color,box-shadow] duration-150 hover:border-ink/20 hover:shadow-float; }
+
+  /* ── Controls ───────────────────────────────────────────────────────────── */
+  .web-icon-button { @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-ink/10 bg-card text-ink-3 transition-colors hover:border-ink/20 hover:bg-card-elevated hover:text-ink; }
+  .desktop-primary-button { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-bright disabled:opacity-50; }
+  .desktop-secondary-button { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-ink/15 bg-card px-4 text-sm font-medium text-ink-2 transition-colors hover:border-ink/25 hover:bg-card-elevated disabled:opacity-50; }
+
+  /* Figures that should read like a scoreboard: stats, scores, countdowns. */
+  .stat-figure { @apply font-figure font-semibold leading-none tabular-nums tracking-[-0.01em]; }
+
+  /* ── Tables ─────────────────────────────────────────────────────────────── */
   .desktop-table { @apply w-full border-collapse text-left text-sm; }
-  .desktop-table th { @apply border-b border-white/10 bg-white/[0.02] px-5 py-3 text-xs font-medium text-slate-500; }
-  .desktop-table td { @apply border-b border-white/[0.07] px-5 py-5; }
-  .desktop-table tbody tr { @apply transition-colors hover:bg-white/[0.025]; }
+  .desktop-table th { @apply border-b border-ink/10 bg-background-deep/50 px-5 py-2.5 text-xs font-medium text-ink-4; }
+  .desktop-table td { @apply border-b border-ink/[0.07] px-5 py-4 align-top; }
+  .desktop-table tbody tr:last-child td { @apply border-b-0; }
+  .desktop-table tbody tr { @apply transition-colors hover:bg-card-elevated; }
   .home-match-table th { @apply px-4; }
   .home-match-table td { @apply px-4 py-4; }
-  .settings-form label { @apply normal-case tracking-normal text-slate-300; }
+
+  /* ── Profile ────────────────────────────────────────────────────────────── */
+  .profile-masthead { @apply flex flex-col justify-between gap-6 py-10 lg:flex-row lg:items-center lg:gap-10; }
+  .profile-metrics { @apply grid grid-cols-2 gap-y-6 border-b border-ink/10 py-8 sm:grid-cols-4; }
+  .profile-metrics > div { @apply border-l border-ink/10 pl-6 first:border-0 first:pl-0 sm:pl-8; }
+  .profile-metrics dt { @apply text-sm text-ink-3; }
+  .profile-metrics dd { @apply stat-figure mt-3 text-5xl text-ink; }
+  .profile-analytics { @apply grid gap-10 py-9 xl:grid-cols-2 xl:gap-12; }
+  .profile-analytics > section + section { @apply border-t border-ink/10 pt-8 xl:border-l xl:border-t-0 xl:pl-12 xl:pt-0; }
+
+  /* ── Forms ──────────────────────────────────────────────────────────────── */
+  .auth-form input { @apply text-sm; }
+  /* Some auth labels ship upper-cased in the translations (they double as mobile captions). */
+  .auth-form label { @apply text-sm font-medium lowercase tracking-normal text-ink-2 first-letter:uppercase; }
+  .settings-form label { @apply normal-case tracking-normal text-ink-2; }
+  /* Native option lists take the select's colours on Chromium; keep them on the theme surface. */
+  select, option, optgroup { background-color: rgb(var(--card)); color: rgb(var(--ink)); }
 }
+
+/* Big Shoulders has no Cyrillic; Russian and Ukrainian set titles and figures in Onest instead
+   of letting the browser mix two faces inside one word. */
+:lang(ru) .font-display, :lang(uk) .font-display,
+:lang(ru) .web-page-title, :lang(uk) .web-page-title,
+:lang(ru) .stat-figure, :lang(uk) .stat-figure { font-family: Onest, system-ui, sans-serif; letter-spacing: -0.025em; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
 @layer utilities {
-  /* Used by scrollable panels that shouldn't show a scrollbar (chat, tab strips) —
-     the mobile equivalent of showsVerticalScrollIndicator={false}. */
+  /* Scrollable panels that shouldn't show a scrollbar (chat, tab strips). */
   .no-scrollbar {
     scrollbar-width: none;
     -ms-overflow-style: none;

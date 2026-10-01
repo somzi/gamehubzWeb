@@ -43,8 +43,8 @@ export default function TeamRedirectPage() {
     if (failed) {
         return (
             <div className="flex flex-col items-center justify-center py-24 px-6">
-                <p className="text-white font-semibold text-lg text-center">{i18n.t("team:dashboard.teamNotFound")}</p>
-                <p className="text-slate-500 mt-2 text-center text-sm">
+                <p className="text-ink font-semibold text-lg text-center">{i18n.t("team:dashboard.teamNotFound")}</p>
+                <p className="text-ink-4 mt-2 text-center text-sm">
                     {i18n.t("web:copy.expiredTeamLink")}{' '}</p>
             </div>
         );

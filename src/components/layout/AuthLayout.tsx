@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Globe2, Trophy, Users } from 'lucide-react';
+import { ArrowLeft, Globe2, Trophy, Users } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../i18n/useLanguage';
 import logo from '../../assets/logo.png';
@@ -11,26 +11,28 @@ export function AuthLayout({ children, showBack, backTo, align = 'center', class
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { options, language, change } = useLanguage();
-    return <div className="min-h-screen bg-background lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(480px,1fr)]">
+    return <div className="min-h-screen bg-card lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(480px,1fr)]">
         <DialogAccessibility />
-        <aside className="relative hidden min-h-screen overflow-hidden border-r border-white/[0.08] bg-background-deep lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-12">
-            <Link to="/login" className="relative z-10 flex w-fit items-center gap-3"><img src={logo} alt="" className="h-10 w-10 rounded-xl" /><span className="text-xl font-semibold tracking-tight text-white">GameHubz<span className="text-primary">.</span></span></Link>
-            <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[.13]" style={{backgroundImage:'linear-gradient(#5DE4AD18 1px, transparent 1px), linear-gradient(90deg, #5DE4AD18 1px, transparent 1px)',backgroundSize:'64px 64px'}} />
-            <div aria-hidden className="pointer-events-none absolute right-[-190px] top-[12%] h-[700px] w-[700px] rounded-full border border-primary/10 shadow-[0_0_120px_20px_rgba(93,228,173,0.035)]"><div className="absolute inset-16 rounded-full border border-primary/10" /><div className="absolute inset-32 rounded-full border border-primary/10" /><div className="absolute inset-48 rounded-full border border-primary/10" /></div>
-            <div className="relative z-10 my-12 max-w-xl">
-                <div className="mb-10 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary"><span className="h-1.5 w-1.5 rounded-full bg-primary" />{t('web:redesign.authCaption')}</div>
-                <h2 className="text-5xl font-medium leading-[1.08] tracking-[-.045em] text-white xl:text-6xl">{t('web:redesign.authTitle')}</h2>
-                <p className="mt-7 max-w-sm text-base leading-7 text-slate-400">{t('web:redesign.authBody')}</p>
-                <div className="mt-12 flex flex-wrap gap-3">
-                    {[[Trophy, t('common:nav.tournaments')], [Users, t('common:nav.hubs')], [Globe2, t('common:nav.social')]].map(([Icon, label]) => { const Symbol = Icon as typeof Trophy; return <span key={String(label)} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs text-slate-300"><Symbol size={16} className="text-primary" />{String(label)}</span>; })}
-                </div>
+        {/* Brand side: the pine scoreboard surface from the app's next-match panel, with its
+            halfway line and centre circle — the first thing a player sees is a pitch. */}
+        <aside className="relative isolate hidden min-h-screen overflow-hidden bg-pine text-white lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14">
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-px bg-white/[0.06]" />
+            <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.06]" />
+            <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/10" />
+            <Link to="/login" className="flex w-fit items-center gap-3"><img src={logo} alt="" className="h-10 w-10 rounded-lg" /><span className="font-display text-[26px] font-bold leading-none">GameHubz</span></Link>
+            <div className="my-12 max-w-xl">
+                <h2 className="font-display text-[64px] font-bold leading-[0.92] text-white xl:text-[80px]">{t('web:redesign.authTitle')}</h2>
+                <p className="mt-8 max-w-sm text-base leading-7 text-white/70">{t('web:redesign.authBody')}</p>
+                <ul className="mt-12 flex flex-wrap gap-x-8 gap-y-3 text-sm text-white/80">
+                    {[[Trophy, t('common:nav.tournaments')], [Users, t('common:nav.hubs')], [Globe2, t('common:nav.social')]].map(([Icon, label]) => { const Symbol = Icon as typeof Trophy; return <li key={String(label)} className="flex items-center gap-2.5"><Symbol size={17} className="text-mint" />{String(label)}</li>; })}
+                </ul>
             </div>
-            <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-6 text-xs text-slate-500"><span>GameHubz</span><ArrowUpRight size={16} className="text-primary" /></div>
+            <p className="border-t border-white/10 pt-6 text-sm text-white/50">{t('web:redesign.authCaption')}</p>
         </aside>
         <div className="flex min-h-screen flex-col">
             <header className="flex h-20 shrink-0 items-center justify-between gap-4 px-6 sm:px-10">
-                {showBack ? <button type="button" onClick={() => backTo ? navigate(backTo) : navigate(-1)} aria-label={t('tournament:manage.goBack')} className="web-icon-button"><ArrowLeft size={18} /></button> : <Link to="/login" className="flex items-center gap-2 text-base font-semibold text-white lg:invisible"><img src={logo} alt="" className="h-8 w-8 rounded-lg" />GameHubz</Link>}
-                <select aria-label={t('settings:language')} value={language} onChange={event => { void change(event.target.value as typeof language); }} className="rounded-lg border border-white/10 bg-card px-3 py-2 text-xs text-slate-300 outline-none focus:border-primary">
+                {showBack ? <button type="button" onClick={() => backTo ? navigate(backTo) : navigate(-1)} aria-label={t('tournament:manage.goBack')} className="web-icon-button"><ArrowLeft size={18} /></button> : <Link to="/login" className="flex items-center gap-2.5 lg:invisible"><img src={logo} alt="" className="h-8 w-8 rounded-lg" /><span className="font-display text-[22px] font-bold leading-none text-ink">GameHubz</span></Link>}
+                <select aria-label={t('settings:language')} value={language} onChange={event => { void change(event.target.value as typeof language); }} className="h-9 rounded-lg border border-ink/10 bg-card px-3 text-sm text-ink-2 outline-none focus:border-primary">
                     {options.map(option => <option key={option.code} value={option.code}>{option.label}</option>)}
                 </select>
             </header>

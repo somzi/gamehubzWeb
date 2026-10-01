@@ -238,7 +238,7 @@ export function SwapParticipantModal({
     return (
         <>
             <div
-                className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 animate-fade-in"
+                className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-pine/40 backdrop-blur-[3px] animate-fade-in"
                 role="dialog"
                 aria-modal="true"
                 aria-label={i18n.t("tournament:swap.replacePlayer")}
@@ -251,31 +251,31 @@ export function SwapParticipantModal({
                 />
 
                 <div
-                    className="relative bg-card w-full sm:max-w-lg max-h-[92vh] rounded-t-[32px] sm:rounded-2xl border-t border-x sm:border border-white/[0.07] overflow-hidden flex flex-col animate-slide-up"
+                    className="relative bg-card w-full sm:max-w-lg max-h-[92vh] rounded-t-xl sm:rounded-xl border-t border-x sm:border border-ink/[0.07] overflow-hidden flex flex-col animate-slide-up"
                 >
                     {/* Grab handle — phone sheet affordance only. */}
                     <div className="flex justify-center pt-3 pb-3 sm:hidden">
-                        <span aria-hidden className="w-10 h-1 rounded-full bg-white/15" />
+                        <span aria-hidden className="w-10 h-1 rounded-full bg-ink/15" />
                     </div>
 
                     {/* ── Header ─────────────────────────────────────────────────────── */}
-                    <div className="px-5 pb-4 pt-4 sm:pt-5 flex flex-row items-center gap-3 border-b border-white/[0.05] shrink-0">
+                    <div className="px-5 pb-4 pt-4 sm:pt-5 flex flex-row items-center gap-3 border-b border-ink/[0.05] shrink-0">
                         <span
-                            className="w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center"
+                            className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center"
                             style={{ backgroundColor: withAlpha(accent, 0.12), border: `1px solid ${withAlpha(accent, 0.22)}`, color: accent }}
                         >
                             <ArrowLeftRight size={21} />
                         </span>
                         <div className="flex-1 min-w-0">
-                            <h2 className="text-white text-lg font-semibold truncate">{i18n.t("tournament:swap.replacePlayer")}</h2>
-                            <p className="text-slate-500 text-[11px] mt-0.5 line-clamp-2">
+                            <h2 className="text-ink text-lg font-semibold truncate">{i18n.t("tournament:swap.replacePlayer")}</h2>
+                            <p className="text-ink-4 text-[11px] mt-0.5 line-clamp-2">
                                 {i18n.t("tournament:swap.replaceHint")}{' '}</p>
                         </div>
                         <button
                             type="button"
                             onClick={submitting ? undefined : onClose}
                             aria-label={i18n.t("common:close")}
-                            className="w-9 h-9 shrink-0 rounded-full bg-white/[0.05] flex items-center justify-center text-slate-400 hover:text-foreground transition-colors"
+                            className="w-9 h-9 shrink-0 rounded-full bg-ink/[0.05] flex items-center justify-center text-ink-3 hover:text-foreground transition-colors"
                         >
                             <X size={18} />
                         </button>
@@ -284,11 +284,11 @@ export function SwapParticipantModal({
                     <div className="flex-1 overflow-y-auto pb-2">
                         {/* ── Outgoing player + verdict ───────────────────────────────── */}
                         <div className="px-5 pt-4">
-                            <p className="text-[10px] font-semibold uppercase tracking-[1.6px] text-slate-500 mb-2.5">{i18n.t("tournament:swap.leaving")}</p>
+                            <p className="text-xs font-semibold text-ink-4 mb-2.5">{i18n.t("tournament:swap.leaving")}</p>
 
                             <div
-                                className="relative rounded-2xl overflow-hidden"
-                                style={{ backgroundColor: 'rgba(255,255,255,0.025)', border: `1px solid ${withAlpha(accent, 0.18)}` }}
+                                className="relative rounded-xl overflow-hidden"
+                                style={{ backgroundColor: 'rgb(var(--ink) / 0.033)', border: `1px solid ${withAlpha(accent, 0.18)}` }}
                             >
                                 <span
                                     aria-hidden
@@ -308,20 +308,20 @@ export function SwapParticipantModal({
                                         />
                                     </span>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-white font-semibold text-[15px] truncate">
+                                        <p className="text-ink font-semibold text-[15px] truncate">
                                             {eligibility?.username || outgoing?.username || i18n.t("common:player")}
                                         </p>
                                         {loadingEligibility ? (
-                                            <p className="text-slate-500 text-[11px] mt-1">{i18n.t("web:copy.checkingEligibility")}</p>
+                                            <p className="text-ink-4 text-[11px] mt-1">{i18n.t("web:copy.checkingEligibility")}</p>
                                         ) : meter ? (
-                                            <p className="text-slate-400 text-[11px] mt-1">
+                                            <p className="text-ink-3 text-[11px] mt-1">
                                                 {i18n.t('tournament:swap.meterPlayed', { played: meter.playedMatches, count: meter.totalMatches })}
                                             </p>
                                         ) : null}
                                     </div>
 
                                     {loadingEligibility ? (
-                                        <Loader2 size={18} className="animate-spin text-slate-400 shrink-0" />
+                                        <Loader2 size={18} className="animate-spin text-ink-3 shrink-0" />
                                     ) : eligibility ? (
                                         <span
                                             className="shrink-0 px-2.5 py-1 rounded-full flex flex-row items-center gap-1"
@@ -338,7 +338,7 @@ export function SwapParticipantModal({
                                 {/* Progress meter — only meaningful once there are fixtures to play. */}
                                 {meter && meter.totalMatches > 0 && (
                                     <div className="relative px-4 pb-4">
-                                        <div className="h-1.5 rounded-full overflow-hidden bg-white/[0.07]">
+                                        <div className="h-1.5 rounded-full overflow-hidden bg-ink/[0.07]">
                                             <div
                                                 className="h-full rounded-full"
                                                 style={{ width: `${meter.fill}%`, backgroundColor: accent }}
@@ -347,7 +347,7 @@ export function SwapParticipantModal({
                                         <div className="flex flex-row items-center justify-between mt-2">
                                             <span className="text-[10px] font-bold" style={{ color: accent }}>
                                                 {meter.playedPercent}{i18n.t("web:copy.percentPlayed")}{' '}</span>
-                                            <span className="text-[10px] font-bold text-slate-500">
+                                            <span className="text-[10px] font-bold text-ink-4">
                                                 {meter.allowsPartiallyPlayed && meter.limit !== null
                                                     ? i18n.t("tournament:swap.limitPercent", { limit: meter.limit })
                                                     : i18n.t("tournament:swap.mustBeUnplayed")}
@@ -359,9 +359,9 @@ export function SwapParticipantModal({
 
                             {/* Why it's blocked, in the backend's own words. */}
                             {(eligibilityError || (blocked && eligibility?.blockReason)) && (
-                                <div className="flex flex-row items-start gap-2.5 mt-3 p-3.5 rounded-2xl bg-red-500/[0.08] border border-red-500/20">
+                                <div className="flex flex-row items-start gap-2.5 mt-3 p-3.5 rounded-xl bg-red-500/[0.08] border border-red-500/20">
                                     <Info size={16} className="text-destructive shrink-0 mt-0.5" />
-                                    <p className="flex-1 text-[12px] leading-[17px] text-red-200">
+                                    <p className="flex-1 text-[12px] leading-[17px] text-destructive">
                                         {eligibilityError || eligibility?.blockReason}
                                     </p>
                                 </div>
@@ -372,29 +372,29 @@ export function SwapParticipantModal({
                         {eligibility?.canSwap && (
                             <div className="px-5 pt-5">
                                 <div className="flex flex-row items-center justify-between mb-2.5">
-                                    <p className="text-[10px] font-semibold uppercase tracking-[1.6px] text-slate-500">{i18n.t("tournament:swap.comingIn")}</p>
+                                    <p className="text-xs font-semibold text-ink-4">{i18n.t("tournament:swap.comingIn")}</p>
                                     {selected && (
                                         <button
                                             type="button"
                                             onClick={() => setSelected(null)}
-                                            className="text-[11px] font-bold text-slate-400 hover:text-foreground transition-colors"
+                                            className="text-[11px] font-bold text-ink-3 hover:text-foreground transition-colors"
                                         >
                                             {i18n.t("tournament:swap.clear")}{' '}</button>
                                     )}
                                 </div>
 
                                 {/* Search */}
-                                <div className="flex flex-row items-center gap-2.5 h-12 px-3.5 rounded-2xl mb-3 bg-white/[0.04] border border-white/[0.08]">
-                                    <Search size={17} className="text-slate-500 shrink-0" />
+                                <div className="flex flex-row items-center gap-2.5 h-12 px-3.5 rounded-xl mb-3 bg-ink/[0.04] border border-ink/[0.08]">
+                                    <Search size={17} className="text-ink-4 shrink-0" />
                                     <input
                                         value={search}
                                         onChange={e => setSearch(e.target.value)}
                                         placeholder={i18n.t("tournament:swap.searchHubMembers")}
                                         autoComplete="off"
-                                        className="flex-1 min-w-0 bg-transparent text-[14px] text-white outline-none placeholder:text-slate-500"
+                                        className="flex-1 min-w-0 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-4"
                                     />
                                     {search.length > 0 && (
-                                        <button type="button" onClick={() => setSearch('')} aria-label={i18n.t("web:copy.clearSearch")} className="text-slate-600 hover:text-slate-400">
+                                        <button type="button" onClick={() => setSearch('')} aria-label={i18n.t("web:copy.clearSearch")} className="text-ink-5 hover:text-ink-3">
                                             <X size={17} />
                                         </button>
                                     )}
@@ -405,12 +405,12 @@ export function SwapParticipantModal({
                                         <Loader2 size={20} className="animate-spin text-primary" />
                                     </div>
                                 ) : candidates.length === 0 ? (
-                                    <div className="flex flex-col items-center py-9 px-6 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
-                                        <UserRoundMinus size={34} className="text-slate-600" />
-                                        <p className="text-slate-400 text-[13px] font-bold mt-3 text-center">
+                                    <div className="flex flex-col items-center py-9 px-6 rounded-xl bg-ink/[0.02] border border-ink/[0.06]">
+                                        <UserRoundMinus size={34} className="text-ink-5" />
+                                        <p className="text-ink-3 text-[13px] font-bold mt-3 text-center">
                                             {search.trim() ? i18n.t("tournament:swap.noMemberMatches") : i18n.t("tournament:swap.noMembersLeft")}
                                         </p>
-                                        <p className="text-slate-600 text-[11px] mt-1.5 text-center leading-4">
+                                        <p className="text-ink-5 text-[11px] mt-1.5 text-center leading-4">
                                             Everyone already in this tournament is hidden from the list.
                                         </p>
                                     </div>
@@ -425,17 +425,17 @@ export function SwapParticipantModal({
                                                     key={candidate.userId}
                                                     type="button"
                                                     onClick={() => setSelected(isSelected ? null : candidate)}
-                                                    className="flex flex-row items-center gap-3 p-3 rounded-2xl text-left transition-transform active:scale-[0.98]"
+                                                    className="flex flex-row items-center gap-3 p-3 rounded-xl text-left transition-transform active:scale-[0.98]"
                                                     style={{
-                                                        backgroundColor: isSelected ? 'rgba(16,185,129,0.10)' : 'rgba(255,255,255,0.025)',
-                                                        border: `1px solid ${isSelected ? 'rgba(16,185,129,0.40)' : 'rgba(255,255,255,0.06)'}`,
+                                                        backgroundColor: isSelected ? 'rgba(11,132,87,0.10)' : 'rgb(var(--ink) / 0.033)',
+                                                        border: `1px solid ${isSelected ? 'rgba(11,132,87,0.40)' : 'rgb(var(--ink) / 0.078)'}`,
                                                     }}
                                                 >
                                                     <PlayerAvatar src={candidate.avatarUrl ?? undefined} name={candidate.username} size="sm" />
                                                     <div className="flex-1 min-w-0">
-                                                        <p className="text-white font-bold text-[14px] truncate">{candidate.username}</p>
+                                                        <p className="text-ink font-bold text-[14px] truncate">{candidate.username}</p>
                                                         <p
-                                                            className="text-[10px] font-semibold uppercase tracking-wider mt-0.5"
+                                                            className="text-xs font-semibold mt-0.5"
                                                             style={{ color: roleAccent }}
                                                         >
                                                             {ROLE_LABELS[candidate.hubRole] ?? i18n.t("hub:role.member")}
@@ -444,8 +444,8 @@ export function SwapParticipantModal({
                                                     <span
                                                         className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center"
                                                         style={{
-                                                            backgroundColor: isSelected ? COLORS.primary : 'rgba(255,255,255,0.05)',
-                                                            border: `1px solid ${isSelected ? COLORS.primary : 'rgba(255,255,255,0.12)'}`,
+                                                            backgroundColor: isSelected ? COLORS.primary : 'rgb(var(--ink) / 0.065)',
+                                                            border: `1px solid ${isSelected ? COLORS.primary : 'rgb(var(--ink) / 0.156)'}`,
                                                             color: COLORS.primaryForeground,
                                                         }}
                                                     >
@@ -460,12 +460,12 @@ export function SwapParticipantModal({
                                                 type="button"
                                                 onClick={() => loadCandidates(search.trim(), page + 1)}
                                                 disabled={loadingMore}
-                                                className="h-11 rounded-2xl flex items-center justify-center mt-1 bg-white/[0.035] border border-white/[0.07] disabled:opacity-60"
+                                                className="h-11 rounded-xl flex items-center justify-center mt-1 bg-ink/[0.035] border border-ink/[0.07] disabled:opacity-60"
                                             >
                                                 {loadingMore ? (
-                                                    <Loader2 size={18} className="animate-spin text-slate-400" />
+                                                    <Loader2 size={18} className="animate-spin text-ink-3" />
                                                 ) : (
-                                                    <span className="text-slate-300 font-bold text-[12px]">{i18n.t("tournament:swap.loadMore")}</span>
+                                                    <span className="text-ink-2 font-bold text-[12px]">{i18n.t("tournament:swap.loadMore")}</span>
                                                 )}
                                             </button>
                                         )}
@@ -477,28 +477,28 @@ export function SwapParticipantModal({
 
                     {/* ── Confirm bar ─────────────────────────────────────────────────── */}
                     {eligibility?.canSwap && (
-                        <div className="px-5 pt-3 pb-4 border-t border-white/[0.05] shrink-0">
+                        <div className="px-5 pt-3 pb-4 border-t border-ink/[0.05] shrink-0">
                             {/* Live "A → B" preview so the direction of the swap is never ambiguous. */}
                             {selected && (
                                 <div className="flex flex-row items-center justify-center gap-2.5 mb-3 min-w-0">
-                                    <span className="text-slate-400 text-[12px] font-bold truncate">
+                                    <span className="text-ink-3 text-[12px] font-bold truncate">
                                         {eligibility.username || outgoing?.username}
                                     </span>
                                     <ArrowRight size={14} className="text-primary shrink-0" />
-                                    <span className="text-white text-[12px] font-semibold truncate">{selected.username}</span>
+                                    <span className="text-ink text-[12px] font-semibold truncate">{selected.username}</span>
                                 </div>
                             )}
 
                             {selected && eligibility.playedMatches > 0 && (
-                                <p className="text-slate-500 text-[11px] text-center mb-3 leading-4">
+                                <p className="text-ink-4 text-[11px] text-center mb-3 leading-4">
                                     {i18n.t('tournament:swap.inheritsSummary', { name: selected.username, count: eligibility.playedMatches })}
                                 </p>
                             )}
 
                             {submitError && (
-                                <div className="flex flex-row items-start gap-2 p-3 rounded-2xl mb-3 bg-red-500/[0.08] border border-red-500/20">
+                                <div className="flex flex-row items-start gap-2 p-3 rounded-xl mb-3 bg-red-500/[0.08] border border-red-500/20">
                                     <AlertCircle size={15} className="text-destructive shrink-0 mt-0.5" />
-                                    <p className="flex-1 text-[12px] leading-[17px] text-red-200">{submitError}</p>
+                                    <p className="flex-1 text-[12px] leading-[17px] text-destructive">{submitError}</p>
                                 </div>
                             )}
 
@@ -506,11 +506,11 @@ export function SwapParticipantModal({
                                 type="button"
                                 onClick={() => selected && setConfirming(true)}
                                 disabled={!selected || submitting}
-                                className="w-full h-14 rounded-2xl flex flex-row items-center justify-center gap-2 transition-transform active:scale-[0.98] disabled:active:scale-100"
+                                className="w-full h-14 rounded-xl flex flex-row items-center justify-center gap-2 transition-transform active:scale-[0.98] disabled:active:scale-100"
                                 style={{
-                                    backgroundColor: !selected || submitting ? 'rgba(255,255,255,0.05)' : COLORS.primary,
-                                    border: `1px solid ${!selected || submitting ? 'rgba(255,255,255,0.08)' : COLORS.primary}`,
-                                    color: selected && !submitting ? COLORS.primaryForeground : '#64748B',
+                                    backgroundColor: !selected || submitting ? 'rgb(var(--ink) / 0.065)' : COLORS.primary,
+                                    border: `1px solid ${!selected || submitting ? 'rgb(var(--ink) / 0.104)' : COLORS.primary}`,
+                                    color: selected && !submitting ? COLORS.primaryForeground : 'rgb(var(--ink-4))',
                                 }}
                             >
                                 {submitting ? (

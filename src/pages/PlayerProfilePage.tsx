@@ -74,11 +74,11 @@ export default function PlayerProfilePage() {
             <div>
                 <PageHeader title={i18n.t("profile:playerProfile")} showBack backTo="/social" />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
-                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
+                    <div className="w-16 h-16 rounded-xl bg-amber-500/10 flex items-center justify-center mb-4">
                         <WifiOff size={28} className="text-warning" />
                     </div>
-                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
-                    <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
+                    <p className="text-sm text-warning text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                    <p className="text-xs text-ink-5 text-center">{i18n.t("web:copy.offlineHint")}</p>
                 </div>
             </div>
         );
@@ -124,7 +124,7 @@ export default function PlayerProfilePage() {
     return (
         <div className="pb-8">
             <div className="desktop-content">
-                <Link to="/social" className="mt-6 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white"><ArrowLeft size={15} />{i18n.t("common:back")}</Link>
+                <Link to="/social" className="mt-6 inline-flex items-center gap-2 text-sm text-ink-3 hover:text-ink"><ArrowLeft size={15} />{i18n.t("common:back")}</Link>
                 <ProfileIdentityCard
                     username={username}
                     nickName={userInfo.nickName || username || i18n.t("web:copy.noNickname")}
@@ -141,7 +141,7 @@ export default function PlayerProfilePage() {
                 />
 
                 <div className="min-w-0">
-                    <div className="mb-2 border-b border-white/10">
+                    <div className="mb-2 border-b border-ink/10">
                         <PremiumTabs variant="underline" tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
                     </div>
 

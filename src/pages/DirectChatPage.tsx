@@ -30,7 +30,7 @@ const PAGE_SIZE = 30;
 const RECONNECT_BACKFILL = 100;
 
 /** Header seed handed over by the chat list / friends list so the page paints before the fetch. */
-interface HeaderSeed {
+export interface HeaderSeed {
     otherUserId?: string;
     otherUsername: string;
     otherNickname?: string | null;
@@ -45,15 +45,28 @@ interface HeaderSeed {
  * chat first. The header seed travels in router state rather than navigation params.
  */
 export default function DirectChatPage() {
-    useTranslation();
-    const { chatId: routeChatId, otherUserId } = useParams();
+    const { chatId, otherUserId } = useParams();
     const location = useLocation();
+    const header = (location.state as { header?: HeaderSeed } | null)?.header;
+    return <DirectChatView chatId={chatId} otherUserId={otherUserId} header={header} />;
+}
+
+/**
+ * The conversation itself. The /chat routes render it full height; on a desktop-width Social page
+ * it is embedded as the right-hand pane next to the chat list (`embedded`: no back arrow, fills
+ * its parent, leaves the document title alone).
+ */
+export function DirectChatView({ chatId: routeChatId, otherUserId, header, embedded = false }: {
+    chatId?: string;
+    otherUserId?: string;
+    header?: HeaderSeed;
+    embedded?: boolean;
+}) {
+    useTranslation();
     const navigate = useNavigate();
     const { user } = useAuth();
     const queryClient = useQueryClient();
     const myUserId = user?.id;
-
-    const header = (location.state as { header?: HeaderSeed } | null)?.header;
 
     const [chat, setChat] = useState<DirectChat | null>(null);
     const [messages, setMessages] = useState<DirectMessage[]>([]);
@@ -67,7 +80,7 @@ export default function DirectChatPage() {
 
     // The seed (when there is one) names the other person before the fetch resolves, so a chat
     // opened from the list titles its tab immediately instead of flashing the generic label.
-    useDocumentTitle(chat ? i18n.t("web:copy.chatWith", { name: chat.otherUsername }) : i18n.t("match:chat.chat"));
+    useDocumentTitle(embedded ? i18n.t("common:nav.social") : chat ? i18n.t("web:copy.chatWith", { name: chat.otherUsername }) : i18n.t("match:chat.chat"));
 
     const scrollRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -358,14 +371,15 @@ export default function DirectChatPage() {
         }
     }, [chat?.id, input, sending, queryClient, scrollToBottom]);
 
-    const goBack = () => {
+    const goBack = embedded ? undefined : () => {
         if (window.history.state?.idx > 0) navigate(-1);
         else navigate('/social?tab=chats');
     };
+    const frame = embedded ? 'flex h-full min-h-0 flex-col' : 'flex flex-col h-[calc(100dvh-140px)] md:h-[calc(100dvh-64px)]';
 
     if (loading) {
         return (
-            <div className="flex flex-col h-[calc(100dvh-156px)] md:h-[calc(100dvh-80px)]">
+            <div className={frame}>
                 <ChatHeader onBack={goBack} chat={null} />
                 <div className="flex-1 flex items-center justify-center">
                     <Loader2 size={32} className="animate-spin text-primary" />
@@ -376,11 +390,11 @@ export default function DirectChatPage() {
 
     if (error || !chat) {
         return (
-            <div className="flex flex-col h-[calc(100dvh-156px)] md:h-[calc(100dvh-80px)]">
+            <div className={frame}>
                 <ChatHeader onBack={goBack} chat={null} />
                 <div className="flex-1 flex flex-col items-center justify-center px-6">
                     <AlertCircle size={48} className="text-destructive" />
-                    <p className="text-red-400 mt-4 text-center font-bold">{error || i18n.t("match:chat.notAvailable")}</p>
+                    <p className="text-destructive mt-4 text-center font-bold">{error || i18n.t("match:chat.notAvailable")}</p>
                 </div>
             </div>
         );
@@ -389,7 +403,7 @@ export default function DirectChatPage() {
     return (
         // The column is pinned to the viewport so the composer stays put and only the message list
         // scrolls — the mobile screen gets that from its flex layout + KeyboardAvoider.
-        <div className="flex flex-col h-[calc(100dvh-156px)] md:h-[calc(100dvh-80px)]">
+        <div className={frame}>
             <ChatHeader
                 onBack={goBack}
                 chat={chat}
@@ -397,14 +411,14 @@ export default function DirectChatPage() {
             />
 
             <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
-                <div className="mx-auto w-full max-w-3xl">
+                <div className={cn("mx-auto w-full", !embedded && "max-w-3xl")}>
                     {hasMore && (
                         <div className="flex items-center justify-center py-2.5">
                             <button
                                 type="button"
                                 onClick={loadEarlier}
                                 disabled={loadingMore}
-                                className="text-slate-400 text-[11px] font-bold uppercase tracking-widest hover:text-foreground transition-colors disabled:opacity-60"
+                                className="text-ink-3 text-xs font-bold hover:text-foreground transition-colors disabled:opacity-60"
                             >
                                 {loadingMore ? <Loader2 size={16} className="animate-spin" /> : i18n.t("match:chat.loadEarlier")}
                             </button>
@@ -413,11 +427,11 @@ export default function DirectChatPage() {
 
                     {messages.length === 0 ? (
                         <div className="flex flex-col items-center mt-32 px-6">
-                            <div className="w-20 h-20 rounded-2xl bg-white/[0.03] flex items-center justify-center mb-4 text-[#1E293B]">
+                            <div className="w-20 h-20 rounded-xl bg-ink/[0.03] flex items-center justify-center mb-4 text-ink-5">
                                 <MessagesSquare size={36} />
                             </div>
-                            <p className="text-white font-semibold text-base">{i18n.t("web:copy.startConversation")}</p>
-                            <p className="text-slate-500 text-xs text-center font-medium mt-1">
+                            <p className="text-ink font-semibold text-base">{i18n.t("web:copy.startConversation")}</p>
+                            <p className="text-ink-4 text-xs text-center font-medium mt-1">
                                 {i18n.t("web:copy.sayHi")}{' '}{chat.otherUsername}
                             </p>
                         </div>
@@ -441,18 +455,18 @@ export default function DirectChatPage() {
                 </div>
             </div>
 
-            <div className="border-t border-white/[0.04] bg-background-deep px-3 pt-3 pb-3">
-                <form onSubmit={send} className="mx-auto w-full max-w-3xl">
+            <div className="border-t border-ink/[0.08] bg-card px-5 py-3">
+                <form onSubmit={send} className={cn("mx-auto w-full", !embedded && "max-w-3xl")}>
                     {sendError && (
-                        <div className="flex flex-row items-center bg-red-500/10 border border-red-500/25 rounded-2xl px-3 py-2 mb-2 gap-2">
-                            <AlertCircle size={16} className="text-red-400 shrink-0" />
-                            <p className="text-red-300 text-xs font-bold flex-1 min-w-0 line-clamp-2">{sendError}</p>
-                            <button type="button" onClick={() => setSendError(null)} aria-label={i18n.t("web:copy.dismiss")} className="text-red-400 shrink-0">
+                        <div className="flex flex-row items-center bg-red-500/10 border border-red-500/25 rounded-xl px-3 py-2 mb-2 gap-2">
+                            <AlertCircle size={16} className="text-destructive shrink-0" />
+                            <p className="text-destructive text-xs font-bold flex-1 min-w-0 line-clamp-2">{sendError}</p>
+                            <button type="button" onClick={() => setSendError(null)} aria-label={i18n.t("web:copy.dismiss")} className="text-destructive shrink-0">
                                 <X size={14} />
                             </button>
                         </div>
                     )}
-                    <div className="flex flex-row items-end gap-2 bg-card border border-white/[0.06] rounded-2xl px-3 py-1.5 min-h-[52px]">
+                    <div className="flex flex-row items-end gap-2 bg-background border border-ink/15 rounded-xl px-3 py-1.5 min-h-[52px] focus-within:border-primary/50">
                         <textarea
                             ref={inputRef}
                             value={input}
@@ -467,7 +481,7 @@ export default function DirectChatPage() {
                             }}
                             rows={1}
                             placeholder={i18n.t("match:card.typeAMessage")}
-                            className="flex-1 min-w-0 resize-none bg-transparent text-white text-[15px] py-2 px-1 outline-none placeholder:text-[#475569] max-h-[120px]"
+                            className="flex-1 min-w-0 resize-none bg-transparent text-ink text-[15px] py-2 px-1 outline-none placeholder:text-ink-5 max-h-[120px]"
                         />
                         <button
                             type="submit"
@@ -475,12 +489,12 @@ export default function DirectChatPage() {
                             aria-label={i18n.t("web:copy.sendMessage")}
                             className={cn(
                                 'w-11 h-11 shrink-0 rounded-full flex items-center justify-center transition-opacity',
-                                input.trim() && !sending ? 'bg-emerald-500 hover:opacity-90' : 'bg-white/5',
+                                input.trim() && !sending ? 'bg-emerald-500 hover:opacity-90' : 'bg-ink/5',
                             )}
                         >
                             {sending
-                                ? <Loader2 size={18} className="animate-spin text-white" />
-                                : <Send size={18} className={input.trim() ? 'text-white' : 'text-[#475569]'} />}
+                                ? <Loader2 size={18} className="animate-spin text-ink" />
+                                : <Send size={18} className={input.trim() ? 'text-ink' : 'text-ink-5'} />}
                         </button>
                     </div>
                 </form>
@@ -498,21 +512,24 @@ function ChatHeader({
     chat,
     onOpenProfile,
 }: {
-    onBack: () => void;
+    /** Absent when the chat is embedded beside its list — there is nowhere to go back to. */
+    onBack?: () => void;
     chat: DirectChat | null;
     onOpenProfile?: () => void;
 }) {
     useTranslation();
     return (
-        <div className="flex flex-row items-center px-3 py-3 border-b border-white/[0.04] bg-background-deep shrink-0">
-            <button
-                type="button"
-                onClick={onBack}
-                aria-label={i18n.t("tournament:manage.goBack")}
-                className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center text-foreground hover:bg-white/5 transition-colors"
-            >
-                <ArrowLeft size={24} />
-            </button>
+        <div className="flex flex-row items-center gap-1 px-5 py-3 border-b border-ink/[0.08] bg-card shrink-0">
+            {onBack && (
+                <button
+                    type="button"
+                    onClick={onBack}
+                    aria-label={i18n.t("tournament:manage.goBack")}
+                    className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center text-ink-2 hover:bg-ink/5 transition-colors"
+                >
+                    <ArrowLeft size={20} />
+                </button>
+            )}
 
             {chat ? (
                 <button
@@ -522,14 +539,14 @@ function ChatHeader({
                 >
                     <PlayerAvatar src={chat.otherAvatarUrl ?? undefined} name={chat.otherUsername} size="md" />
                     <span className="ml-3 flex-1 min-w-0">
-                        <span className="block text-white font-semibold text-base truncate">{chat.otherUsername}</span>
+                        <span className="block text-ink font-semibold text-base truncate">{chat.otherUsername}</span>
                         {chat.otherNickname && (
-                            <span className="block text-slate-500 text-xs font-medium truncate">{chat.otherNickname}</span>
+                            <span className="block text-ink-4 text-xs font-medium truncate">{chat.otherNickname}</span>
                         )}
                     </span>
                 </button>
             ) : (
-                <span className="text-white font-semibold text-lg ml-1">{i18n.t("match:chat.chat")}</span>
+                <span className="text-ink font-semibold text-lg ml-1">{i18n.t("match:chat.chat")}</span>
             )}
         </div>
     );
@@ -561,16 +578,16 @@ function MessageBubble({
             )}
             <div
                 className={cn(
-                    'max-w-[78%] rounded-[18px] px-3.5 py-2',
+                    'max-w-[78%] rounded-xl px-3.5 py-2',
                     isMine
                         ? 'bg-emerald-500 rounded-br-md'
-                        : 'bg-[#1A2438] border border-white/[0.04] rounded-bl-md',
+                        : 'bg-[#1A2438] border border-ink/[0.04] rounded-bl-md',
                 )}
             >
                 <p
                     className={cn(
                         'text-[14px] leading-5 whitespace-pre-wrap break-words',
-                        isMine ? 'text-slate-900 font-medium' : 'text-white',
+                        isMine ? 'text-ink font-medium' : 'text-ink',
                     )}
                 >
                     {message.content}
@@ -578,7 +595,7 @@ function MessageBubble({
                 <p
                     className={cn(
                         'text-[9px] mt-0.5 font-bold',
-                        isMine ? 'text-emerald-900/60 text-right' : 'text-slate-500',
+                        isMine ? 'text-primary/60 text-right' : 'text-ink-4',
                     )}
                 >
                     {formatMessageTime(message.sentAt)}
@@ -593,7 +610,7 @@ function DateBreak({ date }: { date: string }) {
     useTranslation();
     return (
         <div className="flex items-center justify-center my-3">
-            <span className="bg-white/[0.04] px-3 py-1 rounded-full text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+            <span className="bg-ink/[0.04] px-3 py-1 rounded-full text-ink-4 text-xs font-bold">
                 {formatDayLabel(date)}
             </span>
         </div>

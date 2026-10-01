@@ -58,7 +58,7 @@ export function SwapBracketModal({ visible, onClose, teams, onConfirm, busy }: S
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 animate-fade-in"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-pine/40 backdrop-blur-[3px] animate-fade-in"
             role="dialog"
             aria-modal="true"
             aria-label={i18n.t("tournament:swapBracket.title")}
@@ -70,30 +70,30 @@ export function SwapBracketModal({ visible, onClose, teams, onConfirm, busy }: S
                 onClick={busy ? undefined : onClose}
             />
 
-            <div className="relative bg-card w-full sm:max-w-md max-h-[85vh] rounded-t-[32px] sm:rounded-2xl border-t border-x sm:border border-white/[0.06] overflow-hidden flex flex-col animate-slide-up">
+            <div className="relative bg-card w-full sm:max-w-md max-h-[85vh] rounded-t-xl sm:rounded-xl border-t border-x sm:border border-ink/[0.06] overflow-hidden flex flex-col animate-slide-up">
                 {/* Header */}
-                <div className="px-6 pt-5 pb-4 border-b border-white/[0.05] shrink-0">
+                <div className="px-6 pt-5 pb-4 border-b border-ink/[0.05] shrink-0">
                     <div className="flex flex-row items-center gap-2.5">
                         <span
-                            className="w-9 h-9 shrink-0 rounded-2xl flex items-center justify-center"
+                            className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center"
                             style={{
-                                backgroundColor: 'rgba(99,102,241,0.12)',
-                                border: '1px solid rgba(99,102,241,0.25)',
-                                color: '#818CF8',
+                                backgroundColor: 'rgba(74,84,214,0.12)',
+                                border: '1px solid rgba(74,84,214,0.25)',
+                                color: 'rgb(var(--info))',
                             }}
                         >
                             <ArrowLeftRight size={18} />
                         </span>
                         <div className="flex-1 min-w-0">
-                            <h2 className="text-lg font-semibold text-white">{i18n.t("tournament:swapBracket.title")}</h2>
-                            <p className="text-[11px] text-slate-500 mt-0.5">
+                            <h2 className="text-lg font-semibold text-ink">{i18n.t("tournament:swapBracket.title")}</h2>
+                            <p className="text-[11px] text-ink-4 mt-0.5">
                                 {i18n.t("tournament:swapBracket.subtitle")}{' '}</p>
                         </div>
                         <button
                             type="button"
                             onClick={busy ? undefined : onClose}
                             aria-label={i18n.t("common:close")}
-                            className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full bg-white/[0.04] text-slate-400 hover:text-foreground transition-colors"
+                            className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full bg-ink/[0.04] text-ink-3 hover:text-foreground transition-colors"
                         >
                             <X size={18} />
                         </button>
@@ -103,7 +103,7 @@ export function SwapBracketModal({ visible, onClose, teams, onConfirm, busy }: S
                 {/* Team list */}
                 <div className="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-2">
                     {teams.length === 0 ? (
-                        <p className="text-slate-500 text-center py-8 px-6">
+                        <p className="text-ink-4 text-center py-8 px-6">
                             {i18n.t("tournament:swapBracket.noSwappable")}{' '}</p>
                     ) : (
                         teams.map(t => {
@@ -115,20 +115,20 @@ export function SwapBracketModal({ visible, onClose, teams, onConfirm, busy }: S
                                     type="button"
                                     onClick={() => toggle(t.id)}
                                     disabled={busy}
-                                    className="flex flex-row items-center gap-3 px-4 py-3 rounded-2xl border text-left transition-transform active:scale-[0.99] disabled:opacity-60"
+                                    className="flex flex-row items-center gap-3 px-4 py-3 rounded-xl border text-left transition-transform active:scale-[0.99] disabled:opacity-60"
                                     style={{
-                                        backgroundColor: isSel ? 'rgba(99,102,241,0.12)' : 'rgba(255,255,255,0.02)',
-                                        borderColor: isSel ? 'rgba(129,140,248,0.5)' : 'rgba(255,255,255,0.06)',
+                                        backgroundColor: isSel ? 'rgba(74,84,214,0.12)' : 'rgb(var(--ink) / 0.026)',
+                                        borderColor: isSel ? 'rgba(74,84,214,0.5)' : 'rgb(var(--ink) / 0.078)',
                                     }}
                                 >
-                                    <span className="w-7 h-7 shrink-0 rounded-lg flex items-center justify-center bg-white/[0.05] text-[11px] font-semibold text-slate-400">
+                                    <span className="w-7 h-7 shrink-0 rounded-lg flex items-center justify-center bg-ink/[0.05] text-[11px] font-semibold text-ink-3">
                                         {t.seed ?? '–'}
                                     </span>
-                                    <span className="flex-1 min-w-0 text-sm font-bold text-slate-100 truncate">{t.name}</span>
+                                    <span className="flex-1 min-w-0 text-sm font-bold text-ink-2 truncate">{t.name}</span>
                                     {role && (
                                         <span
-                                            className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[11px] font-semibold text-white"
-                                            style={{ backgroundColor: '#6366F1' }}
+                                            className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[11px] font-semibold text-ink"
+                                            style={{ backgroundColor: 'rgb(var(--info))' }}
                                         >
                                             {role}
                                         </span>
@@ -140,20 +140,20 @@ export function SwapBracketModal({ visible, onClose, teams, onConfirm, busy }: S
                 </div>
 
                 {/* Footer: live preview + CTA */}
-                <div className="px-6 pt-3 pb-7 border-t border-white/[0.05] flex flex-col gap-3 shrink-0">
+                <div className="px-6 pt-3 pb-7 border-t border-ink/[0.05] flex flex-col gap-3 shrink-0">
                     <div className="flex flex-row items-center justify-center gap-2 min-h-[20px] min-w-0">
-                        <span className="text-sm font-bold text-indigo-300 truncate">{a?.name ?? i18n.t("tournament:swapBracket.teamA")}</span>
-                        <ArrowLeftRight size={16} className="text-slate-500 shrink-0" />
-                        <span className="text-sm font-bold text-indigo-300 truncate">{b?.name ?? i18n.t("tournament:swapBracket.teamB")}</span>
+                        <span className="text-sm font-bold text-info truncate">{a?.name ?? i18n.t("tournament:swapBracket.teamA")}</span>
+                        <ArrowLeftRight size={16} className="text-ink-4 shrink-0" />
+                        <span className="text-sm font-bold text-info truncate">{b?.name ?? i18n.t("tournament:swapBracket.teamB")}</span>
                     </div>
                     <button
                         type="button"
                         onClick={() => { if (ready) onConfirm(a!.id, b!.id); }}
                         disabled={!ready}
-                        className="w-full flex flex-row items-center justify-center gap-2 py-3.5 rounded-2xl transition-transform active:scale-[0.99] disabled:active:scale-100"
+                        className="w-full flex flex-row items-center justify-center gap-2 py-3.5 rounded-xl transition-transform active:scale-[0.99] disabled:active:scale-100"
                         style={{
-                            backgroundColor: ready ? '#4F46E5' : 'rgba(255,255,255,0.06)',
-                            color: ready ? '#FFFFFF' : '#64748B',
+                            backgroundColor: ready ? '#4F46E5' : 'rgb(var(--ink) / 0.078)',
+                            color: ready ? '#FFFFFF' : 'rgb(var(--ink-4))',
                         }}
                     >
                         {busy ? <Loader2 size={16} className="animate-spin" /> : <ArrowLeftRight size={16} />}

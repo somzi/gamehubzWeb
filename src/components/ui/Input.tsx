@@ -36,15 +36,15 @@ export function Input({
     return (
         <div className={cn('w-full', containerClassName)}>
             {label && (
-                <label htmlFor={inputId} className="block text-sm font-medium text-muted-foreground mb-1.5 ml-1">
+                <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-ink-2">
                     {label}
                 </label>
             )}
             <div
                 className={cn(
-                    'flex flex-row items-center w-full h-12 bg-background/60 border rounded-xl px-3.5',
-                    'transition-colors focus-within:border-primary/70 focus-within:ring-2 focus-within:ring-primary/10',
-                    error ? 'border-destructive' : 'border-border',
+                    'flex flex-row items-center w-full h-11 bg-card border rounded-lg px-3 shadow-panel',
+                    'transition-[border-color,box-shadow] focus-within:border-primary/60 focus-within:ring-[3px] focus-within:ring-primary/[0.12]',
+                    error ? 'border-destructive' : 'border-ink/15 hover:border-ink/25',
                 )}
             >
                 {leftIcon && (
@@ -55,8 +55,8 @@ export function Input({
                 <input
                     id={inputId}
                     className={cn(
-                        'flex-1 h-full bg-transparent text-foreground text-base outline-none',
-                        'placeholder:text-slate-500 min-w-0',
+                        'flex-1 h-full bg-transparent text-ink text-[15px] outline-none',
+                        'placeholder:text-ink-4 min-w-0',
                         className,
                     )}
                     aria-invalid={!!error}
@@ -74,7 +74,7 @@ export function Input({
                     </button>
                 )}
             </div>
-            {error && <p className="text-xs text-destructive mt-1 ml-1">{error}</p>}
+            {error && <p className="mt-1.5 text-xs text-destructive">{error}</p>}
         </div>
     );
 }

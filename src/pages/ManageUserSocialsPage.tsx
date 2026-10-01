@@ -246,11 +246,11 @@ export default function ManageUserSocialsPage() {
         <SettingsWorkspace>
 
             <div className="max-w-3xl">
-                <h2 className="mb-8 text-2xl font-medium tracking-tight text-white">{i18n.t("settings:manageSocials")}</h2>
+                <h2 className="mb-8 text-2xl font-medium tracking-tight text-ink">{i18n.t("settings:manageSocials")}</h2>
                 {/* ─── Discord bot link — DM notifications, separate from the public links below ─── */}
                 <section className="mb-6">
-                    <h3 className="mb-4 text-base font-medium text-slate-200">Discord</h3>
-                    <div className="border-b border-white/10 pb-7">
+                    <h3 className="mb-4 text-base font-medium text-ink-2">Discord</h3>
+                    <div className="border-b border-ink/10 pb-7">
                         <div className="flex flex-row items-center gap-3">
                             <span
                                 className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center border"
@@ -265,13 +265,13 @@ export default function ManageUserSocialsPage() {
                             <div className="flex-1 min-w-0">
                                 {isDiscordConnected ? (
                                     <>
-                                        <p className="text-sm font-bold text-white">{i18n.t("socials:discordConnected")}</p>
-                                        <p className="text-xs text-slate-500 truncate">@{user?.discordUsername}</p>
+                                        <p className="text-sm font-bold text-ink">{i18n.t("socials:discordConnected")}</p>
+                                        <p className="text-xs text-ink-4 truncate">@{user?.discordUsername}</p>
                                     </>
                                 ) : (
                                     <>
-                                        <p className="text-sm font-bold text-white">{i18n.t("socials:connectDiscord")}</p>
-                                        <p className="text-xs text-slate-500 mt-0.5">
+                                        <p className="text-sm font-bold text-ink">{i18n.t("socials:connectDiscord")}</p>
+                                        <p className="text-xs text-ink-4 mt-0.5">
                                             {i18n.t("socials:connectDiscordHint")}{' '}</p>
                                     </>
                                 )}
@@ -294,10 +294,10 @@ export default function ManageUserSocialsPage() {
 
                         {isDiscordConnected ? (
                             <>
-                                <div className="flex flex-row items-center justify-between mt-4 pt-4 border-t border-white/5">
+                                <div className="flex flex-row items-center justify-between mt-4 pt-4 border-t border-ink/5">
                                     <div className="flex-1 pr-3">
-                                        <p className="text-sm font-bold text-white">{i18n.t("socials:dmNotifications")}</p>
-                                        <p className="text-xs text-slate-500 mt-0.5">
+                                        <p className="text-sm font-bold text-ink">{i18n.t("socials:dmNotifications")}</p>
+                                        <p className="text-xs text-ink-4 mt-0.5">
                                             {i18n.t("socials:dmNotificationsHint")}{' '}</p>
                                     </div>
                                     <Toggle
@@ -309,10 +309,10 @@ export default function ManageUserSocialsPage() {
                                         label={i18n.t("socials:dmNotifications")}
                                     />
                                 </div>
-                                <div className="flex flex-row items-center justify-between mt-3 pt-3 border-t border-white/5">
+                                <div className="flex flex-row items-center justify-between mt-3 pt-3 border-t border-ink/5">
                                     <div className="flex-1 pr-3">
-                                        <p className="text-sm font-bold text-white">{i18n.t("socials:showOnProfile")}</p>
-                                        <p className="text-xs text-slate-500 mt-0.5">
+                                        <p className="text-sm font-bold text-ink">{i18n.t("socials:showOnProfile")}</p>
+                                        <p className="text-xs text-ink-4 mt-0.5">
                                             {i18n.t("socials:showOnProfileHint")}{' '}</p>
                                     </div>
                                     <Toggle
@@ -336,7 +336,7 @@ export default function ManageUserSocialsPage() {
                                     className="gap-2"
                                 >
                                     <MessageCircle size={16} />
-                                    <span className="text-white font-bold">{i18n.t("socials:connectDiscord")}</span>
+                                    <span className="text-ink font-bold">{i18n.t("socials:connectDiscord")}</span>
                                 </Button>
                             </div>
                         )}
@@ -345,22 +345,22 @@ export default function ManageUserSocialsPage() {
 
                 {/* ─── Connected Accounts ─── */}
                 <section className="mb-6">
-                    <h3 className="mb-4 text-base font-medium text-slate-200">{i18n.t("socials:connectedAccounts")}</h3>
+                    <h3 className="mb-4 text-base font-medium text-ink-2">{i18n.t("socials:connectedAccounts")}</h3>
 
                     {socials.length > 0 ? (
-                        <div className="divide-y divide-white/10 border-y border-white/10">
+                        <div className="divide-y divide-ink/10 border-y border-ink/10">
                             {socials.map(social => (
                                 <div
                                     key={social.socialType ?? social.id}
                                     className="flex items-center justify-between gap-5 py-4"
                                 >
                                     <div className="flex flex-row items-center gap-3 min-w-0">
-                                        <span className="w-10 h-10 shrink-0 rounded-xl bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20 text-indigo-400">
+                                        <span className="w-10 h-10 shrink-0 rounded-xl bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20 text-info">
                                             {SOCIAL_ICONS[social.socialType as number] ?? <Link2 size={18} />}
                                         </span>
                                         <div className="min-w-0">
-                                            <p className="text-sm font-bold text-white">{getSocialLabel(social.socialType)}</p>
-                                            <p className="text-xs text-slate-500 truncate">@{social.username}</p>
+                                            <p className="text-sm font-bold text-ink">{getSocialLabel(social.socialType)}</p>
+                                            <p className="text-xs text-ink-4 truncate">@{social.username}</p>
                                         </div>
                                     </div>
                                     <button
@@ -392,8 +392,8 @@ export default function ManageUserSocialsPage() {
 
                 {/* ─── Add New Account ─── */}
                 <section className="mb-8">
-                    <h3 className="mb-4 text-base font-medium text-slate-200">{i18n.t("socials:addAccount")}</h3>
-                    <div className="border-b border-white/10 pb-7">
+                    <h3 className="mb-4 text-base font-medium text-ink-2">{i18n.t("socials:addAccount")}</h3>
+                    <div className="border-b border-ink/10 pb-7">
                         <SelectInput
                             placeholder={i18n.t("match:stream.selectPlatform")}
                             options={SOCIAL_TYPE_OPTIONS}
@@ -421,7 +421,7 @@ export default function ManageUserSocialsPage() {
                             className="gap-2"
                         >
                             <Plus size={16} />
-                            <span className="text-white font-bold">{i18n.t("socials:addAccount")}</span>
+                            <span className="text-ink font-bold">{i18n.t("socials:addAccount")}</span>
                         </Button>
                     </div>
                 </section>

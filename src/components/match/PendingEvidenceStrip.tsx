@@ -23,14 +23,14 @@ export function PendingEvidenceStrip({ files, onRemove, size = 80 }: PendingEvid
         <div className="flex flex-row gap-3 overflow-x-auto pb-1 pt-1.5 pr-1.5">
             {files.map((file, index) => (
                 <div key={file.uri + index} className="relative shrink-0 mb-2">
-                    <span className="block rounded-2xl overflow-hidden border border-white/5" style={{ width: size, height: size }}>
+                    <span className="block rounded-xl overflow-hidden border border-ink/5" style={{ width: size, height: size }}>
                         {file.isVideo ? (
                             <span
-                                className="w-full h-full flex flex-col items-center justify-center text-white"
+                                className="w-full h-full flex flex-col items-center justify-center text-ink"
                                 style={{ backgroundColor: COLORS.cardElevated }}
                             >
                                 <PlayCircle size={26} />
-                                <span className="text-[8px] font-semibold text-slate-400 uppercase tracking-wider mt-1">
+                                <span className="text-[8px] font-semibold text-ink-3 mt-1">
                                     {file.type.split('/')[1] ?? 'video'}
                                 </span>
                             </span>

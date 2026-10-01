@@ -20,8 +20,8 @@ interface CollapsibleCardProps {
 export function CollapsibleCard({ icon, iconColor, title, isOpen, onToggle, children }: CollapsibleCardProps) {
     return (
         <div
-            className="relative rounded-2xl overflow-hidden mb-3 border border-white/5"
-            style={{ backgroundColor: '#181B1F', boxShadow: '0 2px 1px rgba(0,0,0,0.5)' }}
+            className="relative rounded-xl overflow-hidden mb-3 border border-ink/5"
+            style={{ backgroundColor: 'rgb(var(--card))', boxShadow: '0 1px 0 rgb(var(--ink) / 0.04)' }}
         >
             <span
                 aria-hidden
@@ -46,16 +46,16 @@ export function CollapsibleCard({ icon, iconColor, title, isOpen, onToggle, chil
                     >
                         {icon}
                     </span>
-                    <span className="text-[12px] lg:text-[13px] font-semibold text-white uppercase tracking-[2px] truncate">{title}</span>
+                    <span className="text-[12px] lg:text-[13px] font-semibold text-ink truncate">{title}</span>
                 </span>
-                <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-white/[0.04] border border-white/[0.07] text-slate-400">
+                <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-ink/[0.04] border border-ink/[0.07] text-ink-3">
                     {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                 </span>
             </button>
 
             {isOpen && (
                 <div className="relative px-3 pb-3 lg:px-4 lg:pb-4">
-                    <div className="h-px bg-white/[0.04] mx-1 mb-3" />
+                    <div className="h-px bg-ink/[0.04] mx-1 mb-3" />
                     {children}
                 </div>
             )}
@@ -74,7 +74,7 @@ interface InfoRowProps {
 
 export function InfoRow({ icon, iconColor, label, value, onClick }: InfoRowProps) {
     const content = (
-        <div className="flex flex-row items-center justify-between rounded-[14px] px-3 py-2.5 mb-1.5 lg:px-4 lg:py-3 lg:mb-2 bg-white/[0.025] border border-white/[0.04]">
+        <div className="flex flex-row items-center justify-between rounded-[14px] px-3 py-2.5 mb-1.5 lg:px-4 lg:py-3 lg:mb-2 bg-ink/[0.025] border border-ink/[0.04]">
             <div className="flex flex-row items-center gap-3 lg:gap-3.5 flex-1 mr-2 min-w-0">
                 <span
                     className="w-8 h-8 lg:w-9 lg:h-9 shrink-0 rounded-xl flex items-center justify-center"
@@ -86,15 +86,15 @@ export function InfoRow({ icon, iconColor, label, value, onClick }: InfoRowProps
                 >
                     {icon}
                 </span>
-                <span className="text-[13px] lg:text-sm text-slate-300 font-bold truncate">{label}</span>
+                <span className="text-[13px] lg:text-sm text-ink-2 font-bold truncate">{label}</span>
             </div>
             <div className="flex flex-row items-center gap-1.5 max-w-[64%]">
                 {typeof value === 'string' ? (
-                    <span className="text-[14px] lg:text-[15px] font-semibold text-white text-right line-clamp-2">{value}</span>
+                    <span className="text-[14px] lg:text-[15px] font-semibold text-ink text-right line-clamp-2">{value}</span>
                 ) : (
                     value
                 )}
-                {onClick && <ChevronRight size={14} className="text-slate-600 shrink-0" />}
+                {onClick && <ChevronRight size={14} className="text-ink-5 shrink-0" />}
             </div>
         </div>
     );
@@ -116,14 +116,14 @@ interface QuoteBlockProps {
 
 export function QuoteBlock({ accentColor, children }: QuoteBlockProps) {
     return (
-        <div className="flex flex-row rounded-[14px] p-3.5 lg:p-5 bg-white/[0.025] border border-white/[0.04]">
+        <div className="flex flex-row rounded-[14px] p-3.5 lg:p-5 bg-ink/[0.025] border border-ink/[0.04]">
             <span
                 aria-hidden
                 className="w-[3px] shrink-0 rounded-sm mr-3 opacity-70"
                 style={{ backgroundColor: accentColor }}
             />
             {/* whitespace-pre-line: rules/description come back as newline-separated plain text. */}
-            <p className="text-slate-300 text-[14px] leading-[22px] lg:text-[15px] lg:leading-[26px] flex-1 whitespace-pre-line">{children}</p>
+            <p className="text-ink-2 text-[14px] leading-[22px] lg:text-[15px] lg:leading-[26px] flex-1 whitespace-pre-line">{children}</p>
         </div>
     );
 }

@@ -10,8 +10,8 @@ import {
 } from '../../lib/series';
 import type { SeriesWinConditionValue } from '../../lib/series';
 
-const FIELD_LABEL = 'block text-xs font-semibold text-slate-500 uppercase tracking-widest mb-2';
-const FIELD_HINT = 'text-[11px] text-slate-500 mt-2 leading-4';
+const FIELD_LABEL = 'block text-xs font-semibold text-ink-4 mb-2';
+const FIELD_HINT = 'text-[11px] text-ink-4 mt-2 leading-4';
 
 interface MatchFormatPickerProps {
     bestOf: number;
@@ -181,9 +181,9 @@ export function MatchFormatPicker({
 
                     {/* Drawn games are allowed, so any Best-of can finish level — including odd ones.
                         Say so plainly instead of letting organizers assume Bo3 can't draw. */}
-                    <div className="flex flex-row items-start gap-2 mt-3 px-3 py-2.5 rounded-2xl bg-white/[0.03] border border-white/[0.06]">
-                        <Info size={15} className="text-slate-500 shrink-0 mt-px" />
-                        <p className="flex-1 text-[11px] text-slate-500 leading-4">
+                    <div className="flex flex-row items-start gap-2 mt-3 px-3 py-2.5 rounded-xl bg-ink/[0.03] border border-ink/[0.06]">
+                        <Info size={15} className="text-ink-4 shrink-0 mt-px" />
+                        <p className="flex-1 text-[11px] text-ink-4 leading-4">
                             {t('formatPicker.tiebreakNote')} {tw('formatPicker.tiebreakNoteTail')}
                         </p>
                     </div>

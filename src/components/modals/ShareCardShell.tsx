@@ -536,12 +536,12 @@ export function ShareCardShell({
             <div className="relative min-h-full flex items-center justify-center py-7 px-4">
                 <div className="w-full min-w-[288px] max-w-[360px] animate-scale-in">
                     <div className="flex flex-row items-center justify-between mb-2 px-1">
-                        <h2 className="text-white text-base font-black tracking-tight">{headerTitle}</h2>
+                        <h2 className="text-ink text-base font-black tracking-tight">{headerTitle}</h2>
                         <button
                             type="button"
                             onClick={onClose}
                             aria-label={i18n.t("common:close")}
-                            className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-foreground hover:bg-white/20 transition-colors"
+                            className="w-9 h-9 rounded-full bg-ink/10 flex items-center justify-center text-foreground hover:bg-ink/20 transition-colors"
                         >
                             <X size={18} />
                         </button>
@@ -555,11 +555,11 @@ export function ShareCardShell({
                         {state.status !== 'ready' && (
                             <div className="flex flex-col items-center gap-3 py-20 px-6 text-center">
                                 {state.status === 'error' ? (
-                                    <p className="text-sm text-slate-400">{state.message}</p>
+                                    <p className="text-sm text-ink-3">{state.message}</p>
                                 ) : (
                                     <>
                                         <Loader2 size={28} className="animate-spin text-primary" />
-                                        <p className="text-xs text-slate-500">{i18n.t("web:copy.buildingCard")}</p>
+                                        <p className="text-xs text-ink-4">{i18n.t("web:copy.buildingCard")}</p>
                                     </>
                                 )}
                             </div>
@@ -587,7 +587,7 @@ export function ShareCardShell({
                                     type="button"
                                     onClick={downloadCard}
                                     disabled={!isReady}
-                                    className="flex-1 py-3 rounded-lg border border-white/10 bg-white/5 flex items-center justify-center text-slate-300 font-bold text-sm hover:bg-white/10 transition-colors disabled:opacity-50"
+                                    className="flex-1 py-3 rounded-lg border border-ink/10 bg-ink/5 flex items-center justify-center text-ink-2 font-bold text-sm hover:bg-ink/10 transition-colors disabled:opacity-50"
                                 >
                                     <Download size={16} />
                                     <span className="ml-2">{i18n.t("web:copy.download")}</span>
@@ -596,7 +596,7 @@ export function ShareCardShell({
                             <button
                                 type="button"
                                 onClick={shareTheLink}
-                                className="flex-1 py-3 rounded-lg border border-white/10 bg-white/5 flex items-center justify-center text-slate-300 font-bold text-sm hover:bg-white/10 transition-colors"
+                                className="flex-1 py-3 rounded-lg border border-ink/10 bg-ink/5 flex items-center justify-center text-ink-2 font-bold text-sm hover:bg-ink/10 transition-colors"
                             >
                                 <Link2 size={16} />
                                 <span className="ml-2">{i18n.t("common:share.shareLink")}</span>

@@ -20,10 +20,10 @@ export function MobileTabBar() {
 
     return (
         <nav
-            className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-background-deep border-t border-white/5"
+            className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-card/95 backdrop-blur-md border-t border-ink/10"
             style={{
                 paddingBottom: 'env(safe-area-inset-bottom, 8px)',
-                boxShadow: '0 -4px 10px rgba(0, 0, 0, 0.3)',
+                boxShadow: '0 -1px 0 rgb(var(--ink) / 0.06)',
             }}
         >
             <div className="flex flex-row h-[60px] items-center">
@@ -49,7 +49,7 @@ export function MobileTabBar() {
                                     <span
                                         aria-hidden
                                         className={cn(
-                                            'absolute top-2 w-10 h-10 rounded-xl bg-primary/10 transition-opacity',
+                                            'absolute top-2 w-10 h-10 rounded-lg bg-primary/[0.08] transition-opacity',
                                             isActive ? 'opacity-100' : 'opacity-0',
                                         )}
                                     />
@@ -60,7 +60,7 @@ export function MobileTabBar() {
                                                 size={22}
                                                 className={cn(
                                                     'transition-colors',
-                                                    isActive ? 'text-primary' : 'text-slate-500',
+                                                    isActive ? 'text-primary' : 'text-ink-4',
                                                 )}
                                             />
                                             <NavBadge count={count} className="absolute -top-1.5 left-3" />
@@ -68,7 +68,7 @@ export function MobileTabBar() {
                                         <span
                                             className={cn(
                                                 'mt-1 text-[11px] font-medium text-center truncate w-full',
-                                                isActive ? 'text-white' : 'text-slate-500',
+                                                isActive ? 'text-ink' : 'text-ink-4',
                                             )}
                                         >
                                             {t('nav.' + label.toLowerCase())}

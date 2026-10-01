@@ -26,12 +26,12 @@ export const YES_NO_OPTIONS = [
 ] as const;
 
 /** Field chrome, copied from the mobile modals' FIELD_* constants (+ web focus/reset bits). */
-export const FIELD_LABEL = 'block text-xs font-semibold text-slate-500 uppercase tracking-widest mb-2';
+export const FIELD_LABEL = 'block text-xs font-semibold text-ink-4 uppercase tracking-widest mb-2';
 export const FIELD_INPUT =
-    'w-full bg-white/[0.03] px-4 h-12 rounded-2xl text-white border border-white/[0.06] text-sm outline-none focus:border-primary/40 placeholder:text-[#334155] disabled:opacity-50';
+    'w-full bg-ink/[0.03] px-4 h-12 rounded-2xl text-ink border border-ink/[0.06] text-sm outline-none focus:border-primary/40 placeholder:text-ink-5 disabled:opacity-50';
 export const FIELD_MULTILINE =
-    'w-full bg-white/[0.03] p-4 h-24 rounded-2xl text-white border border-white/[0.06] text-sm resize-none outline-none focus:border-primary/40 placeholder:text-[#334155] disabled:opacity-50';
-export const FIELD_HINT = 'text-[11px] text-slate-500 mt-2';
+    'w-full bg-ink/[0.03] p-4 h-24 rounded-2xl text-ink border border-ink/[0.06] text-sm resize-none outline-none focus:border-primary/40 placeholder:text-ink-5 disabled:opacity-50';
+export const FIELD_HINT = 'text-[11px] text-ink-4 mt-2';
 
 export const REGION_OPTIONS: KeyedOption[] = [
     { value: 'global', labelKey: 'scope.global' },

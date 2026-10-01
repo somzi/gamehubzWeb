@@ -21,7 +21,7 @@ import {
     traceMyPath,
     useBracketZoom,
 } from './bracketShared';
-import { parseUtcDate } from '../../lib/utils';
+import { cn, parseUtcDate } from '../../lib/utils';
 import type { BracketMatchData, BracketRound } from '../../types/bracket';
 
 // LB layout is a flat column-per-round grid: match counts don't halve cleanly between rounds
@@ -212,33 +212,14 @@ export function LosersBracket({
                             <div style={{ width: MATCH_W }}>
                                 <div className="flex flex-col items-center justify-end pb-2.5" style={{ height: headerH }}>
                                     <div className="flex flex-row items-center gap-1.5">
-                                        <span
-                                            className="flex flex-row items-center gap-1.5 px-3 py-1.5 rounded-full border"
-                                            style={{
-                                                backgroundColor: roundStatus === 'active' ? 'rgba(244,63,94,0.7)' : 'rgba(255,255,255,0.03)',
-                                                borderColor: roundStatus === 'active' ? 'rgba(251,113,133,0.4)' : 'rgba(255,255,255,0.07)',
-                                            }}
-                                        >
-                                            {roundStatus === 'completed' && (
-                                                <span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#34D399' }} />
-                                            )}
-                                            {roundStatus === 'active' && (
-                                                <span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#FECDD3' }} />
-                                            )}
-                                            <span
-                                                className="text-[11px] font-bold truncate max-w-[120px]"
-                                                style={{
-                                                    color: roundStatus === 'active' ? '#FFFFFF' : roundStatus === 'completed' ? '#64748B' : '#94A3B8',
-                                                }}
-                                            >
-                                                {label}
-                                            </span>
-                                            <span
-                                                className="text-[10px] font-semibold"
-                                                style={{ color: roundStatus === 'active' ? 'rgba(254,205,211,0.85)' : '#475569' }}
-                                            >
-                                                {round.matches.length}
-                                            </span>
+                                        <span className="flex flex-row items-center gap-2">
+
+                                            {roundStatus === 'active' && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary" />}
+
+                                            <span className={cn('max-w-[150px] truncate text-sm font-semibold', roundStatus === 'upcoming' ? 'text-ink-3' : 'text-ink')}>{round.name}</span>
+
+                                            <span className="text-xs tabular-nums text-ink-5">{round.matches.length}</span>
+
                                         </span>
 
                                         {canEditRound && (
@@ -259,8 +240,8 @@ export function LosersBracket({
                                     </div>
                                     {round.roundDeadline && (
                                         <div className="flex flex-row items-center gap-1 mt-1">
-                                            <Clock size={9} style={{ color: '#F87171' }} />
-                                            <span className="text-[9px] font-semibold" style={{ color: '#F87171' }}>
+                                            <Clock size={11} className="text-ink-4" />
+                                            <span className="text-xs tabular-nums text-ink-4">
                                                 {parseUtcDate(round.roundDeadline).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })}
                                                 {' '}
                                                 {parseUtcDate(round.roundDeadline).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', hour12: false })}
@@ -314,7 +295,7 @@ export function LosersBracket({
         <div ref={containerRef}>
             <BracketZoomControls scale={scale} zoomIn={zoomIn} zoomOut={zoomOut} headerLeft={headerLeft} />
 
-            <div className="overflow-x-auto px-4 pt-3 pb-8">
+            <div className="overflow-x-auto px-2 pt-3 pb-8">
                 <div
                     className="relative overflow-hidden"
                     style={{ width: contentWidth * scale, height: contentHeight * scale }}

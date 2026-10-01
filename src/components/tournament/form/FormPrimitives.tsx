@@ -107,19 +107,19 @@ export function FormSelect({
                 aria-expanded={open}
                 aria-labelledby={label ? labelId : undefined}
                 className={cn(
-                    'w-full bg-white/[0.03] px-4 h-12 rounded-2xl border border-white/[0.06] flex flex-row justify-between items-center gap-2 text-left transition-colors',
-                    !isInert && 'hover:border-white/[0.12]',
+                    'w-full bg-ink/[0.03] px-4 h-12 rounded-xl border border-ink/[0.06] flex flex-row justify-between items-center gap-2 text-left transition-colors',
+                    !isInert && 'hover:border-ink/[0.12]',
                     isInert && 'opacity-50',
                 )}
             >
                 {isLoading ? (
                     <Loader2 size={16} className="animate-spin text-primary" />
                 ) : (
-                    <span className={cn('text-sm truncate', selected ? 'text-white' : 'text-slate-500')}>
+                    <span className={cn('text-sm truncate', selected ? 'text-ink' : 'text-ink-4')}>
                         {selected ? selected.label : (placeholder ?? t('form.select'))}
                     </span>
                 )}
-                {!isLoading && !locked && <ChevronDown size={16} className="text-slate-500 shrink-0" />}
+                {!isLoading && !locked && <ChevronDown size={16} className="text-ink-4 shrink-0" />}
             </button>
 
             {hint ? <p className={FIELD_HINT}>{hint}</p> : null}
@@ -128,7 +128,7 @@ export function FormSelect({
                 <div
                     role="listbox"
                     aria-labelledby={label ? labelId : undefined}
-                    className="absolute z-50 mt-2 w-full max-h-64 overflow-y-auto rounded-2xl border border-white/10 bg-card p-2 shadow-2xl animate-scale-in"
+                    className="absolute z-50 mt-2 w-full max-h-64 overflow-y-auto rounded-xl border border-ink/10 bg-card p-2 shadow-2xl animate-scale-in"
                 >
                     {options.map(opt => {
                         const active = opt.value === value;
@@ -141,7 +141,7 @@ export function FormSelect({
                                 onClick={() => { onSelect(opt.value); setOpen(false); }}
                                 className={cn(
                                     'w-full p-3 mb-1.5 last:mb-0 rounded-xl flex flex-row justify-between items-center text-left transition-colors',
-                                    active ? 'bg-primary text-primary-foreground' : 'bg-card-elevated text-white hover:bg-white/10',
+                                    active ? 'bg-primary text-primary-foreground' : 'bg-card-elevated text-ink hover:bg-ink/10',
                                 )}
                             >
                                 <span className="font-semibold text-sm">{opt.label}</span>
@@ -182,10 +182,10 @@ export function ChipMultiSelect({
                         aria-pressed={active}
                         onClick={() => onToggle(opt.value)}
                         className={cn(
-                            'px-3.5 h-10 rounded-2xl border text-xs font-bold transition-colors flex items-center gap-1.5',
+                            'px-3.5 h-10 rounded-xl border text-xs font-bold transition-colors flex items-center gap-1.5',
                             active
                                 ? 'bg-primary/15 border-primary/40 text-primary'
-                                : 'bg-white/[0.03] border-white/[0.06] text-slate-400 hover:text-slate-200',
+                                : 'bg-ink/[0.03] border-ink/[0.06] text-ink-3 hover:text-ink-2',
                         )}
                     >
                         {active && <Check size={13} />}

@@ -205,5 +205,31 @@
     "communityActivity": "Community activity",
     "scheduledSummary": "Scheduled matches: {{count}}",
     "refreshFailed": "Could not refresh. Showing the last loaded data."
+  },
+  "tournamentPage": {
+    "details": "Tournament details",
+    "format": "Format",
+    "mode": "Mode",
+    "access": "Access",
+    "country": "Country",
+    "modeSolo": "Solo",
+    "modeTeam": "Team",
+    "exclusiveMembers": "Exclusive members",
+    "noPrize": "No prize",
+    "startTbd": "To be announced",
+    "aggregateScore": "Aggregate score",
+    "matchWins": "Match wins"
+  },
+  "theme": {
+    "label": "Appearance",
+    "hint": "Light chalk or deep navy. Saved on this device.",
+    "light": "Light",
+    "dark": "Dark",
+    "switchToDark": "Switch to dark theme",
+    "switchToLight": "Switch to light theme"
+  },
+  "socialPage": {
+    "pickTitle": "Choose a conversation",
+    "pickHint": "Open a chat from the list, or message someone from your friends."
   }
 }

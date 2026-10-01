@@ -79,7 +79,7 @@ export function TeamRegistrationModal({ visible, onClose, tournamentId, onTeamJo
 
     return (
         <div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-5 animate-fade-in"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-pine/40 backdrop-blur-[3px] px-5 animate-fade-in"
             role="dialog"
             aria-modal="true"
             aria-label={TEAM_LABELS.REGISTRATION_MODAL_TITLE}
@@ -93,30 +93,30 @@ export function TeamRegistrationModal({ visible, onClose, tournamentId, onTeamJo
 
             <form
                 onSubmit={handleCreateTeam}
-                className="relative bg-background rounded-2xl border border-white/10 shadow-2xl w-full max-w-md max-h-[85vh] overflow-y-auto animate-scale-in"
+                className="relative bg-background rounded-xl border border-ink/10 shadow-2xl w-full max-w-md max-h-[85vh] overflow-y-auto animate-scale-in"
             >
-                <div className="flex flex-row justify-between items-center p-6 border-b border-white/5">
-                    <h2 className="text-xl font-bold text-white">{TEAM_LABELS.REGISTRATION_MODAL_TITLE}</h2>
+                <div className="flex flex-row justify-between items-center p-6 border-b border-ink/5">
+                    <h2 className="text-xl font-bold text-ink">{TEAM_LABELS.REGISTRATION_MODAL_TITLE}</h2>
                     <button
                         type="button"
                         onClick={onClose}
                         aria-label={i18n.t("common:close")}
-                        className="bg-white/5 p-2 rounded-full text-slate-400 hover:text-foreground transition-colors"
+                        className="bg-ink/5 p-2 rounded-full text-ink-3 hover:text-foreground transition-colors"
                     >
                         <X size={20} />
                     </button>
                 </div>
 
                 <div className="px-6 py-6 flex flex-col gap-5">
-                    {isPrivate && <label className="text-sm text-slate-300">{t('joinCode.teamCodeLabel')}<input required pattern="[0-9]{6}" inputMode="numeric" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} className="w-full mt-2 bg-white/5 border border-white/10 rounded-xl p-3 text-white" /><span className="block text-xs text-slate-500 mt-2">{t('joinCode.teamCodeHint')}</span></label>}
+                    {isPrivate && <label className="text-sm text-ink-2">{t('joinCode.teamCodeLabel')}<input required pattern="[0-9]{6}" inputMode="numeric" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} className="w-full mt-2 bg-ink/5 border border-ink/10 rounded-xl p-3 text-ink" /><span className="block text-xs text-ink-4 mt-2">{t('joinCode.teamCodeHint')}</span></label>}
                     <div>
-                        <label htmlFor="team-name" className="flex flex-row items-center mb-3 text-sm font-bold text-white">
-                            <Flag size={16} className="mr-1.5" style={{ color: '#00E5A0' }} />
+                        <label htmlFor="team-name" className="flex flex-row items-center mb-3 text-sm font-bold text-ink">
+                            <Flag size={16} className="mr-1.5" style={{ color: 'rgb(var(--team))' }} />
                             {TEAM_LABELS.TEAM_NAME_LABEL}
                         </label>
                         <input
                             id="team-name"
-                            className="w-full bg-card p-4 rounded-xl text-white border border-white/10 text-sm outline-none placeholder:text-[#6b7280] focus:border-primary/40 transition-colors"
+                            className="w-full bg-card p-4 rounded-xl text-ink border border-ink/10 text-sm outline-none placeholder:text-ink-4 focus:border-primary/40 transition-colors"
                             placeholder={TEAM_LABELS.TEAM_NAME_PLACEHOLDER}
                             value={teamName}
                             onChange={e => setTeamName(e.target.value)}
@@ -124,31 +124,31 @@ export function TeamRegistrationModal({ visible, onClose, tournamentId, onTeamJo
                         />
                     </div>
 
-                    <div className="flex flex-row items-center justify-between bg-card p-4 rounded-xl border border-white/5 gap-4">
+                    <div className="flex flex-row items-center justify-between bg-card p-4 rounded-xl border border-ink/5 gap-4">
                         <div className="flex-1 min-w-0 flex flex-col gap-1">
                             <div className="flex flex-row items-center gap-2">
-                                <Lock size={16} className="text-blue-500 shrink-0" />
-                                <span className="text-sm font-bold text-white">{i18n.t("team:privateTeam")}</span>
+                                <Lock size={16} className="text-info shrink-0" />
+                                <span className="text-sm font-bold text-ink">{i18n.t("team:privateTeam")}</span>
                             </div>
-                            <span className="text-xs text-slate-400">{i18n.t("team:privateTeamHint")}</span>
+                            <span className="text-xs text-ink-3">{i18n.t("team:privateTeamHint")}</span>
                         </div>
                         <Toggle
                             value={requiresApproval}
                             onValueChange={setRequiresApproval}
-                            activeColor="#00E5A0"
-                            inactiveColor="#334155"
+                            activeColor="rgb(var(--team))"
+                            inactiveColor="rgb(var(--ink-5))"
                             label={i18n.t("team:privateTeam")}
                         />
                     </div>
 
-                    {createError && <p className="text-red-500 text-xs text-center">{createError}</p>}
+                    {createError && <p className="text-destructive text-xs text-center">{createError}</p>}
 
                     <Button
                         type="submit"
                         loading={isCreating}
                         disabled={isCreating || !teamName.trim()}
-                        className="w-full py-4 rounded-2xl"
-                        style={{ backgroundColor: '#00E5A0', color: '#06251D' }}
+                        className="w-full py-4 rounded-xl"
+                        style={{ backgroundColor: 'rgb(var(--team))', color: '#06251D' }}
                     >
                         <span className="font-semibold">{TEAM_LABELS.CREATE_TEAM_BUTTON}</span>
                     </Button>

@@ -130,8 +130,8 @@ export function HourlyAvailabilityPicker({
             if (deadlineDate && date > deadlineDate) break;
             availableDays.push({
                 date,
-                label: formatDate(date, 'EEE', i18n.language),
-                fullLabel: formatDate(date, 'MMM d', i18n.language),
+                label: formatDate(date, 'EEE', dateLocale()),
+                fullLabel: formatDate(date, 'MMM d', dateLocale()),
                 key: formatDate(date, 'yyyy-MM-dd'),
             });
         }
@@ -206,9 +206,9 @@ export function HourlyAvailabilityPicker({
 
     if (days.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center p-8 bg-slate-900/40 rounded-2xl border border-slate-800/20">
-                <Clock size={48} className="text-slate-600" />
-                <p className="text-slate-400 font-bold text-center mt-4">
+            <div className="flex flex-col items-center justify-center p-8 bg-background-deep rounded-xl border border-ink/10/20">
+                <Clock size={48} className="text-ink-5" />
+                <p className="text-ink-3 font-bold text-center mt-4">
                     {t('schedule.closedDeadlinePassed')}
                 </p>
             </div>
@@ -220,67 +220,67 @@ export function HourlyAvailabilityPicker({
     return (
         <div>
             {/* Opponent — who this match is against, prominent at the top */}
-            <div className="bg-slate-800/40 rounded-2xl p-3 border border-white/5 mb-3 flex flex-row items-center gap-3">
+            <div className="bg-background-deep rounded-xl p-3 border border-ink/5 mb-3 flex flex-row items-center gap-3">
                 <span className="rounded-full p-0.5 bg-indigo-500/25 shrink-0">
                     <PlayerAvatar src={opponentAvatarUrl} name={opponentName} size="md" />
                 </span>
                 <div className="flex-1 min-w-0">
-                    <p className="text-[10px] font-semibold text-indigo-300/70 uppercase tracking-[2px]">{t('schedule.opponent')}</p>
-                    <p className="text-[17px] font-semibold text-white mt-0.5 truncate">{opponentName}</p>
+                    <p className="text-xs font-semibold text-info/70">{t('schedule.opponent')}</p>
+                    <p className="text-[17px] font-semibold text-ink mt-0.5 truncate">{opponentName}</p>
                 </div>
-                <span className="bg-white/[0.05] border border-white/[0.08] rounded-xl px-2.5 py-1.5 shrink-0">
-                    <span className="text-[11px] font-semibold italic text-slate-300 tracking-wider">VS</span>
+                <span className="bg-ink/[0.05] border border-ink/[0.08] rounded-xl px-2.5 py-1.5 shrink-0">
+                    <span className="text-[11px] font-semibold italic text-ink-2 tracking-wider">VS</span>
                 </span>
             </div>
 
             {/* Deadline */}
-            <div className="bg-slate-800/40 rounded-2xl p-3.5 border border-white/5 mb-4 flex flex-row items-center gap-3">
+            <div className="bg-background-deep rounded-xl p-3.5 border border-ink/5 mb-4 flex flex-row items-center gap-3">
                 <span className="w-9 h-9 shrink-0 rounded-xl bg-amber-500/10 flex items-center justify-center border border-amber-500/20">
-                    <Calendar size={16} style={{ color: '#FBBF24' }} />
+                    <Calendar size={16} style={{ color: 'rgb(var(--warning))' }} />
                 </span>
                 <div className="flex-1 min-w-0">
-                    <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-[2px]">{t('schedule.deadline')}</p>
-                    <p className="text-sm text-slate-200 font-bold mt-0.5">{displayDeadline}</p>
+                    <p className="text-xs font-semibold text-ink-4">{t('schedule.deadline')}</p>
+                    <p className="text-sm text-ink-2 font-bold mt-0.5">{displayDeadline}</p>
                 </div>
             </div>
 
             {submitError && (
-                <div className="mb-3 rounded-2xl bg-destructive/[0.08] border border-destructive/25 px-4 py-3 flex flex-row items-center gap-2.5">
+                <div className="mb-3 rounded-xl bg-destructive/[0.08] border border-destructive/25 px-4 py-3 flex flex-row items-center gap-2.5">
                     <AlertCircle size={16} className="text-destructive shrink-0" />
-                    <p className="flex-1 text-[11px] font-bold text-red-400">{submitError}</p>
+                    <p className="flex-1 text-[11px] font-bold text-destructive">{submitError}</p>
                 </div>
             )}
 
             {hasSubmitted ? (
                 /* ───────── Submitted summary ───────── */
-                <div className="rounded-[24px] bg-emerald-500/[0.07] border border-emerald-500/20 p-5 flex flex-col items-center">
-                    <span className="w-14 h-14 rounded-2xl bg-emerald-500/15 flex items-center justify-center mb-3 text-primary">
+                <div className="rounded-xl bg-emerald-500/[0.07] border border-emerald-500/20 p-5 flex flex-col items-center">
+                    <span className="w-14 h-14 rounded-xl bg-emerald-500/15 flex items-center justify-center mb-3 text-primary">
                         <CheckCheck size={28} />
                     </span>
-                    <p className="text-white font-semibold text-base uppercase tracking-tight w-full text-center truncate">
+                    <p className="text-ink font-semibold text-base uppercase tracking-tight w-full text-center truncate">
                         {t('schedule.availabilitySent')}
                     </p>
-                    <p className="text-xs text-slate-400 mt-1 text-center">{tw('schedule.waitingForConfirm', { name: opponentName })}</p>
+                    <p className="text-xs text-ink-3 mt-1 text-center">{tw('schedule.waitingForConfirm', { name: opponentName })}</p>
 
                     {/* Mini stats */}
                     <div className="flex flex-row gap-2.5 mt-4 w-full">
-                        <div className="flex-1 bg-white/[0.03] border border-white/[0.06] rounded-2xl py-3 flex flex-col items-center">
-                            <span className="text-2xl font-semibold text-indigo-300">{selectedSlots.size}</span>
-                            <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">{t('schedule.slots')}</span>
+                        <div className="flex-1 bg-ink/[0.03] border border-ink/[0.06] rounded-xl py-3 flex flex-col items-center">
+                            <span className="text-2xl font-semibold text-info">{selectedSlots.size}</span>
+                            <span className="text-xs font-semibold text-ink-4 mt-0.5">{t('schedule.slots')}</span>
                         </div>
-                        <div className="flex-1 bg-white/[0.03] border border-white/[0.06] rounded-2xl py-3 flex flex-col items-center">
-                            <span className="text-2xl font-semibold text-emerald-400">{mutualCount}</span>
-                            <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">{t('schedule.mutual')}</span>
+                        <div className="flex-1 bg-ink/[0.03] border border-ink/[0.06] rounded-xl py-3 flex flex-col items-center">
+                            <span className="text-2xl font-semibold text-primary">{mutualCount}</span>
+                            <span className="text-xs font-semibold text-ink-4 mt-0.5">{t('schedule.mutual')}</span>
                         </div>
                     </div>
 
                     <button
                         type="button"
                         onClick={openPicker}
-                        className="mt-4 w-full h-12 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex flex-row items-center justify-center gap-2 hover:bg-white/[0.08] transition-colors"
+                        className="mt-4 w-full h-12 rounded-xl bg-ink/[0.04] border border-ink/[0.08] flex flex-row items-center justify-center gap-2 hover:bg-ink/[0.08] transition-colors"
                     >
-                        <Pencil size={16} className="text-slate-400" />
-                        <span className="text-xs font-semibold text-slate-300 uppercase tracking-widest">{t('schedule.editSlots')}</span>
+                        <Pencil size={16} className="text-ink-3" />
+                        <span className="text-xs font-semibold text-ink-2">{t('schedule.editSlots')}</span>
                     </button>
 
                     {/* Even after availability is sent, let the user break the "waiting for opponent"
@@ -288,28 +288,28 @@ export function HourlyAvailabilityPicker({
                     {onMarkScheduled && (
                         <>
                             <div className="flex flex-row items-center w-full my-3">
-                                <span className="flex-1 h-px bg-white/[0.06]" />
-                                <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-[3px] px-3">{t('common:or')}</span>
-                                <span className="flex-1 h-px bg-white/[0.06]" />
+                                <span className="flex-1 h-px bg-ink/[0.06]" />
+                                <span className="text-xs font-semibold text-ink-4 px-3">{t('common:or')}</span>
+                                <span className="flex-1 h-px bg-ink/[0.06]" />
                             </div>
 
                             <button
                                 type="button"
                                 onClick={onMarkScheduled}
-                                className="w-full rounded-2xl bg-emerald-500/[0.08] border border-emerald-500/20 flex flex-row items-center px-4 py-3.5 gap-3 text-left hover:bg-emerald-500/[0.12] transition-colors"
+                                className="w-full rounded-xl bg-emerald-500/[0.08] border border-emerald-500/20 flex flex-row items-center px-4 py-3.5 gap-3 text-left hover:bg-emerald-500/[0.12] transition-colors"
                             >
                                 <span className="w-9 h-9 shrink-0 rounded-xl bg-emerald-500/[0.12] border border-emerald-500/20 flex items-center justify-center text-primary">
                                     <CheckCircle2 size={18} />
                                 </span>
                                 <span className="flex-1 min-w-0">
-                                    <span className="block text-[13px] font-semibold text-white leading-tight">
+                                    <span className="block text-[13px] font-semibold text-ink leading-tight">
                                         {t('schedule.alreadyAgreed')}
                                     </span>
-                                    <span className="block text-[11px] text-slate-400 mt-0.5">
+                                    <span className="block text-[11px] text-ink-3 mt-0.5">
                                         {t('schedule.scheduleNowHint')}
                                     </span>
                                 </span>
-                                <ChevronRight size={16} className="text-slate-500 shrink-0" />
+                                <ChevronRight size={16} className="text-ink-4 shrink-0" />
                             </button>
                         </>
                     )}
@@ -317,7 +317,7 @@ export function HourlyAvailabilityPicker({
             ) : (
                 /* ───────── Choice cards ───────── */
                 <>
-                    <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-[2px] mb-3 ml-1">
+                    <p className="text-xs font-semibold text-ink-4 mb-3 ml-1">
                         {t('schedule.howToSchedule')}
                     </p>
 
@@ -326,29 +326,29 @@ export function HourlyAvailabilityPicker({
                         <button
                             type="button"
                             onClick={onMarkScheduled}
-                            className="w-full rounded-[22px] border border-white/[0.07] bg-white/[0.03] flex flex-row items-center px-4 py-4 gap-3.5 text-left transition-transform active:scale-[0.99] hover:bg-white/[0.06]"
+                            className="w-full rounded-xl border border-ink/[0.07] bg-ink/[0.03] flex flex-row items-center px-4 py-4 gap-3.5 text-left transition-transform active:scale-[0.99] hover:bg-ink/[0.06]"
                         >
-                            <span className="w-11 h-11 shrink-0 rounded-2xl bg-emerald-500/[0.12] border border-emerald-500/20 flex items-center justify-center text-primary">
+                            <span className="w-11 h-11 shrink-0 rounded-xl bg-emerald-500/[0.12] border border-emerald-500/20 flex items-center justify-center text-primary">
                                 <CheckCircle2 size={22} />
                             </span>
                             <span className="flex-1 min-w-0">
-                                <span className="block text-[15px] font-semibold text-white leading-tight">
+                                <span className="block text-[15px] font-semibold text-ink leading-tight">
                                     {t('schedule.alreadyAgreed')}
                                 </span>
-                                <span className="block text-[12px] text-slate-400 mt-0.5">
+                                <span className="block text-[12px] text-ink-3 mt-0.5">
                                     {t('schedule.skipSchedulingHint')}
                                 </span>
                             </span>
-                            <ChevronRight size={16} className="text-slate-500 shrink-0" />
+                            <ChevronRight size={16} className="text-ink-4 shrink-0" />
                         </button>
                     )}
 
                     {/* OR divider */}
                     {onMarkScheduled && (
                         <div className="flex flex-row items-center my-3.5">
-                            <span className="flex-1 h-px bg-white/[0.06]" />
-                            <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-[3px] px-3">{t('common:or')}</span>
-                            <span className="flex-1 h-px bg-white/[0.06]" />
+                            <span className="flex-1 h-px bg-ink/[0.06]" />
+                            <span className="text-xs font-semibold text-ink-4 px-3">{t('common:or')}</span>
+                            <span className="flex-1 h-px bg-ink/[0.06]" />
                         </div>
                     )}
 
@@ -356,19 +356,19 @@ export function HourlyAvailabilityPicker({
                     <button
                         type="button"
                         onClick={openPicker}
-                        className="w-full rounded-[22px] border border-indigo-400/25 bg-indigo-500/[0.12] flex flex-row items-center px-4 py-4 gap-3.5 text-left transition-transform active:scale-[0.99] hover:bg-indigo-500/[0.18]"
-                        style={{ boxShadow: '0 6px 16px rgba(99,102,241,0.22)' }}
+                        className="w-full rounded-xl border border-indigo-400/25 bg-indigo-500/[0.12] flex flex-row items-center px-4 py-4 gap-3.5 text-left transition-transform active:scale-[0.99] hover:bg-indigo-500/[0.18]"
+                        style={{ boxShadow: '0 6px 16px rgba(74,84,214,0.22)' }}
                     >
-                        <span className="w-11 h-11 shrink-0 rounded-2xl bg-indigo-500/25 border border-indigo-400/30 flex items-center justify-center" style={{ color: '#A5B4FC' }}>
+                        <span className="w-11 h-11 shrink-0 rounded-xl bg-indigo-500/25 border border-indigo-400/30 flex items-center justify-center" style={{ color: 'rgb(var(--info))' }}>
                             <CalendarClock size={22} />
                         </span>
                         <span className="flex-1 min-w-0">
-                            <span className="block text-[15px] font-semibold text-white leading-tight">{t('schedule.setYourAvailability')}</span>
-                            <span className="block text-[12px] text-slate-300/80 mt-0.5 truncate">
+                            <span className="block text-[15px] font-semibold text-ink leading-tight">{t('schedule.setYourAvailability')}</span>
+                            <span className="block text-[12px] text-ink-2/80 mt-0.5 truncate">
                                 {tw('schedule.pickTimesVs', { name: opponentName })}
                             </span>
                         </span>
-                        <span className="w-7 h-7 shrink-0 rounded-full bg-indigo-500/30 flex items-center justify-center" style={{ color: '#C7D2FE' }}>
+                        <span className="w-7 h-7 shrink-0 rounded-full bg-indigo-500/30 flex items-center justify-center" style={{ color: 'rgb(var(--info))' }}>
                             <ChevronRight size={15} />
                         </span>
                     </button>
@@ -378,7 +378,7 @@ export function HourlyAvailabilityPicker({
             {/* ───────── Time picker overlay ───────── */}
             {pickerVisible && (
                 <div
-                    className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/70 animate-fade-in"
+                    className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-pine/40 backdrop-blur-[3px] animate-fade-in"
                     role="dialog"
                     aria-modal="true"
                     aria-label={t('schedule.setAvailability')}
@@ -390,42 +390,33 @@ export function HourlyAvailabilityPicker({
                         onClick={() => setPickerVisible(false)}
                     />
 
-                    <div className="relative bg-background-deep w-full sm:max-w-xl max-h-[90vh] rounded-t-[32px] sm:rounded-2xl border-t sm:border border-white/[0.08] overflow-y-auto animate-slide-up px-5 pt-3 pb-5">
+                    {/* Wide enough on desktop for the whole week in one row and the day's 24 hours in
+                        three rows of eight, so nothing inside has to scroll. */}
+                    <div className="relative bg-card w-full sm:max-w-[760px] max-h-[92vh] rounded-t-xl sm:rounded-xl border-t sm:border border-ink/10 shadow-float overflow-y-auto animate-slide-up px-5 pt-3 pb-5 sm:px-7 sm:pt-6 sm:pb-6">
                         {/* Drag handle — phone sheet affordance only */}
-                        <span aria-hidden className="block w-10 h-1 bg-white/15 rounded-full mx-auto mb-4 sm:hidden" />
+                        <span aria-hidden className="block w-10 h-1 bg-ink/15 rounded-full mx-auto mb-4 sm:hidden" />
 
-                        {/* Header */}
-                        <div className="flex flex-row items-start justify-between mb-3 gap-3">
-                            <div className="flex-1 min-w-0">
-                                <h3 className="text-xl font-semibold text-white tracking-tight">{t('schedule.setAvailability')}</h3>
-                                <p className="text-[12px] text-slate-500 mt-0.5">{t('schedule.tapHoursHint')}</p>
+                        {/* Header: title and who it's against on the left, close on the right */}
+                        <div className="flex flex-row items-start justify-between gap-4 mb-5">
+                            <div className="flex min-w-0 items-center gap-3">
+                                <PlayerAvatar src={opponentAvatarUrl} name={opponentName} size="md" />
+                                <div className="min-w-0">
+                                    <h3 className="text-xl font-semibold text-ink">{t('schedule.setAvailability')}</h3>
+                                    <p className="mt-0.5 truncate text-sm text-ink-3">{t('schedule.schedulingAgainst')} <span className="font-semibold text-ink">{opponentName}</span></p>
+                                </div>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setPickerVisible(false)}
                                 aria-label={t('common:close')}
-                                className="w-10 h-10 shrink-0 rounded-2xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-slate-400 hover:text-foreground transition-colors"
+                                className="web-icon-button"
                             >
                                 <X size={18} />
                             </button>
                         </div>
 
-                        {/* Opponent banner */}
-                        <div className="flex flex-row items-center gap-3 bg-indigo-500/[0.08] border border-indigo-400/20 rounded-2xl px-3 py-2.5 mb-4">
-                            <PlayerAvatar src={opponentAvatarUrl} name={opponentName} size="md" className="border-indigo-400/40" />
-                            <div className="flex-1 min-w-0">
-                                <p className="text-[9px] font-semibold text-indigo-300/70 uppercase tracking-[2px]">
-                                    {t('schedule.schedulingAgainst')}
-                                </p>
-                                <p className="text-[16px] font-semibold text-white truncate">{opponentName}</p>
-                            </div>
-                            <span className="bg-white/[0.06] border border-white/[0.1] rounded-xl px-2.5 py-1.5 shrink-0">
-                                <span className="text-[11px] font-semibold italic text-slate-300 tracking-wider">VS</span>
-                            </span>
-                        </div>
-
-                        {/* Date tabs */}
-                        <div className="flex flex-row gap-2 overflow-x-auto pb-1">
+                        {/* Date tabs: a scrolling strip on a phone, the full week in one row from sm */}
+                        <div className="no-scrollbar flex flex-row gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-7 sm:overflow-visible sm:pb-0">
                             {days.map((day, index) => {
                                 const isSelected = selectedDateIndex === index;
                                 const hasSelectedSlots = Array.from(draftSlots).some(s => s.startsWith(day.key));
@@ -436,22 +427,23 @@ export function HourlyAvailabilityPicker({
                                         key={day.key}
                                         type="button"
                                         onClick={() => setSelectedDateIndex(index)}
+                                        aria-pressed={isSelected}
                                         className={cn(
-                                            'relative shrink-0 px-4 py-2.5 rounded-2xl flex flex-col items-center min-w-[74px] border transition-colors',
+                                            'relative shrink-0 min-w-[74px] px-2 py-2.5 rounded-lg flex flex-col items-center border transition-colors sm:min-w-0',
                                             isSelected
-                                                ? 'bg-indigo-600 border-indigo-400/40'
-                                                : 'bg-white/[0.03] border-white/[0.07] hover:bg-white/[0.06]',
+                                                ? 'bg-primary/[0.08] border-primary/60'
+                                                : 'bg-card border-ink/10 hover:border-ink/25 hover:bg-card-elevated',
                                         )}
                                     >
-                                        <span className={cn('text-[11px] font-semibold uppercase tracking-tight', isSelected ? 'text-white' : 'text-slate-400')}>
+                                        <span className={cn('text-sm font-semibold capitalize', isSelected ? 'text-ink' : 'text-ink-2')}>
                                             {day.label}
                                         </span>
-                                        <span className={cn('text-[10px] mt-0.5', isSelected ? 'text-slate-300' : 'text-slate-500')}>
+                                        <span className={cn('text-xs mt-0.5', isSelected ? 'text-primary' : 'text-ink-4')}>
                                             {day.fullLabel}
                                         </span>
-                                        <span className="absolute top-1 right-1 flex flex-row gap-0.5">
+                                        <span className="absolute top-1.5 right-1.5 flex flex-row gap-0.5">
                                             {!isSelected && hasSelectedSlots && <span className="w-1.5 h-1.5 rounded-full bg-primary" />}
-                                            {!isSelected && hasOpponentSlots && <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />}
+                                            {!isSelected && hasOpponentSlots && <span className="w-1.5 h-1.5 rounded-full bg-warning" />}
                                         </span>
                                     </button>
                                 );
@@ -459,90 +451,69 @@ export function HourlyAvailabilityPicker({
                         </div>
 
                         {/* Hourly grid */}
-                        <div className="bg-slate-900/40 rounded-2xl border border-white/5 p-2.5 mt-3">
-                            <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                                {HOURS.map(hour => {
-                                    const dayKey = selectedDay.key;
-                                    const slotId = `${dayKey}-${hour}`;
-                                    const isSelected = draftSlots.has(slotId);
-                                    const opponentAvail = isOpponentAvailable(dayKey, hour);
-                                    const isMutual = isSelected && opponentAvail;
+                        <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-8">
+                            {HOURS.map(hour => {
+                                const dayKey = selectedDay.key;
+                                const slotId = `${dayKey}-${hour}`;
+                                const isSelected = draftSlots.has(slotId);
+                                const opponentAvail = isOpponentAvailable(dayKey, hour);
+                                const isMutual = isSelected && opponentAvail;
 
-                                    const slotDate = new Date(selectedDay.date);
-                                    slotDate.setHours(hour, 0, 0, 0);
-                                    const isAfterDeadline = deadlineDate && slotDate.getTime() > deadlineDate.getTime();
-                                    const isPast = slotDate.getTime() < new Date().getTime();
-                                    const isDisabled = !!isAfterDeadline || isPast;
-                                    const isInactive = isDisabled && !isSelected && !opponentAvail;
+                                const slotDate = new Date(selectedDay.date);
+                                slotDate.setHours(hour, 0, 0, 0);
+                                const isAfterDeadline = deadlineDate && slotDate.getTime() > deadlineDate.getTime();
+                                const isPast = slotDate.getTime() < new Date().getTime();
+                                const isDisabled = !!isAfterDeadline || isPast;
+                                const isInactive = isDisabled && !isSelected && !opponentAvail;
 
-                                    return (
-                                        <button
-                                            key={slotId}
-                                            type="button"
-                                            onClick={() => toggleDraftSlot(dayKey, hour)}
-                                            disabled={isDisabled}
-                                            className={cn(
-                                                'relative h-12 rounded-xl flex items-center justify-center',
-                                                isInactive
-                                                    ? 'bg-white/[0.02] border border-white/[0.04] opacity-40'
-                                                    : isMutual
-                                                        ? 'bg-emerald-500/20 border border-emerald-500/40'
-                                                        : isSelected
-                                                            ? 'bg-indigo-600/80 border border-indigo-400/40'
-                                                            : opponentAvail
-                                                                ? 'bg-amber-500/15 border border-amber-500/25'
-                                                                : 'bg-white/[0.04] border border-white/[0.08]',
-                                            )}
-                                        >
-                                            {isMutual ? (
-                                                <>
-                                                    <span className="flex flex-col items-center justify-center text-primary">
-                                                        <CheckCheck size={14} />
-                                                        <span className="text-[9px] text-emerald-300 uppercase font-semibold tracking-tighter -mt-0.5">
-                                                            {t('schedule.mutual')}
-                                                        </span>
-                                                    </span>
-                                                    <span aria-hidden className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                                                </>
-                                            ) : (
-                                                <span className="flex flex-row items-center justify-center gap-1">
-                                                    {opponentAvail && !isSelected && (
-                                                        <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-amber-400 mr-0.5" />
-                                                    )}
-                                                    <span
-                                                        className={cn(
-                                                            'text-sm',
-                                                            isInactive ? 'text-slate-600 font-normal'
-                                                                : isSelected ? 'text-white font-semibold'
-                                                                    : opponentAvail ? 'text-amber-300 font-semibold'
-                                                                        : 'text-slate-400 font-bold',
-                                                        )}
-                                                    >
-                                                        {formatHour(hour)}
-                                                    </span>
-                                                    {isSelected && <CheckCircle2 size={12} style={{ color: '#c7d2fe' }} />}
-                                                </span>
-                                            )}
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                                return (
+                                    <button
+                                        key={slotId}
+                                        type="button"
+                                        onClick={() => toggleDraftSlot(dayKey, hour)}
+                                        disabled={isDisabled}
+                                        aria-pressed={isSelected}
+                                        className={cn(
+                                            'relative h-11 rounded-lg flex items-center justify-center border transition-colors',
+                                            isInactive
+                                                ? 'border-transparent bg-ink/[0.025]'
+                                                : isMutual
+                                                    ? 'border-pine bg-pine'
+                                                    : isSelected
+                                                        ? 'border-primary bg-primary'
+                                                        : opponentAvail
+                                                            ? 'border-warning/40 bg-warning/[0.1] hover:bg-warning/[0.16]'
+                                                            : 'border-ink/10 bg-card hover:border-primary/50 hover:bg-primary/[0.05]',
+                                        )}
+                                    >
+                                        {isMutual ? (
+                                            <span className="flex items-center gap-1.5 text-mint">
+                                                <CheckCheck size={14} />
+                                                <span className="font-figure text-[15px] font-semibold tabular-nums">{formatHour(hour)}</span>
+                                            </span>
+                                        ) : (
+                                            <span
+                                                className={cn(
+                                                    'font-figure text-[15px] tabular-nums',
+                                                    isInactive ? 'text-ink-5 font-medium'
+                                                        : isSelected ? 'text-primary-foreground font-semibold'
+                                                            : opponentAvail ? 'text-warning font-semibold'
+                                                                : 'text-ink-2 font-semibold',
+                                                )}
+                                            >
+                                                {formatHour(hour)}
+                                            </span>
+                                        )}
+                                    </button>
+                                );
+                            })}
                         </div>
 
                         {/* Legend */}
-                        <div className="bg-white/[0.03] rounded-xl px-4 py-2 flex flex-row items-center justify-center gap-4 flex-wrap mt-3">
-                            <span className="flex flex-row items-center gap-1.5">
-                                <span aria-hidden className="w-2.5 h-2.5 rounded-sm bg-indigo-600/80 border border-indigo-400/30" />
-                                <span className="text-[10px] text-slate-400 font-medium uppercase tracking-tight">{t('schedule.yourChoice')}</span>
-                            </span>
-                            <span className="flex flex-row items-center gap-1.5">
-                                <span aria-hidden className="w-2.5 h-2.5 rounded-sm bg-amber-500/15 border border-amber-500/20" />
-                                <span className="text-[10px] text-slate-400 font-medium uppercase tracking-tight">{t('schedule.opponent')}</span>
-                            </span>
-                            <span className="flex flex-row items-center gap-1.5">
-                                <span aria-hidden className="w-2.5 h-2.5 rounded-sm bg-emerald-500/20 border border-emerald-500/30" />
-                                <span className="text-[10px] text-slate-400 font-medium uppercase tracking-tight">{t('schedule.mutualSlot')}</span>
-                            </span>
+                        <div className="mt-4 flex flex-row flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-3">
+                            <span className="flex flex-row items-center gap-2"><span aria-hidden className="h-3 w-3 rounded-sm bg-primary" />{t('schedule.yourChoice')}</span>
+                            <span className="flex flex-row items-center gap-2"><span aria-hidden className="h-3 w-3 rounded-sm border border-warning/40 bg-warning/[0.15]" />{t('schedule.opponent')}</span>
+                            <span className="flex flex-row items-center gap-2"><span aria-hidden className="h-3 w-3 rounded-sm bg-pine" />{t('schedule.mutualSlot')}</span>
                         </div>
 
                         {/* Confirm */}
@@ -551,16 +522,15 @@ export function HourlyAvailabilityPicker({
                             onClick={handleConfirm}
                             disabled={draftSlots.size === 0}
                             className={cn(
-                                'w-full h-14 rounded-2xl flex flex-row items-center justify-center gap-2 mt-3',
-                                draftSlots.size > 0 ? 'bg-indigo-600' : 'bg-white/[0.04] border border-white/[0.06]',
+                                'w-full h-12 rounded-lg flex flex-row items-center justify-center gap-2 mt-5 transition-colors',
+                                draftSlots.size > 0 ? 'bg-primary hover:bg-primary-bright' : 'bg-ink/[0.04] border border-ink/[0.08] cursor-not-allowed',
                             )}
-                            style={draftSlots.size > 0 ? { boxShadow: '0 4px 12px rgba(99,102,241,0.4)' } : undefined}
                         >
-                            <Send size={18} className={draftSlots.size > 0 ? 'text-white' : 'text-slate-600'} />
+                            <Send size={17} className={draftSlots.size > 0 ? 'text-primary-foreground' : 'text-ink-5'} />
                             <span
                                 className={cn(
-                                    'font-semibold text-base uppercase tracking-wider truncate',
-                                    draftSlots.size > 0 ? 'text-white' : 'text-slate-600',
+                                    'font-semibold text-[15px] truncate',
+                                    draftSlots.size > 0 ? 'text-primary-foreground' : 'text-ink-5',
                                 )}
                             >
                                 {draftMutualCount > 0

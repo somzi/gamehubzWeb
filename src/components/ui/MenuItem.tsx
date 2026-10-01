@@ -41,28 +41,28 @@ export function MenuItem({
             disabled={disabled}
             className={cn(
                 'w-full flex flex-row items-center justify-between py-3.5 px-4 text-left transition-colors',
-                'hover:bg-white/[0.03] active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none',
-                !isLast && 'border-b border-white/5',
+                'hover:bg-card-elevated disabled:opacity-50 disabled:pointer-events-none',
+                !isLast && 'border-b border-ink/[0.07]',
             )}
         >
             <span className="flex flex-row items-center gap-3 flex-1 min-w-0">
                 <span
                     className={cn(
-                        'w-9 h-9 rounded-xl flex items-center justify-center border shrink-0',
+                        'w-8 h-8 rounded-lg flex items-center justify-center shrink-0',
                         destructive
-                            ? 'bg-red-500/10 border-red-500/20 text-destructive'
-                            : 'bg-white/[0.04] border-white/[0.06] text-slate-300',
+                            ? 'bg-destructive/[0.08] text-destructive'
+                            : 'bg-ink/[0.05] text-ink-3',
                     )}
                 >
                     {emoji ? <span className="text-[17px] leading-none">{emoji}</span> : icon}
                 </span>
-                <span className={cn('font-semibold text-[15px] truncate', destructive ? 'text-red-400' : 'text-white')}>
+                <span className={cn('font-medium text-[15px] truncate', destructive ? 'text-destructive' : 'text-ink')}>
                     {label}
                 </span>
             </span>
             <span className="flex flex-row items-center gap-2 shrink-0">
                 {rightElement}
-                {showChevron && <ChevronRight size={16} className="text-slate-600" />}
+                {showChevron && <ChevronRight size={16} className="text-ink-5" />}
             </span>
         </button>
     );

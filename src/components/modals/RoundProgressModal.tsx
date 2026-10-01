@@ -279,7 +279,7 @@ function ProgressBar({ done, total, height = 6 }: { done: number; total: number;
     const ratio = total === 0 ? 0 : done / total;
     const complete = total > 0 && done === total;
     return (
-        <span className="flex-1 block rounded-full bg-white/[0.06] overflow-hidden" style={{ height }}>
+        <span className="flex-1 block rounded-full bg-ink/[0.06] overflow-hidden" style={{ height }}>
             <span
                 className="block h-full rounded-full transition-[width] duration-300"
                 style={{
@@ -311,9 +311,9 @@ function FixtureRow({ fixture, onOpen }: { fixture: Fixture; onOpen: () => void 
             onClick={onOpen}
             disabled={!openable}
             className={cn(
-                'relative w-full mb-2 text-left rounded-2xl border overflow-hidden bg-white/[0.03] transition-colors',
-                late ? 'border-destructive/20' : 'border-white/[0.07]',
-                openable ? 'hover:bg-white/[0.05]' : 'opacity-60 cursor-default',
+                'relative w-full mb-2 text-left rounded-xl border overflow-hidden bg-ink/[0.03] transition-colors',
+                late ? 'border-destructive/20' : 'border-ink/[0.07]',
+                openable ? 'hover:bg-ink/[0.05]' : 'opacity-60 cursor-default',
             )}
         >
             {/* State rail */}
@@ -323,7 +323,7 @@ function FixtureRow({ fixture, onOpen }: { fixture: Fixture; onOpen: () => void 
                 {/* Eyebrow: which group it belongs to, and why it is still open. */}
                 <span className="flex flex-row items-center justify-between mb-2 gap-2">
                     {fixture.groupName ? (
-                        <span className="bg-white/[0.05] border border-white/[0.07] rounded-md px-1.5 py-[3px] min-w-0 truncate text-[9px] font-semibold uppercase tracking-widest text-slate-300">
+                        <span className="bg-ink/[0.05] border border-ink/[0.07] rounded-md px-1.5 py-[3px] min-w-0 truncate text-xs font-semibold text-ink-2">
                             {fixture.groupName}
                         </span>
                     ) : (
@@ -332,7 +332,7 @@ function FixtureRow({ fixture, onOpen }: { fixture: Fixture; onOpen: () => void 
 
                     <span className="flex flex-row items-center gap-1.5 shrink-0">
                         <span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: accent }} />
-                        <span className="text-[9px] font-semibold uppercase tracking-wider" style={{ color: accent }}>
+                        <span className="text-xs font-semibold" style={{ color: accent }}>
                             {late ? t('progress.overdue') : t(meta.labelKey)}
                         </span>
                     </span>
@@ -342,15 +342,15 @@ function FixtureRow({ fixture, onOpen }: { fixture: Fixture; onOpen: () => void 
                 <span className="flex flex-row items-center">
                     <span className="flex-1 min-w-0 flex flex-row items-center">
                         <PlayerAvatar src={fixture.homeAvatarUrl || undefined} name={fixture.homeName} size="sm" />
-                        <span className="flex-1 min-w-0 ml-2 text-[13px] font-bold text-white truncate">{fixture.homeName}</span>
+                        <span className="flex-1 min-w-0 ml-2 text-[13px] font-bold text-ink truncate">{fixture.homeName}</span>
                     </span>
 
-                    <span className="px-2 py-1 mx-1 rounded-lg bg-white/[0.04] shrink-0 text-[9px] font-semibold text-slate-500 uppercase tracking-wider">
+                    <span className="px-2 py-1 mx-1 rounded-lg bg-ink/[0.04] shrink-0 text-xs font-semibold text-ink-4">
                         vs
                     </span>
 
                     <span className="flex-1 min-w-0 flex flex-row items-center justify-end">
-                        <span className="flex-1 min-w-0 mr-2 text-[13px] font-bold text-white text-right truncate">{fixture.awayName}</span>
+                        <span className="flex-1 min-w-0 mr-2 text-[13px] font-bold text-ink text-right truncate">{fixture.awayName}</span>
                         <PlayerAvatar src={fixture.awayAvatarUrl || undefined} name={fixture.awayName} size="sm" />
                     </span>
                 </span>
@@ -386,8 +386,8 @@ function RoundCard({
     return (
         <div
             className={cn(
-                'rounded-[22px] border mb-2.5 overflow-hidden bg-card',
-                complete ? 'border-primary/15' : overdue ? 'border-destructive/25' : 'border-white/10',
+                'rounded-xl border mb-2.5 overflow-hidden bg-card',
+                complete ? 'border-primary/15' : overdue ? 'border-destructive/25' : 'border-ink/10',
             )}
         >
             <button
@@ -395,13 +395,13 @@ function RoundCard({
                 onClick={onToggle}
                 disabled={complete}
                 aria-expanded={complete ? undefined : expanded}
-                className={cn('w-full text-left px-4 py-3.5 transition-colors', !complete && 'hover:bg-white/[0.02]')}
+                className={cn('w-full text-left px-4 py-3.5 transition-colors', !complete && 'hover:bg-ink/[0.02]')}
             >
                 <span className="flex flex-row items-center">
                     <span
                         className="w-8 h-8 rounded-xl flex items-center justify-center mr-3 shrink-0"
                         style={{
-                            backgroundColor: complete ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)',
+                            backgroundColor: complete ? 'rgba(11,132,87,0.12)' : 'rgba(178,106,0,0.12)',
                             color: complete ? COLORS.primary : COLORS.warning,
                         }}
                     >
@@ -409,8 +409,8 @@ function RoundCard({
                     </span>
 
                     <span className="flex-1 min-w-0">
-                        <span className="block text-[13px] font-semibold text-white tracking-tight truncate">{round.label}</span>
-                        <span className="block text-[9px] font-semibold uppercase tracking-widest text-slate-500 mt-0.5">
+                        <span className="block text-[13px] font-semibold text-ink tracking-tight truncate">{round.label}</span>
+                        <span className="block text-xs font-semibold text-ink-4 mt-0.5">
                             {complete
                                 ? t('progress.allPlayed')
                                 : `${t('progress.remaining', { count: remaining })}${
@@ -421,19 +421,19 @@ function RoundCard({
                         </span>
                     </span>
 
-                    <span className={cn('text-[12px] font-semibold mr-2 shrink-0', complete ? 'text-primary' : 'text-white')}>
+                    <span className={cn('text-[12px] font-semibold mr-2 shrink-0', complete ? 'text-primary' : 'text-ink')}>
                         {round.done}
-                        <span className="text-slate-600">/{round.total}</span>
+                        <span className="text-ink-5">/{round.total}</span>
                     </span>
 
                     {!complete && (expanded
-                        ? <ChevronUp size={15} className="text-slate-400 shrink-0" />
-                        : <ChevronDown size={15} className="text-slate-400 shrink-0" />)}
+                        ? <ChevronUp size={15} className="text-ink-3 shrink-0" />
+                        : <ChevronDown size={15} className="text-ink-3 shrink-0" />)}
                 </span>
 
                 <span className="flex flex-row items-center gap-3 mt-3">
                     <ProgressBar done={round.done} total={round.total} />
-                    <span className="text-[10px] font-semibold text-slate-500 w-9 text-right shrink-0">
+                    <span className="text-[10px] font-semibold text-ink-4 w-9 text-right shrink-0">
                         {pct(round.done, round.total)}%
                     </span>
                 </span>
@@ -442,8 +442,8 @@ function RoundCard({
                     <span className="flex flex-row items-center gap-1.5 mt-2">
                         {overdue
                             ? <AlertCircle size={11} className="text-destructive shrink-0" />
-                            : <CalendarDays size={11} className="text-slate-500 shrink-0" />}
-                        <span className={cn('text-[10px] font-bold', overdue ? 'text-destructive' : 'text-slate-500')}>
+                            : <CalendarDays size={11} className="text-ink-4 shrink-0" />}
+                        <span className={cn('text-[10px] font-bold', overdue ? 'text-destructive' : 'text-ink-4')}>
                             {overdue ? t('progress.deadlinePassed') : t('progress.deadline')} · {formatLocalDateTime(round.deadline)}
                         </span>
                     </span>
@@ -453,7 +453,7 @@ function RoundCard({
             {/* The fixtures come pre-sorted by group, so the cards read as runs per group without
                 spending a whole row on a heading each time. */}
             {expanded && !complete && (
-                <div className="px-3 pb-1 pt-3 border-t border-white/[0.06]">
+                <div className="px-3 pb-1 pt-3 border-t border-ink/[0.06]">
                     {/* Sits ABOVE the list on purpose: the organizer reads what the button is about
                         to close before pressing it, and the fixtures below are exactly that set. */}
                     {canClose && (
@@ -461,17 +461,17 @@ function RoundCard({
                             type="button"
                             onClick={onCloseRound!}
                             disabled={closing}
-                            className="w-full mb-2.5 text-left rounded-2xl border border-warning/25 bg-warning/10 hover:bg-warning/[0.14] transition-colors overflow-hidden disabled:opacity-70"
+                            className="w-full mb-2.5 text-left rounded-xl border border-warning/25 bg-warning/10 hover:bg-warning/[0.14] transition-colors overflow-hidden disabled:opacity-70"
                         >
                             <span className="flex flex-row items-center px-3.5 py-3">
                                 <span className="w-9 h-9 rounded-xl bg-warning/15 flex items-center justify-center mr-3 shrink-0 text-warning">
                                     {closing ? <Loader2 size={17} className="animate-spin" /> : <SkipForward size={17} />}
                                 </span>
                                 <span className="flex-1 min-w-0 pr-2">
-                                    <span className="block text-[12px] font-semibold text-warning uppercase tracking-wider">
+                                    <span className="block text-[12px] font-semibold text-warning">
                                         {t('progress.closeRound.action')}
                                     </span>
-                                    <span className="block text-[10px] font-bold text-slate-400 mt-0.5">
+                                    <span className="block text-[10px] font-bold text-ink-3 mt-0.5">
                                         {t('progress.closeRound.subtitle', { count: round.closable })}
                                         {round.skipped > 0 ? ` · ${t('progress.closeRound.kept', { count: round.skipped })}` : ''}
                                     </span>
@@ -603,25 +603,25 @@ export function RoundProgressModal({
     return (
         <>
             <div
-                className="fixed inset-0 z-[55] flex items-end sm:items-center justify-center bg-black/70 sm:p-6 animate-fade-in"
+                className="fixed inset-0 z-[55] flex items-end sm:items-center justify-center bg-pine/40 backdrop-blur-[3px] sm:p-6 animate-fade-in"
                 role="dialog"
                 aria-modal="true"
                 aria-label={t('progress.title')}
             >
                 <button type="button" aria-label={tCommon('close')} className="absolute inset-0 cursor-default" onClick={onClose} />
 
-                <div className="relative w-full sm:max-w-2xl h-[92vh] sm:h-auto sm:max-h-[88vh] flex flex-col bg-background-deep rounded-t-[32px] sm:rounded-2xl border-t border-x sm:border border-white/10 animate-slide-up">
-                    <span aria-hidden className="sm:hidden block w-10 h-1 bg-white/10 rounded-full self-center mt-3 mb-1" />
+                <div className="relative w-full sm:max-w-2xl h-[92vh] sm:h-auto sm:max-h-[88vh] flex flex-col bg-background-deep rounded-t-xl sm:rounded-xl border-t border-x sm:border border-ink/10 animate-slide-up">
+                    <span aria-hidden className="sm:hidden block w-10 h-1 bg-ink/10 rounded-full self-center mt-3 mb-1" />
 
                     {/* Header */}
                     <div className="flex flex-row items-center justify-between px-6 py-4 shrink-0">
                         <div className="flex flex-row items-center gap-3 flex-1 min-w-0 pr-3">
-                            <span className="w-10 h-10 rounded-2xl bg-info/15 flex items-center justify-center shrink-0 text-info">
+                            <span className="w-10 h-10 rounded-xl bg-info/15 flex items-center justify-center shrink-0 text-info">
                                 <BarChart3 size={18} />
                             </span>
                             <div className="flex-1 min-w-0">
-                                <p className="text-base font-semibold text-white tracking-tight">{t('progress.title')}</p>
-                                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-0.5">
+                                <p className="text-base font-semibold text-ink tracking-tight">{t('progress.title')}</p>
+                                <p className="text-xs text-ink-4 font-bold mt-0.5">
                                     {totals.total === 0
                                         ? t('progress.nothingScheduled')
                                         : t('progress.fixturesPlayed', { done: totals.done, total: totals.total })}
@@ -632,7 +632,7 @@ export function RoundProgressModal({
                             type="button"
                             onClick={onClose}
                             aria-label={tCommon('close')}
-                            className="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center border border-white/10 text-slate-400 hover:bg-white/10 transition-colors shrink-0"
+                            className="w-9 h-9 rounded-full bg-ink/5 flex items-center justify-center border border-ink/10 text-ink-3 hover:bg-ink/10 transition-colors shrink-0"
                         >
                             <X size={18} />
                         </button>
@@ -642,7 +642,7 @@ export function RoundProgressModal({
                     {totals.total > 0 && (
                         <div className="flex flex-row items-center gap-3 px-6 pb-4 shrink-0">
                             <ProgressBar done={totals.done} total={totals.total} height={8} />
-                            <span className="text-[11px] font-semibold text-white w-10 text-right">{pct(totals.done, totals.total)}%</span>
+                            <span className="text-[11px] font-semibold text-ink w-10 text-right">{pct(totals.done, totals.total)}%</span>
                         </div>
                     )}
 
@@ -652,7 +652,7 @@ export function RoundProgressModal({
                         <button type="button" onClick={() => setNotice(null)} className="px-5 pb-3 text-left shrink-0">
                             <span
                                 className={cn(
-                                    'flex flex-row items-center gap-2.5 rounded-2xl border px-3.5 py-2.5',
+                                    'flex flex-row items-center gap-2.5 rounded-xl border px-3.5 py-2.5',
                                     notice.tone === 'ok' ? 'bg-primary/10 border-primary/25' : 'bg-destructive/10 border-destructive/25',
                                 )}
                             >
@@ -682,10 +682,10 @@ export function RoundProgressModal({
                                         }}
                                         className={cn(
                                             'shrink-0 px-3.5 py-1.5 rounded-full border transition-colors',
-                                            active ? 'bg-info/15 border-info/40' : 'bg-white/[0.04] border-white/[0.08] hover:bg-white/[0.07]',
+                                            active ? 'bg-info/15 border-info/40' : 'bg-ink/[0.04] border-ink/[0.08] hover:bg-ink/[0.07]',
                                         )}
                                     >
-                                        <span className={cn('text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap', active ? 'text-info' : 'text-slate-500')}>
+                                        <span className={cn('text-xs font-semibold whitespace-nowrap', active ? 'text-info' : 'text-ink-4')}>
                                             {s.name} · {s.done}/{s.total}
                                         </span>
                                     </button>
@@ -700,8 +700,8 @@ export function RoundProgressModal({
                                 <span className="w-16 h-16 rounded-full bg-info/10 border border-info/20 flex items-center justify-center mb-4 text-info">
                                     <BarChart3 size={26} />
                                 </span>
-                                <p className="text-sm font-semibold text-white uppercase tracking-widest">{t('progress.emptyTitle')}</p>
-                                <p className="text-xs text-slate-500 mt-2 text-center px-8">{t('progress.emptyBody')}</p>
+                                <p className="text-sm font-semibold text-ink">{t('progress.emptyTitle')}</p>
+                                <p className="text-xs text-ink-4 mt-2 text-center px-8">{t('progress.emptyBody')}</p>
                             </div>
                         ) : (
                             stage.rounds.map(round => (

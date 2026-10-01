@@ -156,9 +156,9 @@ export function TournamentFormSections({
             {/* Started tournaments lock structural fields — say so instead of leaving mysteriously
                 disabled inputs. */}
             {!isCreate && !canEditAll && (
-                <div className="flex flex-row items-start gap-2.5 bg-amber-500/[0.06] border border-amber-500/20 rounded-2xl p-3.5 lg:col-span-2">
+                <div className="flex flex-row items-start gap-2.5 bg-amber-500/[0.06] border border-amber-500/20 rounded-xl p-3.5 lg:col-span-2">
                     <Lock size={14} className="text-warning mt-0.5 shrink-0" />
-                    <p className="text-xs leading-4 text-[#FCD34D]">{t('form.lockedNotice')}</p>
+                    <p className="text-xs leading-4 text-warning">{t('form.lockedNotice')}</p>
                 </div>
             )}
 
@@ -273,7 +273,7 @@ export function TournamentFormSections({
                                         disabled={!structuralEditable}
                                     />
                                 </div>
-                                <p className="text-[11px] text-slate-500 mt-2">{t('form.swissRoundsHint')}</p>
+                                <p className="text-[11px] text-ink-4 mt-2">{t('form.swissRoundsHint')}</p>
                             </div>
 
                             {d.swissKnockoutSize > 0 && (
@@ -327,7 +327,7 @@ export function TournamentFormSections({
             <CollapsibleSection
                 icon={<FileText size={17} />}
                 title={t('form.sectionDescriptionRules')}
-                color="#94A3B8"
+                color="rgb(var(--ink-3))"
                 summary={detailsSummary}
             >
                 <div className="flex flex-col gap-4">
@@ -356,7 +356,7 @@ export function TournamentFormSections({
             <CollapsibleSection
                 icon={<Users size={17} />}
                 title={t('form.sectionPlayersAccess')}
-                color="#818CF8"
+                color="rgb(var(--info))"
                 summary={accessSummary}
             >
                 <div className="flex flex-col gap-4">
@@ -423,12 +423,12 @@ export function TournamentFormSections({
                                         disabled={!structuralEditable}
                                         onChange={e => set('maxReserves', e.target.value)}
                                     />
-                                    <p className="text-[11px] text-slate-500 mt-2">
+                                    <p className="text-[11px] text-ink-4 mt-2">
                                         {t('form.reservesDetailHint', { lineup: v.teamSize || t('form.lineupWord') })}
                                     </p>
                                 </div>
                             ) : (
-                                <p className="text-[11px] text-slate-500 mt-2">{t('form.reservesHint')}</p>
+                                <p className="text-[11px] text-ink-4 mt-2">{t('form.reservesHint')}</p>
                             )}
                         </div>
                     )}
@@ -496,7 +496,7 @@ export function TournamentFormSections({
             <CollapsibleSection
                 icon={<SlidersHorizontal size={17} />}
                 title={t('form.sectionMatchSettings')}
-                color="#38BDF8"
+                color="#0B7FB8"
                 summary={matchSettingsSummary}
             >
                 <div className="flex flex-col gap-4">
@@ -648,18 +648,18 @@ export function TournamentFormSections({
                                     onClick={() => set('registrationOpensAt', '')}
                                     aria-label={t('form.openImmediately')}
                                     title={t('form.openImmediately')}
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl flex items-center justify-center text-ink-3 hover:text-ink hover:bg-ink/10 transition-colors"
                                 >
                                     <X size={15} />
                                 </button>
                             )}
                         </div>
-                        <p className="text-[11px] text-slate-500 mt-2 leading-4">
+                        <p className="text-[11px] text-ink-4 mt-2 leading-4">
                             {isCreate ? t('form.scheduleHint') : t('form.opensClosedNotice')}
                         </p>
                     </div>
                 )}
-                <p className="text-[11px] text-slate-500 mt-2">{tw('localTimezoneHint')}</p>
+                <p className="text-[11px] text-ink-4 mt-2">{tw('localTimezoneHint')}</p>
             </CollapsibleSection>
 
             {/* ── Prize Pool ── */}

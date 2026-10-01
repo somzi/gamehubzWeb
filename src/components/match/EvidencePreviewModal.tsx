@@ -39,7 +39,7 @@ export function EvidencePreviewModal({ item, onClose }: EvidencePreviewModalProp
                 type="button"
                 onClick={onClose}
                 aria-label={t('close')}
-                className="absolute top-6 right-6 z-10 w-10 h-10 rounded-full bg-white/10 flex items-center justify-center border border-white/20 text-white hover:bg-white/20 transition-colors"
+                className="absolute top-6 right-6 z-10 w-10 h-10 rounded-full bg-ink/10 flex items-center justify-center border border-ink/20 text-ink hover:bg-ink/20 transition-colors"
             >
                 <X size={24} />
             </button>

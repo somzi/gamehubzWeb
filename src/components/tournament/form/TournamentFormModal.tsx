@@ -50,7 +50,7 @@ export function TournamentFormModal({
 
     return (
         <div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 sm:p-6 animate-fade-in"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-pine/40 backdrop-blur-[3px] p-4 sm:p-6 animate-fade-in"
             role="dialog"
             aria-modal="true"
             aria-label={title}
@@ -62,18 +62,18 @@ export function TournamentFormModal({
                 onClick={isSubmitting ? undefined : onClose}
             />
 
-            <div className="relative bg-background w-full max-w-3xl max-h-full rounded-2xl sm:rounded-2xl border border-white/10 shadow-2xl overflow-hidden flex flex-col animate-scale-in">
-                <div className="flex flex-row justify-between items-center gap-4 p-6 border-b border-white/5 shrink-0">
+            <div className="relative bg-background w-full max-w-3xl max-h-full rounded-xl sm:rounded-xl border border-ink/10 shadow-2xl overflow-hidden flex flex-col animate-scale-in">
+                <div className="flex flex-row justify-between items-center gap-4 p-6 border-b border-ink/5 shrink-0">
                     <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-[2px] text-primary mb-0.5">{eyebrow}</p>
-                        <h2 className="text-xl font-semibold text-white truncate">{title}</h2>
+                        <p className="text-xs font-semibold text-primary mb-0.5">{eyebrow}</p>
+                        <h2 className="text-xl font-semibold text-ink truncate">{title}</h2>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
                         disabled={isSubmitting}
                         aria-label={t('close')}
-                        className="bg-white/5 p-2 rounded-full text-slate-400 hover:text-foreground transition-colors shrink-0"
+                        className="bg-ink/5 p-2 rounded-full text-ink-3 hover:text-foreground transition-colors shrink-0"
                     >
                         <X size={20} />
                     </button>
@@ -83,9 +83,9 @@ export function TournamentFormModal({
                     <div className="grid gap-4 lg:grid-cols-2 items-start pb-2">{children}</div>
                 </div>
 
-                <div className="p-5 bg-card border-t border-white/5 shrink-0">
-                    {error && <p className="text-red-400 text-xs mb-3 text-center">{error}</p>}
-                    <Button onClick={onSubmit} disabled={isSubmitting} loading={isSubmitting} className="w-full h-14 rounded-2xl">
+                <div className="p-5 bg-card border-t border-ink/5 shrink-0">
+                    {error && <p className="text-destructive text-xs mb-3 text-center">{error}</p>}
+                    <Button onClick={onSubmit} disabled={isSubmitting} loading={isSubmitting} className="w-full h-14 rounded-xl">
                         {submitLabel}
                     </Button>
                 </div>

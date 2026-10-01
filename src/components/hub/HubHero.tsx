@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
-import { Check, CircleCheck, CirclePlus, Clock, Loader2, LockOpen } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { BadgeCheck, CircleCheck, CirclePlus, Clock, Loader2, LockOpen } from 'lucide-react';
 import { PlayerAvatar } from '../ui/PlayerAvatar';
 import { SocialLinks } from '../profile/SocialLinks';
 import { mapSocialsToLinks } from '../../lib/social';
@@ -19,6 +20,8 @@ interface HubHeroProps {
     isPublic: boolean;
     isBusy: boolean;
     onFollowToggle: () => void;
+    /** Headline figures under the name (members, tournaments, founded). */
+    facts?: { label: string; value: ReactNode }[];
 }
 
 /**
@@ -26,8 +29,8 @@ interface HubHeroProps {
  * avatar, name + verified tick, socials, and the one follow / request-to-join / pending button
  * whose four states are copied literally from the mobile ternaries.
  *
- * Web re-flow: mobile stacks avatar-row → socials → button. From `md` up the three sit on one
- * row, so a 1440px page doesn't show a near-empty 200px-tall card.
+ * Web re-flow: no card. The hub's name is the page heading beside its crest, socials sit under the
+ * name, the follow control aligns right, and the hub's size reads as a row of scoreboard figures.
  */
 export function HubHero({
     name,
@@ -40,6 +43,7 @@ export function HubHero({
     isPublic,
     isBusy,
     onFollowToggle,
+    facts,
 }: HubHeroProps) {
     useTranslation();
     const links = mapSocialsToLinks(
@@ -54,66 +58,52 @@ export function HubHero({
     // Four mutually exclusive states, in the mobile screen's own precedence order.
     const button = (() => {
         if (isFollowing) {
-            return { label: i18n.t("hub:profile.following"), icon: <CircleCheck size={17} />, wrap: 'bg-white/5 border border-white/10', text: 'text-slate-400' };
+            return { label: i18n.t("hub:profile.following"), icon: <CircleCheck size={16} />, className: 'border border-ink/15 bg-card text-ink-2 hover:border-ink/25 hover:bg-card-elevated' };
         }
         if (hasPendingRequest) {
-            return { label: i18n.t("hub:profile.requestPending"), icon: <Clock size={17} />, wrap: 'bg-amber-500/15 border border-amber-500/30', text: 'text-amber-400' };
+            return { label: i18n.t("hub:profile.requestPending"), icon: <Clock size={16} />, className: 'border border-warning/30 bg-warning/[0.08] text-warning' };
         }
         if (isPublic) {
-            return { label: i18n.t("hub:profile.followHub"), icon: <CirclePlus size={17} />, wrap: 'bg-primary', text: 'text-white' };
+            return { label: i18n.t("hub:profile.followHub"), icon: <CirclePlus size={16} />, className: 'bg-primary text-primary-foreground hover:bg-primary-bright' };
         }
-        return { label: i18n.t("hub:profile.requestToJoin"), icon: <LockOpen size={17} />, wrap: 'bg-amber-500', text: 'text-white' };
+        return { label: i18n.t("hub:profile.requestToJoin"), icon: <LockOpen size={16} />, className: 'bg-warning text-white hover:opacity-90' };
     })();
 
     return (
-        <div className="bg-card rounded-2xl border border-white/5 overflow-hidden">
-            {/* Accent bar */}
-            <div className="h-1.5 bg-primary" />
-
-            <div className="p-5 flex flex-col md:flex-row md:items-center md:gap-6">
-                <div className="flex flex-row items-center min-w-0">
-                    <div className="mr-4 shrink-0">
-                        <div className="p-[3px] rounded-[22px] border-2 border-primary">
-                            <PlayerAvatar name={name} src={avatarUrl} size="lg" className="border-0 rounded-[18px]" />
+        <header className="pb-8">
+            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+                <div className="flex min-w-0 items-center gap-5">
+                    <PlayerAvatar name={name} src={avatarUrl} size="xl" className="rounded-xl" />
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2.5">
+                            <h1 className="min-w-0 break-words font-display text-[40px] font-bold leading-[0.95] text-ink sm:text-[56px]">{name}</h1>
+                            {isVerified && <BadgeCheck size={26} className="shrink-0 text-info" />}
                         </div>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                        <div className="flex flex-row items-center gap-2">
-                            <h2 className="text-2xl font-semibold text-white leading-tight line-clamp-2 min-w-0">{name}</h2>
-                            {isVerified && (
-                                <span className="w-6 h-6 shrink-0 rounded-full bg-sky-500 flex items-center justify-center text-white">
-                                    <Check size={16} />
-                                </span>
-                            )}
-                        </div>
+                        {links.length > 0 && <SocialLinks links={links} className="mt-3" />}
                     </div>
                 </div>
-
-                {links.length > 0 && (
-                    <div className="mt-4 pt-4 border-t border-white/5 flex justify-center md:mt-0 md:pt-0 md:border-t-0 md:border-l md:border-white/5 md:pl-6 md:flex-1">
-                        <SocialLinks links={links} className="justify-center" />
-                    </div>
-                )}
 
                 {!isOwner && (
                     <button
                         type="button"
                         onClick={onFollowToggle}
                         disabled={isBusy}
-                        className={cn(
-                            'mt-3 w-full py-3.5 px-6 rounded-2xl flex flex-row items-center justify-center gap-2 transition-opacity',
-                            'md:mt-0 md:w-auto md:shrink-0',
-                            isBusy ? 'opacity-80' : 'hover:opacity-90',
-                            button.wrap,
-                        )}
+                        className={cn('inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-colors disabled:opacity-70', button.className)}
                     >
-                        <span className={button.text}>
-                            {isBusy ? <Loader2 size={17} className="animate-spin" /> : button.icon}
-                        </span>
-                        <span className={cn('font-semibold text-sm tracking-wide', button.text)}>{button.label}</span>
+                        {isBusy ? <Loader2 size={16} className="animate-spin" /> : button.icon}
+                        {button.label}
                     </button>
                 )}
             </div>
-        </div>
+
+            {facts && facts.length > 0 && (
+                <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-5">
+                    {facts.map(fact => <div key={fact.label} className="min-w-0">
+                        <dt className="text-[13px] text-ink-4">{fact.label}</dt>
+                        <dd className="stat-figure mt-1.5 text-[30px] text-ink">{fact.value}</dd>
+                    </div>)}
+                </dl>
+            )}
+        </header>
     );
 }

@@ -21,14 +21,14 @@ export function LanguageToggle({ className }: { className?: string }) {
                             'flex flex-row items-center gap-1.5 px-3 py-1.5 rounded-full border transition-colors active:opacity-70',
                             active
                                 ? 'bg-primary/10 border-primary/30'
-                                : 'bg-white/[0.03] border-white/[0.07] hover:bg-white/[0.06]',
+                                : 'bg-ink/[0.03] border-ink/[0.07] hover:bg-ink/[0.06]',
                         )}
                     >
                         <span className="text-[12px] leading-none">{option.flag}</span>
                         <span
                             className={cn(
-                                'text-[11px] font-semibold uppercase tracking-wider',
-                                active ? 'text-primary' : 'text-slate-500',
+                                'text-xs font-semibold',
+                                active ? 'text-primary' : 'text-ink-4',
                             )}
                         >
                             {option.label}

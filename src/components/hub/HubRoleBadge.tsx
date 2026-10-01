@@ -25,35 +25,35 @@ export function getHubRoleMeta(role: number | null | undefined): HubRoleMeta {
     if (role === HubRole.HubOwner) {
         return {
             label: i18n.t("hub:role.owner"),
-            color: 'text-amber-400',
+            color: 'text-warning',
             bg: 'bg-amber-500/15 border border-amber-500/30',
-            iconColor: '#FBBF24',
+            iconColor: 'rgb(var(--warning))',
             icon: size => <ShieldCheck size={size} />,
         };
     }
     if (role === HubRole.HubAdmin) {
         return {
             label: i18n.t("hub:role.admin"),
-            color: 'text-indigo-300',
+            color: 'text-info',
             bg: 'bg-indigo-500/15 border border-indigo-500/30',
-            iconColor: '#A5B4FC',
+            iconColor: 'rgb(var(--info))',
             icon: size => <Star size={size} />,
         };
     }
     if (role === HubRole.HubExclusive) {
         return {
             label: i18n.t("hub:role.exclusive"),
-            color: 'text-fuchsia-300',
+            color: 'text-highlight',
             bg: 'bg-fuchsia-500/15 border border-fuchsia-500/30',
-            iconColor: '#E879F9',
+            iconColor: '#B13BC4',
             icon: size => <Sparkles size={size} />,
         };
     }
     return {
         label: i18n.t("hub:role.member"),
-        color: 'text-slate-400',
-        bg: 'bg-white/[0.05] border border-white/10',
-        iconColor: '#94A3B8',
+        color: 'text-ink-3',
+        bg: 'bg-ink/[0.05] border border-ink/10',
+        iconColor: 'rgb(var(--ink-3))',
         icon: size => <UserIcon size={size} />,
     };
 }
@@ -67,7 +67,7 @@ export function HubRoleBadge({ role, className }: { role: number | null | undefi
             className={cn('inline-flex flex-row items-center gap-1 px-2 py-1 rounded-full shrink-0', meta.bg, className)}
         >
             <span style={{ color: meta.iconColor }} className="flex items-center">{meta.icon(10)}</span>
-            <span className={cn('text-[10px] font-semibold uppercase tracking-wide', meta.color)}>{meta.label}</span>
+            <span className={cn('text-xs font-semibold', meta.color)}>{meta.label}</span>
         </span>
     );
 }

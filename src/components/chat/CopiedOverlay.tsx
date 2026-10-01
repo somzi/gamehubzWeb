@@ -21,9 +21,9 @@ export function CopiedOverlay() {
             className="absolute flex items-center justify-center pointer-events-none animate-fade-in"
             style={{ top: 0, bottom: 0, left: -OVERHANG, right: -OVERHANG }}
         >
-            <span className="flex flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 border border-white/10">
+            <span className="flex flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-background-deep border border-ink/10">
                 <CheckCircle2 size={13} className="text-primary" />
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-white whitespace-nowrap">
+                <span className="text-xs font-semibold text-ink whitespace-nowrap">
                     {t('app.copied')}
                 </span>
             </span>

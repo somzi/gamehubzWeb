@@ -118,7 +118,7 @@ export default function ChangePasswordPage() {
     return (
         <SettingsWorkspace>
 
-            <h2 className="mb-8 text-2xl font-medium tracking-tight text-white">{i18n.t("settings:passwordSecurity")}</h2>
+            <h2 className="mb-8 text-2xl font-medium tracking-tight text-ink">{i18n.t("settings:passwordSecurity")}</h2>
             <form onSubmit={handleChangePassword} noValidate className="max-w-2xl">
                 <div className="pb-8">
                     <div className="max-w-xl">
@@ -156,15 +156,15 @@ export default function ChangePasswordPage() {
                                 leftIcon={<CheckCircle2 size={20} />}
                             />
 
-                            <div className="flex flex-row items-center gap-1.5 mt-1 text-slate-500">
+                            <div className="flex flex-row items-center gap-1.5 mt-1 text-ink-4">
                                 <Info size={13} />
-                                <span className="text-slate-500 text-xs">{i18n.t('auth:change.minLengthHint')} </span>
+                                <span className="text-ink-4 text-xs">{i18n.t('auth:change.minLengthHint')} </span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div className="flex justify-end border-t border-white/10 pt-6">
+                <div className="flex justify-end border-t border-ink/10 pt-6">
                     <Button
                         type="submit"
                         loading={isProcessing}

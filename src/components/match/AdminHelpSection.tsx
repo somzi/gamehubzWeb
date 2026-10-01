@@ -116,19 +116,19 @@ export function AdminHelpSection({
                     type="button"
                     onClick={() => { setError(null); setShowConfirm(true); }}
                     disabled={isSubmitting}
-                    className="w-full bg-warning/[0.06] rounded-[20px] border border-warning/20 p-4 flex flex-row items-center gap-3 text-left hover:bg-warning/[0.1] transition-colors disabled:opacity-60"
+                    className="w-full bg-warning/[0.06] rounded-xl border border-warning/20 p-4 flex flex-row items-center gap-3 text-left hover:bg-warning/[0.1] transition-colors disabled:opacity-60"
                 >
-                    <span className="w-10 h-10 shrink-0 rounded-2xl bg-warning/15 flex items-center justify-center text-warning">
+                    <span className="w-10 h-10 shrink-0 rounded-xl bg-warning/15 flex items-center justify-center text-warning">
                         {isSubmitting ? <Loader2 size={18} className="animate-spin" /> : <Hand size={18} />}
                     </span>
                     <span className="flex-1 min-w-0">
-                        <span className="block text-[11px] font-semibold text-warning uppercase tracking-[2px]">{i18n.t("match:adminHelp.needHelp")}</span>
-                        <span className="block text-[11px] text-slate-400 mt-0.5">
+                        <span className="block text-xs font-semibold text-warning">{i18n.t("match:adminHelp.needHelp")}</span>
+                        <span className="block text-[11px] text-ink-3 mt-0.5">
                             {i18n.t("match:adminHelp.needHelpHint")}{' '}</span>
                     </span>
                     <ChevronRight size={16} className="text-warning shrink-0" />
                 </button>
-                {error && <p className="text-red-400 text-[11px] font-medium text-center mt-2">{error}</p>}
+                {error && <p className="text-destructive text-[11px] font-medium text-center mt-2">{error}</p>}
                 <ConfirmationModal
                     visible={showConfirm}
                     onClose={() => setShowConfirm(false)}
@@ -144,14 +144,14 @@ export function AdminHelpSection({
     }
 
     return (
-        <div className="bg-warning/[0.08] rounded-[20px] border border-warning/25 p-4">
+        <div className="bg-warning/[0.08] rounded-xl border border-warning/25 p-4">
             <div className="flex flex-row items-center gap-3">
-                <span className="w-10 h-10 shrink-0 rounded-2xl bg-warning/15 flex items-center justify-center text-warning">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-warning/15 flex items-center justify-center text-warning">
                     <AlertCircle size={20} />
                 </span>
                 <div className="flex-1 min-w-0">
-                    <p className="text-[11px] font-semibold text-warning uppercase tracking-[2px]">{i18n.t("match:adminHelp.helpRequested")}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
+                    <p className="text-xs font-semibold text-warning">{i18n.t("match:adminHelp.helpRequested")}</p>
+                    <p className="text-[11px] text-ink-3 mt-0.5">
                         {canResolve
                             ? i18n.t("match:adminHelp.adminView")
                             : localByMe
@@ -165,19 +165,19 @@ export function AdminHelpSection({
                     type="button"
                     onClick={handleResolve}
                     disabled={isResolving}
-                    className="mt-3 w-full bg-primary rounded-2xl py-3 flex flex-row items-center justify-center gap-2 text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-60"
+                    className="mt-3 w-full bg-primary rounded-xl py-3 flex flex-row items-center justify-center gap-2 text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-60"
                 >
                     {isResolving ? (
                         <Loader2 size={16} className="animate-spin" />
                     ) : (
                         <>
                             <CheckCircle2 size={16} />
-                            <span className="text-xs font-semibold uppercase tracking-wider">{i18n.t("match:details.markResolved")}</span>
+                            <span className="text-xs font-semibold">{i18n.t("match:details.markResolved")}</span>
                         </>
                     )}
                 </button>
             )}
-            {error && <p className="text-red-400 text-[11px] font-medium text-center mt-2">{error}</p>}
+            {error && <p className="text-destructive text-[11px] font-medium text-center mt-2">{error}</p>}
         </div>
     );
 }

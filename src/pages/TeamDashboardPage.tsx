@@ -47,7 +47,7 @@ import { shareTeam } from '../lib/share';
 import { TEAM_LABELS } from '../lib/teamConstants';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { COLORS } from '../lib/theme';
-import { cn } from '../lib/utils';
+import { cn, withAlpha } from '../lib/utils';
 import { useTournamentOverview } from '../hooks/useTournamentDetails';
 import type { TeamDto, TeamJoinRequestDto, TeamMemberDto } from '../types/team';
 
@@ -326,7 +326,7 @@ export default function TeamDashboardPage() {
                 <PageHeader title={TEAM_LABELS.TEAM_DASHBOARD_TITLE} showBack backTo={`/tournament/${tournamentId}`} />
                 <div className="flex flex-col items-center justify-center py-24">
                     <Loader2 size={32} className="animate-spin" style={{ color: COLORS.team }} />
-                    <p className="text-slate-400 mt-4">{i18n.t("team:dashboard.loadingTeam")}</p>
+                    <p className="text-ink-3 mt-4">{i18n.t("team:dashboard.loadingTeam")}</p>
                 </div>
             </div>
         );
@@ -338,7 +338,7 @@ export default function TeamDashboardPage() {
                 <PageHeader title={TEAM_LABELS.TEAM_DASHBOARD_TITLE} showBack backTo={`/tournament/${tournamentId}`} />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
                     <AlertCircle size={48} className="text-destructive" />
-                    <p className="text-red-400 mt-4 text-center font-medium">{error || i18n.t("team:dashboard.teamNotFound")}</p>
+                    <p className="text-destructive mt-4 text-center font-medium">{error || i18n.t("team:dashboard.teamNotFound")}</p>
                     <Button onClick={fetchTeam} className="mt-6">{i18n.t("common:retry")}</Button>
                 </div>
             </div>
@@ -372,18 +372,18 @@ export default function TeamDashboardPage() {
             <div
                 key={memberId}
                 className={cn(
-                    'p-3.5 rounded-[20px] border flex flex-row items-center gap-3.5',
+                    'p-3.5 rounded-xl border flex flex-row items-center gap-3.5',
                     onBench
-                        ? 'bg-white/[0.02] border-white/[0.07]'
+                        ? 'bg-ink/[0.02] border-ink/[0.07]'
                         : memIsCaptain
                             ? 'bg-warning/[0.06] border-warning/20'
-                            : 'bg-card/70 border-white/[0.06]',
+                            : 'bg-card/70 border-ink/[0.06]',
                 )}
             >
                 <span
                     className={cn(
                         'rounded-full p-[3px] shrink-0',
-                        memIsCaptain && !onBench ? 'border-2 border-warning/50' : 'border border-white/10',
+                        memIsCaptain && !onBench ? 'border-2 border-warning/50' : 'border border-ink/10',
                     )}
                     style={onBench ? { opacity: 0.75 } : undefined}
                 >
@@ -392,18 +392,18 @@ export default function TeamDashboardPage() {
 
                 <div className="flex-1 min-w-0">
                     <div className="flex flex-row items-center gap-2 flex-wrap">
-                        <span className="font-bold text-[15px] text-white truncate">{memberUsername}</span>
+                        <span className="font-bold text-[15px] text-ink truncate">{memberUsername}</span>
                         {isCurrentUser && (
-                            <span className="bg-white/10 px-2 py-0.5 rounded-full text-[9px] text-slate-300 font-semibold uppercase tracking-wider">
+                            <span className="bg-ink/10 px-2 py-0.5 rounded-full text-xs text-ink-2 font-semibold">
                                 {i18n.t("team:dashboard.you")}{' '}</span>
                         )}
                         {onBench && (
                             <span
-                                className="px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-wider"
+                                className="px-2 py-0.5 rounded-full text-xs font-semibold"
                                 style={{
-                                    backgroundColor: 'rgba(129,140,248,0.14)',
-                                    border: '1px solid rgba(129,140,248,0.28)',
-                                    color: '#A5B4FC',
+                                    backgroundColor: 'rgba(74,84,214,0.14)',
+                                    border: '1px solid rgba(74,84,214,0.28)',
+                                    color: 'rgb(var(--info))',
                                 }}
                             >
                                 {i18n.t("team:dashboard.reserve")}{' '}</span>
@@ -412,10 +412,10 @@ export default function TeamDashboardPage() {
                     {memIsCaptain ? (
                         <span className="flex flex-row items-center gap-1 mt-1 text-warning">
                             <ShieldCheck size={11} />
-                            <span className="text-[10px] font-semibold uppercase tracking-wider">{TEAM_LABELS.CAPTAIN_BADGE}</span>
+                            <span className="text-xs font-semibold">{TEAM_LABELS.CAPTAIN_BADGE}</span>
                         </span>
                     ) : (
-                        <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                        <p className="text-[11px] font-semibold text-ink-4 mt-0.5">
                             {onBench ? i18n.t("team:dashboard.notPlaying") : allowReserves ? i18n.t("team:dashboard.inTheLineup") : i18n.t("team:dashboard.player")}
                         </p>
                     )}
@@ -428,13 +428,13 @@ export default function TeamDashboardPage() {
                         onClick={() => { setLineupSwapError(null); setSubTarget(toLineupPlayer(member)); }}
                         className="h-9 px-3 shrink-0 rounded-xl flex flex-row items-center gap-1.5 transition-opacity hover:opacity-80"
                         style={{
-                            backgroundColor: 'rgba(0,229,160,0.10)',
-                            border: '1px solid rgba(0,229,160,0.26)',
+                            backgroundColor: 'rgba(8,135,106,0.10)',
+                            border: '1px solid rgba(8,135,106,0.26)',
                             color: COLORS.team,
                         }}
                     >
                         <Repeat size={15} />
-                        <span className="text-[11px] font-semibold uppercase tracking-wider">{i18n.t("team:dashboard.subIn")}</span>
+                        <span className="text-xs font-semibold">{i18n.t("team:dashboard.subIn")}</span>
                     </button>
                 )}
 
@@ -457,20 +457,20 @@ export default function TeamDashboardPage() {
         Array.from({ length: Math.max(0, count) }).map((_, i) => (
             <div
                 key={`${keyPrefix}-${i}`}
-                className="p-3.5 rounded-[20px] border border-dashed border-white/10 bg-white/[0.02] flex flex-row items-center gap-3.5"
+                className="p-3.5 rounded-xl border border-dashed border-ink/10 bg-ink/[0.02] flex flex-row items-center gap-3.5"
             >
-                <span className="w-10 h-10 rounded-full border border-dashed border-white/15 flex items-center justify-center text-[#475569]">
+                <span className="w-10 h-10 rounded-full border border-dashed border-ink/15 flex items-center justify-center text-ink-5">
                     <UserPlus size={16} />
                 </span>
-                <span className="text-slate-600 text-sm font-semibold">{label}</span>
+                <span className="text-ink-5 text-sm font-semibold">{label}</span>
             </div>
         ));
 
     const sectionHeader = (icon: React.ReactNode, title: string, accent: string, note?: string) => (
         <div key={`hdr-${title}`} className="flex flex-row items-center gap-2 mt-1 mb-0.5" style={{ color: accent }}>
             {icon}
-            <span className="text-[11px] font-semibold uppercase tracking-widest">{title}</span>
-            {note ? <span className="text-[10px] font-semibold text-slate-600">{note}</span> : null}
+            <span className="text-xs font-semibold">{title}</span>
+            {note ? <span className="text-[10px] font-semibold text-ink-5">{note}</span> : null}
         </div>
     );
 
@@ -494,7 +494,7 @@ export default function TeamDashboardPage() {
                         type="button"
                         onClick={handleShare}
                         aria-label={i18n.t("team:dashboard.shareTeam")}
-                        className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-foreground hover:bg-white/10 transition-colors"
+                        className="w-10 h-10 rounded-xl flex items-center justify-center bg-ink/5 border border-ink/10 text-foreground hover:bg-ink/10 transition-colors"
                     >
                         <Share2 size={18} />
                     </button>
@@ -502,18 +502,18 @@ export default function TeamDashboardPage() {
             />
 
             {/* Two columns from lg: identity + registration on the left, roster on the right. */}
-            <div className="px-5 pt-4 flex flex-col lg:flex-row lg:items-start gap-5">
+            <div className="px-5 sm:px-8 xl:px-10 flex flex-col lg:flex-row lg:items-start gap-6">
                 <div className="lg:w-96 shrink-0 lg:sticky lg:top-5 flex flex-col gap-4">
                     {/* ── Hero ── */}
                     <div
-                        className="rounded-2xl border border-white/[0.06] p-5"
+                        className="rounded-xl border border-ink/[0.06] p-5"
                         style={{ background: 'linear-gradient(to bottom right, #18273F, #0F1A2E)' }}
                     >
                         {isEditingName ? (
                             <div className="flex flex-row items-center gap-2">
                                 <input
-                                    className="flex-1 min-w-0 bg-black/30 px-4 h-12 rounded-2xl text-white text-lg font-bold outline-none"
-                                    style={{ border: `1px solid ${COLORS.team}66` }}
+                                    className="flex-1 min-w-0 bg-ink/5 px-4 h-12 rounded-xl text-ink text-lg font-bold outline-none"
+                                    style={{ border: `1px solid ${withAlpha(COLORS.team, 0.4)}` }}
                                     value={editedName}
                                     onChange={e => setEditedName(e.target.value)}
                                     autoFocus
@@ -523,7 +523,7 @@ export default function TeamDashboardPage() {
                                     onClick={handleSaveName}
                                     disabled={isSavingName}
                                     aria-label={i18n.t("web:copy.saveTeamName")}
-                                    className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center"
+                                    className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center"
                                     style={{ backgroundColor: COLORS.team, color: COLORS.teamForeground }}
                                 >
                                     {isSavingName ? <Loader2 size={22} className="animate-spin" /> : <Check size={22} />}
@@ -532,7 +532,7 @@ export default function TeamDashboardPage() {
                                     type="button"
                                     onClick={() => setIsEditingName(false)}
                                     aria-label={i18n.t("web:copy.cancelRename")}
-                                    className="w-11 h-11 shrink-0 rounded-2xl bg-white/5 flex items-center justify-center border border-white/10 text-slate-400"
+                                    className="w-11 h-11 shrink-0 rounded-xl bg-ink/5 flex items-center justify-center border border-ink/10 text-ink-3"
                                 >
                                     <X size={22} />
                                 </button>
@@ -541,9 +541,9 @@ export default function TeamDashboardPage() {
                             <>
                                 <div className="flex flex-row items-center gap-4">
                                     <span
-                                        className="w-[60px] h-[60px] shrink-0 rounded-[20px] flex items-center justify-center text-2xl font-semibold"
+                                        className="w-[60px] h-[60px] shrink-0 rounded-xl flex items-center justify-center text-2xl font-semibold"
                                         style={{
-                                            background: 'linear-gradient(to bottom right, #00E5A0, #0AA6C9)',
+                                            background: 'linear-gradient(to bottom right, #08876A, #0E8AA8)',
                                             color: COLORS.teamForeground,
                                         }}
                                     >
@@ -551,13 +551,13 @@ export default function TeamDashboardPage() {
                                     </span>
 
                                     <div className="flex-1 min-w-0">
-                                        <h2 className="text-2xl font-semibold text-white line-clamp-2">{team.teamName}</h2>
+                                        <h2 className="text-2xl font-semibold text-ink line-clamp-2">{team.teamName}</h2>
                                         <div
                                             className="flex flex-row items-center gap-1.5 mt-1.5"
-                                            style={{ color: isCaptain ? COLORS.warning : '#64748B' }}
+                                            style={{ color: isCaptain ? COLORS.warning : 'rgb(var(--ink-4))' }}
                                         >
                                             {isCaptain ? <ShieldCheck size={12} /> : <UserIcon size={12} />}
-                                            <span className="text-[11px] font-semibold uppercase tracking-widest">
+                                            <span className="text-xs font-semibold">
                                                 {isCaptain ? i18n.t("team:captainBadge") : i18n.t("team:dashboard.member")}
                                             </span>
                                         </div>
@@ -568,7 +568,7 @@ export default function TeamDashboardPage() {
                                             type="button"
                                             onClick={() => { setEditedName(team.teamName || ''); setIsEditingName(true); }}
                                             aria-label={i18n.t("web:copy.renameTeam")}
-                                            className="w-10 h-10 shrink-0 rounded-2xl bg-white/[0.06] flex items-center justify-center border border-white/10 text-slate-400 hover:opacity-80 transition-opacity"
+                                            className="w-10 h-10 shrink-0 rounded-xl bg-ink/[0.06] flex items-center justify-center border border-ink/10 text-ink-3 hover:opacity-80 transition-opacity"
                                         >
                                             <Pencil size={16} />
                                         </button>
@@ -576,17 +576,17 @@ export default function TeamDashboardPage() {
                                 </div>
 
                                 {/* Roster capacity */}
-                                <div className="mt-5 pt-4 border-t border-white/[0.06]">
+                                <div className="mt-5 pt-4 border-t border-ink/[0.06]">
                                     <div className="flex flex-row items-center justify-between mb-2.5">
-                                        <span className="flex flex-row items-center gap-1.5 text-slate-500">
+                                        <span className="flex flex-row items-center gap-1.5 text-ink-4">
                                             <Users size={13} />
-                                            <span className="text-[11px] font-semibold uppercase tracking-widest">
+                                            <span className="text-xs font-semibold">
                                                 {allowReserves ? i18n.t("team:dashboard.lineup") : i18n.t("team:dashboard.roster")}
                                             </span>
                                         </span>
                                         <span className="text-[13px] font-semibold">
                                             <span style={{ color: isLineupFull ? COLORS.team : COLORS.warning }}>{starterCount}</span>
-                                            <span className="text-slate-500"> / {actualTeamSize}</span>
+                                            <span className="text-ink-4"> / {actualTeamSize}</span>
                                         </span>
                                     </div>
                                     <div className="flex flex-row gap-1.5">
@@ -597,7 +597,7 @@ export default function TeamDashboardPage() {
                                                 style={{
                                                     backgroundColor: i < starterCount
                                                         ? (isLineupFull ? COLORS.team : COLORS.warning)
-                                                        : 'rgba(255,255,255,0.07)',
+                                                        : 'rgb(var(--ink) / 0.091)',
                                                 }}
                                             />
                                         ))}
@@ -607,15 +607,15 @@ export default function TeamDashboardPage() {
                                     {allowReserves && maxReserves > 0 && (
                                         <div className="mt-3.5">
                                             <div className="flex flex-row items-center justify-between mb-2">
-                                                <span className="flex flex-row items-center gap-1.5 text-slate-500">
+                                                <span className="flex flex-row items-center gap-1.5 text-ink-4">
                                                     <Users size={13} />
-                                                    <span className="text-[11px] font-semibold uppercase tracking-widest">{i18n.t("team:dashboard.bench")}</span>
-                                                    <span className="px-1.5 py-[1px] rounded-full bg-white/[0.06] text-[8px] font-semibold uppercase tracking-wider text-slate-400">
+                                                    <span className="text-xs font-semibold">{i18n.t("team:dashboard.bench")}</span>
+                                                    <span className="px-1.5 py-[1px] rounded-full bg-ink/[0.06] text-[8px] font-semibold text-ink-3">
                                                         {i18n.t("team:dashboard.optional")}{' '}</span>
                                                 </span>
                                                 <span className="text-[13px] font-semibold">
-                                                    <span style={{ color: '#818CF8' }}>{reserveMembers.length}</span>
-                                                    <span className="text-slate-500"> / {maxReserves}</span>
+                                                    <span style={{ color: 'rgb(var(--info))' }}>{reserveMembers.length}</span>
+                                                    <span className="text-ink-4"> / {maxReserves}</span>
                                                 </span>
                                             </div>
                                             <div className="flex flex-row gap-1.5">
@@ -625,8 +625,8 @@ export default function TeamDashboardPage() {
                                                         className="flex-1 h-2 rounded-full"
                                                         style={{
                                                             backgroundColor: i < reserveMembers.length
-                                                                ? 'rgba(129,140,248,0.75)'
-                                                                : 'rgba(255,255,255,0.07)',
+                                                                ? 'rgba(74,84,214,0.75)'
+                                                                : 'rgb(var(--ink) / 0.091)',
                                                         }}
                                                     />
                                                 ))}
@@ -643,25 +643,25 @@ export default function TeamDashboardPage() {
                         bigger than TeamSize, and an equality check would never fire. */}
                     {isCaptain && isLineupFull && (
                         isRegistrationAccepted ? (
-                            <div className="w-full bg-primary/10 p-4 rounded-2xl border border-primary/20 flex flex-row justify-center gap-2 items-center text-primary">
+                            <div className="w-full bg-primary/10 p-4 rounded-xl border border-primary/20 flex flex-row justify-center gap-2 items-center text-primary">
                                 <ShieldCheck size={20} />
-                                <span className="font-semibold uppercase tracking-widest text-sm">{i18n.t("team:dashboard.accepted")}</span>
+                                <span className="font-semibold text-sm">{i18n.t("team:dashboard.accepted")}</span>
                             </div>
                         ) : isAlreadyRegistered ? (
-                            <div className="w-full bg-warning/10 p-4 rounded-2xl border border-warning/20 flex flex-row justify-center gap-2 items-center text-warning">
+                            <div className="w-full bg-warning/10 p-4 rounded-xl border border-warning/20 flex flex-row justify-center gap-2 items-center text-warning">
                                 <Hourglass size={20} />
-                                <span className="font-semibold uppercase tracking-widest text-sm">{i18n.t("team:dashboard.registeredPending")}</span>
+                                <span className="font-semibold text-sm">{i18n.t("team:dashboard.registeredPending")}</span>
                             </div>
                         ) : (
                             <button
                                 type="button"
                                 onClick={handleRegisterTeam}
                                 disabled={isRegistering}
-                                className="w-full h-[54px] rounded-[18px] flex flex-row items-center justify-center gap-2 transition-opacity hover:opacity-90 disabled:opacity-70"
+                                className="w-full h-[54px] rounded-xl flex flex-row items-center justify-center gap-2 transition-opacity hover:opacity-90 disabled:opacity-70"
                                 style={{
-                                    background: 'linear-gradient(to right, #00E5A0, #0AA6C9)',
+                                    background: 'linear-gradient(to right, #08876A, #0E8AA8)',
                                     color: COLORS.teamForeground,
-                                    boxShadow: '0 6px 16px rgba(0,229,160,0.4)',
+                                    boxShadow: '0 6px 16px rgba(8,135,106,0.4)',
                                 }}
                             >
                                 {isRegistering ? <Loader2 size={18} className="animate-spin" /> : <Rocket size={18} />}
@@ -673,14 +673,14 @@ export default function TeamDashboardPage() {
                     {/* ── Danger Zone ── */}
                     {isRegistrationPhase && (
                         <div className="mt-3">
-                            <p className="text-[10px] font-semibold uppercase tracking-[2px] text-slate-600 mb-3 ml-1">{i18n.t("team:dashboard.dangerZone")}</p>
+                            <p className="text-xs font-semibold text-ink-5 mb-3 ml-1">{i18n.t("team:dashboard.dangerZone")}</p>
                             <div className="flex flex-col gap-2.5">
                                 <button
                                     type="button"
                                     onClick={handleLeaveTeam}
-                                    className="flex flex-row items-center justify-center gap-2 h-[52px] rounded-2xl border border-white/10 bg-white/[0.03] text-slate-200 hover:opacity-80 transition-opacity"
+                                    className="flex flex-row items-center justify-center gap-2 h-[52px] rounded-xl border border-ink/10 bg-ink/[0.03] text-ink-2 hover:opacity-80 transition-opacity"
                                 >
-                                    <LogOut size={18} className="text-slate-400" />
+                                    <LogOut size={18} className="text-ink-3" />
                                     <span className="font-bold text-[15px]">{TEAM_LABELS.LEAVE_TEAM_BUTTON}</span>
                                 </button>
 
@@ -688,7 +688,7 @@ export default function TeamDashboardPage() {
                                     <button
                                         type="button"
                                         onClick={handleDeleteTeam}
-                                        className="flex flex-row items-center justify-center gap-2 h-[52px] rounded-2xl bg-destructive/10 border border-destructive/25 text-red-400 hover:opacity-80 transition-opacity"
+                                        className="flex flex-row items-center justify-center gap-2 h-[52px] rounded-xl bg-destructive/10 border border-destructive/25 text-destructive hover:opacity-80 transition-opacity"
                                     >
                                         <Trash2 size={18} />
                                         <span className="font-bold text-[15px]">{TEAM_LABELS.DELETE_TEAM_BUTTON}</span>
@@ -715,9 +715,9 @@ export default function TeamDashboardPage() {
                     {activeTab === 'members' && (
                         <div className="flex flex-col gap-2">
                             {allMembers.length === 0 ? (
-                                <div className="bg-card/50 p-8 rounded-2xl border border-white/5 flex flex-col items-center justify-center text-[#71717A]">
+                                <div className="bg-card/50 p-8 rounded-xl border border-ink/5 flex flex-col items-center justify-center text-ink-4">
                                     <Users size={40} />
-                                    <p className="text-slate-400 mt-3 text-center">{i18n.t("team:dashboard.noMembers")}</p>
+                                    <p className="text-ink-3 mt-3 text-center">{i18n.t("team:dashboard.noMembers")}</p>
                                 </div>
                             ) : !allowReserves ? (
                                 // Without reserves the roster IS the lineup, so keep the flat list
@@ -732,7 +732,7 @@ export default function TeamDashboardPage() {
                                     {captainFirst(starterMembers).map(m => renderMemberCard(m, false))}
                                     {renderOpenSlots(actualTeamSize - starterCount, 'empty-starter', i18n.t("team:dashboard.openLineupSlot"))}
 
-                                    {sectionHeader(<Users size={13} />, 'Bench', '#818CF8', maxReserves > 0 ? `${reserveMembers.length}/${maxReserves}` : undefined)}
+                                    {sectionHeader(<Users size={13} />, 'Bench', 'rgb(var(--info))', maxReserves > 0 ? `${reserveMembers.length}/${maxReserves}` : undefined)}
                                     {captainFirst(reserveMembers).map(m => renderMemberCard(m, true))}
                                     {renderOpenSlots(maxReserves - reserveMembers.length, 'empty-bench', i18n.t("team:dashboard.openBenchSlot"))}
                                 </>
@@ -747,9 +747,9 @@ export default function TeamDashboardPage() {
                                     <Loader2 size={20} className="animate-spin text-warning" />
                                 </div>
                             ) : joinRequests.length === 0 ? (
-                                <div className="bg-card/50 p-8 rounded-2xl border border-white/5 flex flex-col items-center justify-center text-[#71717A]">
+                                <div className="bg-card/50 p-8 rounded-xl border border-ink/5 flex flex-col items-center justify-center text-ink-4">
                                     <Mail size={40} />
-                                    <p className="text-slate-400 mt-3 text-center">{i18n.t("team:dashboard.noJoinRequests")}</p>
+                                    <p className="text-ink-3 mt-3 text-center">{i18n.t("team:dashboard.noJoinRequests")}</p>
                                 </div>
                             ) : (
                                 joinRequests.map((req, idx) => {
@@ -758,11 +758,11 @@ export default function TeamDashboardPage() {
                                     return (
                                         <div
                                             key={requestId}
-                                            className="bg-warning/5 p-4 rounded-[22px] border border-warning/15 flex flex-row items-center gap-3"
+                                            className="bg-warning/5 p-4 rounded-xl border border-warning/15 flex flex-row items-center gap-3"
                                         >
                                             <PlayerAvatar name={reqUsername} src={req.avatarUrl || req.AvatarUrl} size="md" />
                                             <div className="flex-1 min-w-0">
-                                                <p className="font-bold text-base text-white truncate">{reqUsername}</p>
+                                                <p className="font-bold text-base text-ink truncate">{reqUsername}</p>
                                                 <span className="flex flex-row items-center gap-1 mt-0.5 text-warning">
                                                     <UserPlus size={11} />
                                                     <span className="text-[10px] font-bold">{i18n.t("team:dashboard.wantsToJoin")}</span>

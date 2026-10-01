@@ -404,29 +404,29 @@ export function BracketDrawModal({
             <button
                 type="button"
                 onClick={() => openPicker({ kind: 'slot', index: slotIndex })}
-                className="w-full flex flex-row items-center gap-2.5 px-3 py-2.5 rounded-2xl border text-left transition-transform active:scale-[0.99]"
+                className="w-full flex flex-row items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-transform active:scale-[0.99]"
                 style={{
-                    backgroundColor: entrant ? 'rgba(255,255,255,0.045)' : 'rgba(255,255,255,0.02)',
-                    borderColor: entrant ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.05)',
+                    backgroundColor: entrant ? 'rgb(var(--ink) / 0.058)' : 'rgb(var(--ink) / 0.026)',
+                    borderColor: entrant ? 'rgb(var(--ink) / 0.104)' : 'rgb(var(--ink) / 0.065)',
                     borderStyle: entrant ? 'solid' : 'dashed',
                 }}
             >
-                <span className="text-[10px] font-semibold text-slate-600 w-4 shrink-0">{sideLabel}</span>
+                <span className="text-[10px] font-semibold text-ink-5 w-4 shrink-0">{sideLabel}</span>
 
                 {entrant ? (
                     <>
                         <PlayerAvatar src={entrant.avatarUrl ?? undefined} name={entrant.displayName} size="sm" />
-                        <span className="flex-1 min-w-0 text-[13px] font-bold text-slate-100 truncate">
+                        <span className="flex-1 min-w-0 text-[13px] font-bold text-ink-2 truncate">
                             {entrant.displayName}
                         </span>
-                        <ChevronRight size={15} className="text-slate-600 shrink-0" />
+                        <ChevronRight size={15} className="text-ink-5 shrink-0" />
                     </>
                 ) : (
                     <>
-                        <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-white/[0.04] text-slate-600">
+                        <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-ink/[0.04] text-ink-5">
                             <Plus size={16} />
                         </span>
-                        <span className="flex-1 text-[12px] font-bold text-slate-600">
+                        <span className="flex-1 text-[12px] font-bold text-ink-5">
                             {drawDone ? i18n.t("bracket:bye") : i18n.t("bracket:tapToAdd")}
                         </span>
                     </>
@@ -451,21 +451,21 @@ export function BracketDrawModal({
                     return (
                         <div
                             key={`match-${i}`}
-                            className="rounded-2xl border p-3"
+                            className="rounded-xl border p-3"
                             style={{
-                                backgroundColor: 'rgba(255,255,255,0.02)',
-                                borderColor: isEmpty ? 'rgba(239,68,68,0.45)' : 'rgba(255,255,255,0.06)',
+                                backgroundColor: 'rgb(var(--ink) / 0.026)',
+                                borderColor: isEmpty ? 'rgba(212,53,53,0.45)' : 'rgb(var(--ink) / 0.078)',
                             }}
                         >
                             <div className="flex flex-row items-center justify-between mb-2 px-1">
-                                <span className="text-[10px] font-semibold tracking-widest uppercase text-slate-500">
+                                <span className="text-xs font-semibold text-ink-4">
                                     {i18n.t("profile:matchWord")}{' '}{i + 1}
                                 </span>
                                 {isEmpty ? (
-                                    <span className="px-2 py-0.5 rounded-full bg-red-500/15 border border-red-500/30 text-[9px] font-semibold tracking-wider text-red-300">
+                                    <span className="px-2 py-0.5 rounded-full bg-red-500/15 border border-red-500/30 text-[9px] font-semibold tracking-wider text-destructive">
                                         {i18n.t("bracket:nobodyHere")}{' '}</span>
                                 ) : isBye ? (
-                                    <span className="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-[9px] font-semibold tracking-wider text-amber-300">
+                                    <span className="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-[9px] font-semibold tracking-wider text-warning">
                                         {i18n.t("bracket:bye")}{' '}</span>
                                 ) : null}
                             </div>
@@ -492,8 +492,8 @@ export function BracketDrawModal({
                 return (
                     <div
                         key={`bucket-${index}`}
-                        className="rounded-2xl border p-3"
-                        style={{ backgroundColor: 'rgba(255,255,255,0.02)', borderColor: 'rgba(255,255,255,0.06)' }}
+                        className="rounded-xl border p-3"
+                        style={{ backgroundColor: 'rgb(var(--ink) / 0.026)', borderColor: 'rgb(var(--ink) / 0.078)' }}
                     >
                         <div className="flex flex-row items-center justify-between mb-2.5 px-1">
                             <div className="flex flex-row items-center gap-2 min-w-0">
@@ -507,7 +507,7 @@ export function BracketDrawModal({
                                 >
                                     {isPot ? index + 1 : groupLetter(index)}
                                 </span>
-                                <span className="text-[13px] font-semibold text-white truncate">
+                                <span className="text-[13px] font-semibold text-ink truncate">
                                     {isPot ? i18n.t("bracket:potN", { n: index + 1 }) : i18n.t("bracket:groupN", { n: groupLetter(index) })}
                                 </span>
                             </div>
@@ -528,16 +528,16 @@ export function BracketDrawModal({
                                         key={participantId}
                                         type="button"
                                         onClick={() => removeFromBucket(index, participantId)}
-                                        className="w-full flex flex-row items-center gap-2.5 px-3 py-2 rounded-2xl border border-white/[0.07] text-left transition-transform active:scale-[0.99]"
-                                        style={{ backgroundColor: 'rgba(255,255,255,0.045)' }}
+                                        className="w-full flex flex-row items-center gap-2.5 px-3 py-2 rounded-xl border border-ink/[0.07] text-left transition-transform active:scale-[0.99]"
+                                        style={{ backgroundColor: 'rgb(var(--ink) / 0.058)' }}
                                     >
-                                        <span className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center bg-white/[0.06] text-[9px] font-semibold text-slate-300">
+                                        <span className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center bg-ink/[0.06] text-[9px] font-semibold text-ink-2">
                                             {initialsOf(entrant?.displayName ?? '?')}
                                         </span>
-                                        <span className="flex-1 min-w-0 text-[13px] font-bold text-slate-100 truncate">
+                                        <span className="flex-1 min-w-0 text-[13px] font-bold text-ink-2 truncate">
                                             {entrant?.displayName ?? i18n.t("common:unknown")}
                                         </span>
-                                        <XCircle size={16} className="text-slate-600 shrink-0" />
+                                        <XCircle size={16} className="text-ink-5 shrink-0" />
                                     </button>
                                 );
                             })}
@@ -546,7 +546,7 @@ export function BracketDrawModal({
                                 <button
                                     type="button"
                                     onClick={() => openPicker({ kind: 'bucket', index })}
-                                    className="w-full flex flex-row items-center justify-center gap-2 py-2.5 rounded-2xl border border-dashed transition-transform active:scale-[0.99]"
+                                    className="w-full flex flex-row items-center justify-center gap-2 py-2.5 rounded-xl border border-dashed transition-transform active:scale-[0.99]"
                                     style={{ borderColor: withAlpha(accent, 0.3), backgroundColor: withAlpha(accent, 0.06), color: accent }}
                                 >
                                     <Plus size={15} />
@@ -568,8 +568,8 @@ export function BracketDrawModal({
         if (entrantCount < 2) {
             return (
                 <div className="py-12 px-8 flex flex-col items-center">
-                    <Users size={32} className="text-slate-600" />
-                    <p className="text-slate-400 text-sm text-center mt-3">
+                    <Users size={32} className="text-ink-5" />
+                    <p className="text-ink-3 text-sm text-center mt-3">
                         {i18n.t('bracket:needTwoEntrants', { noun: i18n.t(options.isTeamTournament ? 'bracket:teams' : 'bracket:players') })}{i18n.t(entrantCount === 1 ? 'bracket:isOne' : 'bracket:areNone')} {i18n.t('bracket:soFar')}
                     </p>
                 </div>
@@ -587,14 +587,14 @@ export function BracketDrawModal({
                             key={supported}
                             type="button"
                             onClick={() => setMode(supported)}
-                            className="flex flex-row items-center gap-3.5 rounded-2xl border p-4 text-left transition-transform active:scale-[0.99]"
+                            className="flex flex-row items-center gap-3.5 rounded-xl border p-4 text-left transition-transform active:scale-[0.99]"
                             style={{
-                                backgroundColor: active ? withAlpha(accent, 0.08) : 'rgba(255,255,255,0.02)',
-                                borderColor: active ? withAlpha(accent, 0.4) : 'rgba(255,255,255,0.06)',
+                                backgroundColor: active ? withAlpha(accent, 0.08) : 'rgb(var(--ink) / 0.026)',
+                                borderColor: active ? withAlpha(accent, 0.4) : 'rgb(var(--ink) / 0.078)',
                             }}
                         >
                             <span
-                                className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center"
+                                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center"
                                 style={{
                                     backgroundColor: withAlpha(accent, 0.12),
                                     border: `1px solid ${withAlpha(accent, 0.22)}`,
@@ -605,8 +605,8 @@ export function BracketDrawModal({
                             </span>
 
                             <span className="flex-1 min-w-0">
-                                <span className="block text-[15px] font-semibold text-white">{modeTitle(supported)}</span>
-                                <span className="block text-slate-400 text-[11px] mt-1 leading-4">
+                                <span className="block text-[15px] font-semibold text-ink">{modeTitle(supported)}</span>
+                                <span className="block text-ink-3 text-[11px] mt-1 leading-4">
                                     {modeSubtitle(supported, options, isGroups)}
                                 </span>
                             </span>
@@ -619,11 +619,11 @@ export function BracketDrawModal({
                 })}
 
                 <div
-                    className="flex flex-row items-center gap-2 rounded-2xl px-3.5 py-3 mt-1"
-                    style={{ backgroundColor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}
+                    className="flex flex-row items-center gap-2 rounded-xl px-3.5 py-3 mt-1"
+                    style={{ backgroundColor: 'rgb(var(--ink) / 0.026)', border: '1px solid rgb(var(--ink) / 0.065)' }}
                 >
-                    <Info size={15} className="text-slate-500 shrink-0" />
-                    <p className="flex-1 text-[11px] text-slate-500 leading-4">
+                    <Info size={15} className="text-ink-4 shrink-0" />
+                    <p className="flex-1 text-[11px] text-ink-4 leading-4">
                         {isGroups
                             ? i18n.t(options.qualifiersPerGroup ? 'bracket:summaryGroupsAdvance' : 'bracket:summaryGroups', { count: entrantCount, groups: groupsCount, advance: options.qualifiersPerGroup })
                             : (options.byeCount ? i18n.t('bracket:summaryBracketByes', { entrants: entrantCount, size: bracketSize, count: options.byeCount }) : i18n.t('bracket:summaryBracket', { count: entrantCount, size: bracketSize }))}
@@ -654,26 +654,26 @@ export function BracketDrawModal({
                 className="absolute inset-0 z-30 flex flex-col animate-fade-in"
                 style={{ backgroundColor: COLORS.background }}
             >
-                <div className="px-5 pt-4 pb-3 flex flex-row items-center gap-3 border-b border-white/[0.05] shrink-0">
+                <div className="px-5 pt-4 pb-3 flex flex-row items-center gap-3 border-b border-ink/[0.05] shrink-0">
                     <button
                         type="button"
                         onClick={closePicker}
                         aria-label={i18n.t("common:back")}
-                        className="w-9 h-9 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.05] border border-white/[0.06] text-slate-300"
+                        className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-ink/[0.05] border border-ink/[0.06] text-ink-2"
                     >
                         <ChevronLeft size={18} />
                     </button>
 
                     <div className="flex-1 min-w-0">
-                        <h3 className="text-[16px] font-semibold text-white truncate">{title}</h3>
-                        <p className="text-[11px] text-slate-500 mt-0.5">{unassigned.length} {' '}{i18n.t("web:copy.leftToPlace")}</p>
+                        <h3 className="text-[16px] font-semibold text-ink truncate">{title}</h3>
+                        <p className="text-[11px] text-ink-4 mt-0.5">{unassigned.length} {' '}{i18n.t("web:copy.leftToPlace")}</p>
                     </div>
 
                     <button
                         type="button"
                         onClick={closePicker}
                         aria-label={i18n.t("common:close")}
-                        className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-white/[0.04] text-slate-400 hover:text-foreground transition-colors"
+                        className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-ink/[0.04] text-ink-3 hover:text-foreground transition-colors"
                     >
                         <X size={17} />
                     </button>
@@ -692,13 +692,13 @@ export function BracketDrawModal({
                         <button
                             type="button"
                             onClick={() => clearSlot(picker.index)}
-                            className="w-full flex flex-row items-center gap-3 px-3 py-3 rounded-2xl border mb-2 text-left"
-                            style={{ backgroundColor: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.28)' }}
+                            className="w-full flex flex-row items-center gap-3 px-3 py-3 rounded-xl border mb-2 text-left"
+                            style={{ backgroundColor: 'rgba(212,53,53,0.08)', borderColor: 'rgba(212,53,53,0.28)' }}
                         >
-                            <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-red-500/15 text-red-400">
+                            <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-red-500/15 text-destructive">
                                 <X size={16} />
                             </span>
-                            <span className="flex-1 min-w-0 text-[13px] font-bold text-red-300 truncate">
+                            <span className="flex-1 min-w-0 text-[13px] font-bold text-destructive truncate">
                                 {i18n.t('web:copy.clearSpot', { name: occupant.displayName })}
                             </span>
                         </button>
@@ -709,19 +709,19 @@ export function BracketDrawModal({
                             key={entrant.participantId}
                             type="button"
                             onClick={() => choose(entrant.participantId)}
-                            className="w-full flex flex-row items-center gap-3 px-3 py-3 rounded-2xl border border-white/[0.06] mb-2 text-left transition-transform active:scale-[0.99]"
-                            style={{ backgroundColor: 'rgba(255,255,255,0.03)' }}
+                            className="w-full flex flex-row items-center gap-3 px-3 py-3 rounded-xl border border-ink/[0.06] mb-2 text-left transition-transform active:scale-[0.99]"
+                            style={{ backgroundColor: 'rgb(var(--ink) / 0.039)' }}
                         >
                             <PlayerAvatar src={entrant.avatarUrl ?? undefined} name={entrant.displayName} size="sm" />
-                            <span className="flex-1 min-w-0 text-[14px] font-bold text-slate-100 truncate">
+                            <span className="flex-1 min-w-0 text-[14px] font-bold text-ink-2 truncate">
                                 {entrant.displayName}
                             </span>
-                            <ChevronRight size={16} className="text-slate-600 shrink-0" />
+                            <ChevronRight size={16} className="text-ink-5 shrink-0" />
                         </button>
                     ))}
 
                     {visiblePool.length === 0 ? (
-                        <p className="text-[12px] text-slate-500 py-8 text-center">
+                        <p className="text-[12px] text-ink-4 py-8 text-center">
                             {unassigned.length === 0
                                 ? i18n.t("bracket:everyonePlaced")
                                 : i18n.t("bracket:nobodyMatches", { search: search.trim() })}
@@ -771,23 +771,23 @@ export function BracketDrawModal({
                 <div className="relative flex-1 flex flex-col min-h-0">
                     <div className="mx-auto w-full max-w-5xl flex-1 flex flex-col min-h-0">
                         {/* Header */}
-                        <div className="px-5 py-4 border-b border-white/[0.05] shrink-0">
+                        <div className="px-5 py-4 border-b border-ink/[0.05] shrink-0">
                             <div className="flex flex-row items-center gap-3">
                                 {step === 'arrange' ? (
                                     <button
                                         type="button"
                                         onClick={() => { if (!busy) { closePicker(); setStep('mode'); } }}
                                         aria-label={i18n.t("web:copy.backToDraw")}
-                                        className="w-9 h-9 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.05] border border-white/[0.06] text-slate-300"
+                                        className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-ink/[0.05] border border-ink/[0.06] text-ink-2"
                                     >
                                         <ChevronLeft size={18} />
                                     </button>
                                 ) : (
                                     <span
-                                        className="w-9 h-9 shrink-0 rounded-2xl flex items-center justify-center"
+                                        className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center"
                                         style={{
-                                            backgroundColor: 'rgba(16,185,129,0.12)',
-                                            border: '1px solid rgba(16,185,129,0.25)',
+                                            backgroundColor: 'rgba(11,132,87,0.12)',
+                                            border: '1px solid rgba(11,132,87,0.25)',
                                             color: COLORS.primary,
                                         }}
                                     >
@@ -796,10 +796,10 @@ export function BracketDrawModal({
                                 )}
 
                                 <div className="flex-1 min-w-0">
-                                    <h2 className="text-xl font-semibold text-white truncate">
+                                    <h2 className="text-xl font-semibold text-ink truncate">
                                         {step === 'mode' ? i18n.t("bracket:bracketDraw") : modeTitle(mode)}
                                     </h2>
-                                    <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+                                    <p className="text-[11px] text-ink-4 mt-0.5 truncate">
                                         {step === 'arrange' && !shownError ? progressLine : headerSubtitle}
                                     </p>
                                 </div>
@@ -808,7 +808,7 @@ export function BracketDrawModal({
                                     type="button"
                                     onClick={busy ? undefined : onClose}
                                     aria-label={i18n.t("common:close")}
-                                    className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-white/[0.04] text-slate-400 hover:text-foreground transition-colors"
+                                    className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-ink/[0.04] text-ink-3 hover:text-foreground transition-colors"
                                 >
                                     <X size={18} />
                                 </button>
@@ -818,12 +818,12 @@ export function BracketDrawModal({
                         {/* Arrange-step shortcuts. One compact row — the field itself lives in the
                             picker, so everything below this belongs to the bracket. */}
                         {step === 'arrange' && options && !shownError ? (
-                            <div className="flex flex-row gap-2 px-5 py-3 border-b border-white/[0.05] shrink-0">
+                            <div className="flex flex-row gap-2 px-5 py-3 border-b border-ink/[0.05] shrink-0">
                                 <button
                                     type="button"
                                     onClick={autoFill}
                                     disabled={busy || unassigned.length === 0}
-                                    className="flex-1 flex flex-row items-center justify-center gap-2 py-2.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.06] transition-colors disabled:opacity-40"
+                                    className="flex-1 flex flex-row items-center justify-center gap-2 py-2.5 rounded-xl border border-ink/[0.08] bg-ink/[0.03] text-ink-2 hover:bg-ink/[0.06] transition-colors disabled:opacity-40"
                                 >
                                     <Shuffle size={14} />
                                     <span className="text-[12px] font-semibold">{i18n.t("bracket:autoFillRest")}</span>
@@ -832,7 +832,7 @@ export function BracketDrawModal({
                                     type="button"
                                     onClick={clearAll}
                                     disabled={busy}
-                                    className="flex-1 flex flex-row items-center justify-center gap-2 py-2.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.06] transition-colors disabled:opacity-40"
+                                    className="flex-1 flex flex-row items-center justify-center gap-2 py-2.5 rounded-xl border border-ink/[0.08] bg-ink/[0.03] text-ink-2 hover:bg-ink/[0.06] transition-colors disabled:opacity-40"
                                 >
                                     <RefreshCw size={14} />
                                     <span className="text-[12px] font-semibold">{i18n.t("bracket:clear")}</span>
@@ -845,17 +845,17 @@ export function BracketDrawModal({
                             {loading ? (
                                 <div className="py-16 flex flex-col items-center justify-center">
                                     <Loader2 size={20} className="animate-spin text-primary" />
-                                    <p className="text-slate-500 text-xs mt-3">{i18n.t("bracket:loadingField")}</p>
+                                    <p className="text-ink-4 text-xs mt-3">{i18n.t("bracket:loadingField")}</p>
                                 </div>
                             ) : shownError ? (
                                 <div className="py-12 px-8 flex flex-col items-center">
                                     <AlertCircle size={32} className="text-destructive" />
-                                    <p className="text-slate-400 text-sm text-center mt-3">{shownError}</p>
+                                    <p className="text-ink-3 text-sm text-center mt-3">{shownError}</p>
                                     {onRetry ? (
                                         <button
                                             type="button"
                                             onClick={onRetry}
-                                            className="mt-4 px-4 py-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] text-[12px] font-semibold text-slate-300 hover:bg-white/[0.06] transition-colors"
+                                            className="mt-4 px-4 py-2 rounded-xl border border-ink/[0.08] bg-ink/[0.03] text-[12px] font-semibold text-ink-2 hover:bg-ink/[0.06] transition-colors"
                                         >
                                             {i18n.t("bracket:tryAgain")}{' '}</button>
                                     ) : null}
@@ -871,18 +871,18 @@ export function BracketDrawModal({
 
                         {/* Footer */}
                         {!loading && !shownError && options ? (
-                            <div className="px-5 pt-3 pb-5 border-t border-white/[0.05] flex flex-col gap-2.5 shrink-0">
+                            <div className="px-5 pt-3 pb-5 border-t border-ink/[0.05] flex flex-col gap-2.5 shrink-0">
                                 {problem ? (
-                                    <p className="text-[11px] font-bold text-amber-300 text-center line-clamp-2">{problem}</p>
+                                    <p className="text-[11px] font-bold text-warning text-center line-clamp-2">{problem}</p>
                                 ) : null}
 
                                 <button
                                     type="button"
                                     onClick={submit}
                                     disabled={!canSubmit}
-                                    className="w-full flex flex-row items-center justify-center gap-2 py-3.5 rounded-2xl transition-transform active:scale-[0.99] disabled:active:scale-100"
+                                    className="w-full flex flex-row items-center justify-center gap-2 py-3.5 rounded-xl transition-transform active:scale-[0.99] disabled:active:scale-100"
                                     style={{
-                                        backgroundColor: canSubmit ? COLORS.primary : 'rgba(255,255,255,0.06)',
+                                        backgroundColor: canSubmit ? COLORS.primary : 'rgb(var(--ink) / 0.078)',
                                         color: canSubmit ? COLORS.primaryForeground : COLORS.slate500,
                                     }}
                                 >

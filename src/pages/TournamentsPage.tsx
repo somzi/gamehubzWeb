@@ -2,7 +2,7 @@ import { JoinByCodeModal } from '../components/modals/JoinByCodeModal';
 import { useCallback, useMemo, useState } from 'react';
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, CheckCircle2, Clock, Loader2, PlusCircle, Radio, RefreshCw, Trophy, WifiOff } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, KeyRound, Loader2, PlusCircle, Radio, RefreshCw, Trophy, WifiOff } from 'lucide-react';
 import { PremiumTabs } from '../components/ui/PremiumTabs';
 import type { PremiumTabItem } from '../components/ui/PremiumTabs';
 import { SearchInput } from '../components/ui/SearchInput';
@@ -138,61 +138,59 @@ export default function TournamentsPage() {
             <JoinByCodeModal visible={showJoinCode} onClose={() => setShowJoinCode(false)} />
             {/* Premium header */}
             <div className="web-page-heading">
-                <div className="flex w-full flex-wrap items-center justify-between gap-4">
+                <div className="flex w-full flex-wrap items-end justify-between gap-x-8 gap-y-4">
                     <div className="min-w-0">
                         <h1 className="web-page-title">{tCommon('nav.tournaments')}</h1>
                         <p className="web-page-description">{t('list.competeConquer')}</p>
                     </div>
                     <div className="flex flex-row items-center gap-2 shrink-0">
-                        <button type="button" onClick={() => setShowJoinCode(true)} className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-bright">{t('joinCode.button')}</button>
+                        <button type="button" onClick={() => setShowJoinCode(true)} className="desktop-primary-button order-last"><KeyRound size={16} />{t('joinCode.button')}</button>
                         {/* Pull-to-refresh has no web equivalent — an explicit button takes its place. */}
                         <button
                             type="button"
                             onClick={onRefresh}
                             aria-label={tw('refresh')}
-                            className="w-8 h-8 rounded-full flex items-center justify-center bg-white/[0.04] border border-white/[0.06] text-slate-400 hover:text-foreground transition-colors"
+                            title={tw('refresh')}
+                            className="web-icon-button"
                         >
-                            <RefreshCw size={14} className={cn(tournamentsQuery.isRefetching && 'animate-spin')} />
+                            <RefreshCw size={16} className={cn(tournamentsQuery.isRefetching && 'animate-spin')} />
                         </button>
-                        <span className="hidden">
-                            <Trophy size={18} className="text-indigo-400" />
-                        </span>
                     </div>
                 </div>
             </div>
 
-            <div className="mx-5 mb-7 flex flex-col justify-between gap-4 border-b border-white/10 sm:mx-8 xl:flex-row xl:items-end">
+            <div className="mx-5 mb-6 flex flex-col justify-between gap-4 border-b border-ink/10 sm:mx-8 xl:mx-10 xl:flex-row xl:items-center">
                 <PremiumTabs variant="underline" tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
-                <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder={tw('searchTournaments')} className="mb-3 w-full xl:w-72" />
+                <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder={tw('searchTournaments')} className="mb-3 w-full xl:mb-0 xl:w-80" />
             </div>
 
-            <div className="px-5 sm:px-8">
+            <div className="px-5 sm:px-8 xl:px-10">
                 {/* react-query's default networkMode parks a query in fetchStatus 'paused' — not
                     'error' — when it can't reach the network at all, and resumes it once the
                     connection is back. Without this branch that state renders as a spinner that
                     never resolves, so say what's actually happening instead. */}
                 {isOffline ? (
                     <div className="flex flex-col items-center justify-center py-24 px-6">
-                        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
+                        <div className="w-16 h-16 rounded-xl bg-amber-500/10 flex items-center justify-center mb-4">
                             <WifiOff size={28} className="text-warning" />
                         </div>
-                        <p className="text-sm text-amber-400 text-center font-semibold mb-1">{tw('offline.title')}</p>
-                        <p className="text-xs text-slate-600 text-center">{tw('offline.tournamentsHint')}</p>
+                        <p className="text-sm text-warning text-center font-semibold mb-1">{tw('offline.title')}</p>
+                        <p className="text-xs text-ink-5 text-center">{tw('offline.tournamentsHint')}</p>
                     </div>
                 ) : tournamentsQuery.isPending && tournaments.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-24">
-                        <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 flex items-center justify-center mb-4">
-                            <Loader2 size={20} className="animate-spin text-indigo-400" />
+                        <div className="w-14 h-14 rounded-xl bg-indigo-500/10 flex items-center justify-center mb-4">
+                            <Loader2 size={20} className="animate-spin text-info" />
                         </div>
-                        <p className="text-sm font-semibold text-slate-500 tracking-wide">{t('list.loading')}</p>
+                        <p className="text-sm font-semibold text-ink-4 tracking-wide">{t('list.loading')}</p>
                     </div>
                 ) : tournamentsQuery.isError && tournaments.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-24 px-6">
-                        <div className="w-16 h-16 rounded-2xl bg-red-500/10 flex items-center justify-center mb-4">
+                        <div className="w-16 h-16 rounded-xl bg-red-500/10 flex items-center justify-center mb-4">
                             <AlertCircle size={28} className="text-destructive" />
                         </div>
-                        <p className="text-sm text-red-400 text-center font-semibold mb-1">{t('list.somethingWentWrong')}</p>
-                        <p className="text-xs text-slate-600 text-center mb-5">
+                        <p className="text-sm text-destructive text-center font-semibold mb-1">{t('list.somethingWentWrong')}</p>
+                        <p className="text-xs text-ink-5 text-center mb-5">
                             {(tournamentsQuery.error as Error)?.message ?? tCommon('unexpectedError')}
                         </p>
                         <button
@@ -200,7 +198,7 @@ export default function TournamentsPage() {
                             onClick={() => tournamentsQuery.refetch()}
                             className="px-5 py-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 transition-colors"
                         >
-                            <span className="text-xs font-bold text-indigo-400 tracking-wide">{t('list.tryAgain')}</span>
+                            <span className="text-xs font-bold text-info tracking-wide">{t('list.tryAgain')}</span>
                         </button>
                     </div>
                 ) : (
@@ -240,7 +238,7 @@ export default function TournamentsPage() {
 
                         {tournamentsQuery.isFetchingNextPage && (
                             <div className="py-6 flex items-center justify-center">
-                                <Loader2 size={20} className="animate-spin text-indigo-400" />
+                                <Loader2 size={20} className="animate-spin text-info" />
                             </div>
                         )}
                     </>

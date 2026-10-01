@@ -13,7 +13,7 @@ export interface MatchCheckInOverview extends MatchCheckInState {
 }
 
 /** The card opens the full ready check, while this line keeps the running deadline visible. */
-export function MatchCheckInSummary({ state }: { state: MatchCheckInOverview }) {
+export function MatchCheckInSummary({ state, tone = 'default' }: { state: MatchCheckInOverview; tone?: 'default' | 'scoreboard' }) {
     const { t } = useTranslation('match');
     const offset = useServerClockOffset();
     const [clock, setClock] = useState(Date.now());
@@ -30,9 +30,10 @@ export function MatchCheckInSummary({ state }: { state: MatchCheckInOverview }) 
     if (!state.enabled || end == null) return null;
     const mine = state.isHome === true ? state.homeCheckedInOn : state.isHome === false ? state.awayCheckedInOn : null;
     const seconds = Math.max(0, Math.ceil((end - now) / 1000));
-    return <span className="flex gap-2 items-center text-xs font-bold text-primary mt-3">
+    const onBoard = tone === 'scoreboard';
+    return <span className={`flex gap-2 items-center text-[13px] font-semibold ${onBoard ? 'text-mint' : 'text-primary mt-3'}`}>
         {both || mine ? <CheckCircle2 size={14} /> : <Clock size={14} />}
         <span>{both ? t('checkIn.bothReady') : waiting ? t('checkIn.opensAt', { time: new Date(opens!).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : seconds === 0 ? t('checkIn.settling') : mine ? t('checkIn.opponentTurn') : t('checkIn.yourTurn')}</span>
-        {!both && !waiting && seconds > 0 && <span className={`ml-auto tabular-nums ${seconds <= 60 ? 'text-destructive' : 'text-warning'}`}>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span>}
+        {!both && !waiting && seconds > 0 && <span className={`ml-auto tabular-nums ${onBoard ? (seconds <= 60 ? 'text-[#FF8A9B]' : 'text-[#FFC266]') : seconds <= 60 ? 'text-destructive' : 'text-warning'}`}>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span>}
     </span>;
 }

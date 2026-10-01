@@ -28,8 +28,8 @@ export function PageHeader({ title, showBack, backTo, rightElement, className }:
 
     return (
         <div className={cn('bg-transparent', className)}>
-            <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8">
-                <div className="flex flex-row items-center gap-4 min-w-0">
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-5 pb-6 pt-8 sm:px-8 xl:px-10">
+                <div className="flex min-w-0 flex-row items-center gap-4">
                     {showBack && (
                         <button
                             type="button"
@@ -40,7 +40,7 @@ export function PageHeader({ title, showBack, backTo, rightElement, className }:
                             <ArrowLeft size={20} />
                         </button>
                     )}
-                    <h1 className="text-2xl font-semibold text-white tracking-tight sm:text-3xl">{title}</h1>
+                    <h1 className="web-page-title min-w-0 break-words">{title}</h1>
                 </div>
                 <div className="flex flex-row items-center gap-3 shrink-0">{rightElement}</div>
             </div>

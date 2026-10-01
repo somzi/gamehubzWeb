@@ -16,7 +16,7 @@ export function SearchInput({ value, onChange, onSubmit, placeholder, className 
     useTranslation();
     return (
         <div className={cn('relative flex flex-row items-center', className)}>
-            <span className="absolute left-3 z-10 text-[#71717A] pointer-events-none">
+            <span className="absolute left-3 z-10 text-ink-4 pointer-events-none">
                 <Search size={18} />
             </span>
             <input
@@ -28,7 +28,7 @@ export function SearchInput({ value, onChange, onSubmit, placeholder, className 
                 }}
                 placeholder={placeholder || i18n.t("common:search")}
                 aria-label={placeholder || i18n.t('common:search')}
-                className="flex-1 w-full h-11 bg-background/60 text-foreground text-sm pl-10 pr-12 rounded-xl border border-white/10 outline-none placeholder:text-slate-500 focus:border-primary/50 focus:ring-2 focus:ring-primary/10 transition-colors"
+                className="flex-1 w-full h-11 bg-background/60 text-foreground text-sm pl-10 pr-12 rounded-xl border border-ink/10 outline-none placeholder:text-ink-4 focus:border-primary/50 focus:ring-2 focus:ring-primary/10 transition-colors"
             />
             {onSubmit && (
                 <button

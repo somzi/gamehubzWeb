@@ -43,7 +43,7 @@ export function PlayerAvatar({ src, name, size = 'md', className }: PlayerAvatar
     return (
         <div
             className={cn(
-                'rounded-full border-2 border-border overflow-hidden bg-secondary flex items-center justify-center shrink-0',
+                'rounded-full border border-ink/10 overflow-hidden bg-background-deep flex items-center justify-center shrink-0',
                 className,
             )}
             style={{ width: dimension, height: dimension }}
@@ -58,7 +58,7 @@ export function PlayerAvatar({ src, name, size = 'md', className }: PlayerAvatar
                     className="w-full h-full object-cover"
                 />
             ) : (
-                <span className={cn('text-foreground font-semibold', textSizes[size])}>{initials}</span>
+                <span className={cn('text-ink-2 font-semibold', textSizes[size])}>{initials}</span>
             )}
         </div>
     );

@@ -1,66 +1,88 @@
 /** @type {import('tailwindcss').Config} */
 // Semantic tokens shared by the web components.
-import { COLORS } from './src/lib/theme.js';
+import { COLORS, TOKENS } from './src/lib/theme.js';
+
+// `bg-card/50`, `border-ink/10`… need the alpha slot, so tokens are rgb(var(--x) / <alpha-value>).
+const t = name => `rgb(var(${TOKENS[name]}) / <alpha-value>)`;
 
 export default {
   content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
+  // Dark theme is driven by <html data-theme="dark">, set by lib/themeMode.ts.
+  darkMode: ['selector', '[data-theme="dark"]'],
   theme: {
     extend: {
+      fontFamily: {
+        // Onest carries the interface; Big Shoulders sets page titles and names on the scoreboard.
+        sans: ['Onest', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+        display: ['"Big Shoulders Display"', 'Onest', 'system-ui', 'sans-serif'],
+        // Figures (scores, counts, clocks): squarer and easier to read at a glance than the
+        // condensed display face — a "1" never reads as an "I".
+        figure: ['"Saira Semi Condensed"', 'Onest', 'system-ui', 'sans-serif'],
+      },
       colors: {
-        // Background colors - matching premium profile design
-        background: COLORS.background,
-        'background-deep': COLORS.backgroundDeep,
-        foreground: COLORS.foreground, // Slate-50
+        background: t('background'),
+        'background-deep': t('backgroundDeep'),
+        foreground: t('foreground'),
 
-        // Card colors
-        card: COLORS.card,
-        'card-foreground': COLORS.foreground,
-        'card-elevated': COLORS.cardElevated,
+        // Ink: `text-ink` is the strongest text, ink-2…ink-5 step down to icon/disabled grey.
+        // Use `bg-ink/5`, `border-ink/10` for tints and hairlines on any surface.
+        ink: {
+          DEFAULT: t('foreground'),
+          2: t('ink2'),
+          3: t('ink3'),
+          4: t('ink4'),
+          5: t('ink5'),
+        },
 
-        // Popover
-        popover: COLORS.card,
-        'popover-foreground': COLORS.foreground,
+        card: t('card'),
+        'card-foreground': t('foreground'),
+        'card-elevated': t('cardElevated'),
 
-        // Primary - Emerald (matching premium design)
-        primary: COLORS.primary,
-        'primary-bright': COLORS.primaryBright,
-        'primary-foreground': COLORS.primaryForeground,
+        popover: t('card'),
+        'popover-foreground': t('foreground'),
 
-        // Secondary
-        secondary: COLORS.cardElevated,
-        'secondary-foreground': '#F1F5F9',
+        primary: t('primary'),
+        'primary-bright': t('primaryBright'),
+        'primary-foreground': t('primaryForeground'),
+        mint: t('mint'),
+        pine: t('pine'),
 
-        // Muted
-        muted: COLORS.cardElevated,
-        'muted-foreground': COLORS.slate400, // Slate-400
+        secondary: t('backgroundDeep'),
+        'secondary-foreground': t('ink2'),
 
-        // Accent - Emerald/Teal
-        accent: COLORS.primary,
-        'accent-foreground': COLORS.primaryForeground,
+        muted: t('backgroundDeep'),
+        'muted-foreground': t('ink3'),
 
-        // Status colors
-        destructive: COLORS.destructive,
-        'destructive-foreground': COLORS.foreground,
-        success: COLORS.primary,
-        'success-foreground': COLORS.foreground,
-        live: COLORS.live,
-        'live-foreground': COLORS.foreground,
-        warning: COLORS.warning,
-        highlight: COLORS.highlight,
-        info: COLORS.info,
-        team: COLORS.team,
-        'team-foreground': COLORS.teamForeground,
+        accent: t('primary'),
+        'accent-foreground': t('primaryForeground'),
 
-        // Border and input
+        destructive: t('destructive'),
+        'destructive-foreground': '#FFFFFF',
+        success: t('primary'),
+        'success-foreground': '#FFFFFF',
+        live: t('live'),
+        'live-foreground': '#FFFFFF',
+        warning: t('warning'),
+        highlight: t('highlight'),
+        info: t('info'),
+        team: t('team'),
+        'team-foreground': t('teamForeground'),
+
         border: COLORS.border,
         'border-subtle': COLORS.borderSubtle,
         input: COLORS.input,
-        ring: COLORS.primary,
+        ring: t('primary'),
       },
       borderRadius: {
-        lg: '0.75rem',
-        md: '0.5rem',
+        // Radius follows hierarchy: panels 12px (xl), controls 8px (lg), chips 6px (md).
+        xl: '0.75rem',
+        lg: '0.5rem',
+        md: '0.375rem',
         sm: '0.25rem',
+      },
+      boxShadow: {
+        panel: 'var(--shadow-panel)',
+        float: 'var(--shadow-float)',
       },
       keyframes: {
         'fade-in': {
@@ -68,19 +90,17 @@ export default {
           to: { opacity: '1' },
         },
         'scale-in': {
-          from: { opacity: '0', transform: 'scale(0.95)' },
+          from: { opacity: '0', transform: 'scale(0.97)' },
           to: { opacity: '1', transform: 'scale(1)' },
         },
-        // Web stand-in for the mobile screens' `animate-slide-up` entrance (bottom sheets and
-        // the tournament-details content block).
         'slide-up': {
-          from: { opacity: '0', transform: 'translateY(12px)' },
+          from: { opacity: '0', transform: 'translateY(8px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
       },
       animation: {
         'fade-in': 'fade-in 150ms ease-out',
-        'scale-in': 'scale-in 150ms ease-out',
+        'scale-in': 'scale-in 160ms ease-out',
         'slide-up': 'slide-up 200ms ease-out',
       },
     },

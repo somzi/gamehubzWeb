@@ -361,13 +361,13 @@ export default function HubMembersPage() {
         <div className="pb-12">
             <PageHeader title={i18n.t("hub:members.title")} showBack backTo={`/hub/${id}/manage`} />
 
-            <div className="px-4 max-w-6xl mx-auto">
-                <div className="pt-2 pb-1 lg:max-w-xl">
-                    <PremiumTabs tabs={tabs} activeTab={activeTab} onTabChange={v => setActiveTab(v as MembersTab)} />
+            <div className="max-w-6xl px-5 sm:px-8 xl:px-10">
+                <div className="mb-6 border-b border-ink/10">
+                    <PremiumTabs variant="underline" tabs={tabs} activeTab={activeTab} onTabChange={v => setActiveTab(v as MembersTab)} />
                 </div>
 
                 {activeTab === 'members' && adminCount > 0 && (
-                    <p className="pt-2 text-[11px] text-slate-500">
+                    <p className="pt-2 text-[11px] text-ink-4">
                         {i18n.t('hub:members.adminSummary', { count: adminCount, total: members.length })}
                     </p>
                 )}
@@ -399,15 +399,15 @@ export default function HubMembersPage() {
                                             <RingAvatar src={member.avatarUrl} name={member.username} />
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex flex-row items-center gap-2">
-                                                    <span className="text-white font-semibold text-[15px] truncate">{member.username}</span>
+                                                    <span className="text-ink font-semibold text-[15px] truncate">{member.username}</span>
                                                     {isSelf && (
-                                                        <span className="text-[10px] font-semibold uppercase text-slate-500 shrink-0">{i18n.t("hub:members.you")}</span>
+                                                        <span className="text-[10px] font-semibold uppercase text-ink-4 shrink-0">{i18n.t("hub:members.you")}</span>
                                                     )}
                                                 </div>
                                                 <div className="flex flex-row items-center gap-1.5 mt-1">
                                                     <HubRoleBadge role={member.hubRole} />
                                                     {member.nickname ? (
-                                                        <span className="text-slate-500 text-xs truncate">{member.nickname}</span>
+                                                        <span className="text-ink-4 text-xs truncate">{member.nickname}</span>
                                                     ) : null}
                                                 </div>
                                             </div>
@@ -416,14 +416,14 @@ export default function HubMembersPage() {
                                         {canManageMember(member) && (
                                             isProcessing ? (
                                                 <span className="w-10 h-10 flex items-center justify-center shrink-0">
-                                                    <Loader2 size={18} className="animate-spin text-[#818CF8]" />
+                                                    <Loader2 size={18} className="animate-spin text-[#4A54D6]" />
                                                 </span>
                                             ) : (
                                                 <button
                                                     type="button"
                                                     onClick={() => setActionMember(member)}
                                                     aria-label={i18n.t("web:copy.actionsFor", { name: member.username })}
-                                                    className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.03] border border-white/[0.06] text-slate-400 hover:text-foreground transition-colors"
+                                                    className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center bg-ink/[0.03] border border-ink/[0.06] text-ink-3 hover:text-foreground transition-colors"
                                                 >
                                                     <MoreHorizontal size={18} />
                                                 </button>
@@ -443,7 +443,7 @@ export default function HubMembersPage() {
                         empty={
                             <EmptyState
                                 variant="plain"
-                                color="#818CF8"
+                                color="rgb(var(--info))"
                                 icon={<Mail size={26} />}
                                 title={i18n.t("hub:members.noPendingRequests")}
                                 description={i18n.t("hub:members.noPendingRequestsHint")}
@@ -458,8 +458,8 @@ export default function HubMembersPage() {
                                         <div className="flex flex-row items-center gap-3 flex-1 min-w-0">
                                             <RingAvatar src={request.avatarUrl} name={request.username} />
                                             <div className="flex-1 min-w-0">
-                                                <p className="text-white font-medium text-[15px] truncate">{request.username}</p>
-                                                <p className="text-slate-500 text-xs">
+                                                <p className="text-ink font-medium text-[15px] truncate">{request.username}</p>
+                                                <p className="text-ink-4 text-xs">
                                                     {i18n.t("web:copy.requested")}{' '}{formatDateSafe(request.requestedAt, 'recently')}
                                                 </p>
                                             </div>
@@ -499,7 +499,7 @@ export default function HubMembersPage() {
                         empty={
                             <EmptyState
                                 variant="plain"
-                                color="#EF4444"
+                                color="rgb(var(--destructive))"
                                 icon={<Ban size={26} />}
                                 title={i18n.t("hub:members.noBannedUsers")}
                                 description={i18n.t("hub:members.noBannedUsersHint")}
@@ -514,8 +514,8 @@ export default function HubMembersPage() {
                                         <div className="flex flex-row items-center gap-3 flex-1 min-w-0">
                                             <RingAvatar src={ban.avatarUrl} name={ban.username} />
                                             <div className="flex-1 min-w-0">
-                                                <p className="text-white font-semibold text-sm truncate">{ban.username}</p>
-                                                <p className="flex flex-row items-center gap-1.5 mt-1 text-[11px] text-red-400">
+                                                <p className="text-ink font-semibold text-sm truncate">{ban.username}</p>
+                                                <p className="flex flex-row items-center gap-1.5 mt-1 text-[11px] text-destructive">
                                                     <Ban size={11} />
                                                     {i18n.t("hub:members.tabBanned")}{ban.bannedAt ? ` ${formatDateSafe(ban.bannedAt, '')}` : ''}
                                                 </p>
@@ -533,7 +533,7 @@ export default function HubMembersPage() {
                                                 className="bg-emerald-500/15 border border-emerald-500/30 px-4 h-10 rounded-xl flex flex-row items-center justify-center gap-1.5 shrink-0 hover:opacity-80 transition-opacity"
                                             >
                                                 <CheckCircle2 size={15} className="text-primary" />
-                                                <span className="text-[11px] font-semibold uppercase tracking-wide text-emerald-300">{i18n.t("hub:members.unban")}</span>
+                                                <span className="text-xs font-semibold text-primary">{i18n.t("hub:members.unban")}</span>
                                             </button>
                                         )}
                                     </div>
@@ -597,11 +597,11 @@ function ListFrame({
     if (query.fetchStatus === 'paused' && isEmpty) {
         return (
             <div className="flex flex-col items-center justify-center py-20 px-6">
-                <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
+                <div className="w-16 h-16 rounded-xl bg-amber-500/10 flex items-center justify-center mb-4">
                     <WifiOff size={28} className="text-warning" />
                 </div>
-                <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
-                <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
+                <p className="text-sm text-warning text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                <p className="text-xs text-ink-5 text-center">{i18n.t("web:copy.offlineHint")}</p>
             </div>
         );
     }

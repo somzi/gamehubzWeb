@@ -23,16 +23,16 @@ interface MatchTimingStripProps {
 type Tone = 'danger' | 'warning' | 'calm' | 'good';
 
 const CHIP_BG: Record<Tone, string> = {
-    danger: 'bg-destructive/15 border-destructive/25',
-    warning: 'bg-warning/15 border-warning/25',
-    calm: 'bg-white/[0.06] border-white/10',
-    good: 'bg-primary/15 border-primary/25',
+    danger: 'bg-destructive/[0.08] border-transparent',
+    warning: 'bg-warning/[0.1] border-transparent',
+    calm: 'bg-ink/[0.06] border-transparent',
+    good: 'bg-primary/[0.08] border-transparent',
 };
 
 const CHIP_TEXT: Record<Tone, string> = {
     danger: 'text-destructive',
     warning: 'text-warning',
-    calm: 'text-slate-400',
+    calm: 'text-ink-3',
     good: 'text-primary',
 };
 
@@ -92,8 +92,8 @@ function describeMatchTime(matchDate: Date, now: number, tr: TFn): { label: stri
 
 function TimingChip({ label, tone }: { label: string; tone: Tone }) {
     return (
-        <span className={cn('self-start mt-1.5 px-2 py-0.5 rounded-md border inline-block', CHIP_BG[tone])}>
-            <span className={cn('text-[9px] font-semibold uppercase tracking-wider whitespace-nowrap', CHIP_TEXT[tone])}>
+        <span className={cn('mt-2 px-2 py-0.5 rounded-md border inline-block', CHIP_BG[tone])}>
+            <span className={cn('text-xs font-semibold whitespace-nowrap', CHIP_TEXT[tone])}>
                 {label}
             </span>
         </span>
@@ -134,45 +134,33 @@ export function MatchTimingStrip({
     const upcoming = matchDate ? describeMatchTime(matchDate, now, t) : null;
 
     return (
-        <div className={cn('flex flex-row gap-3', className)}>
+        <div className={cn('grid grid-cols-2 divide-x divide-ink/[0.08] rounded-xl border border-ink/10 bg-card shadow-panel', className)}>
             {/* Match time */}
-            <div className="flex-1 min-w-0 flex flex-col rounded-[20px] bg-white/[0.03] border border-white/[0.06] p-3">
-                <div className="flex flex-row items-center gap-1.5">
-                    <Clock size={11} className="text-primary shrink-0" />
-                    <span className="flex-1 text-[9px] font-semibold text-primary uppercase tracking-[2px] truncate">
-                        {t('timing.matchTime')}
-                    </span>
-                </div>
+            <div className="min-w-0 px-5 py-4">
+                <p className="flex items-center gap-1.5 text-[13px] text-ink-3"><Clock size={13} className="shrink-0 text-primary" />{t('timing.matchTime')}</p>
                 {matchDate ? (
-                    <>
-                        <p className="text-[17px] font-semibold text-white mt-1.5 truncate">{formatClock(matchDate)}</p>
-                        <p className="text-[11px] font-bold text-slate-500 mt-0.5 truncate">{formatDay(matchDate)}</p>
-                    </>
+                    <p className="mt-2 flex flex-wrap items-baseline gap-x-2.5">
+                        <span className="stat-figure text-[34px] text-ink">{formatClock(matchDate)}</span>
+                        <span className="text-[13px] text-ink-4">{formatDay(matchDate)}</span>
+                    </p>
                 ) : (
-                    <p className="text-[15px] font-semibold text-white mt-1.5 line-clamp-2">{matchTimeText || t('common:app.tbd')}</p>
+                    <p className="mt-2 text-[15px] font-semibold text-ink line-clamp-2">{matchTimeText || t('common:app.tbd')}</p>
                 )}
                 {upcoming && <TimingChip label={upcoming.label} tone={upcoming.tone} />}
             </div>
 
             {/* Deadline */}
-            <div className="flex-1 min-w-0 flex flex-col rounded-[20px] bg-warning/[0.06] border border-warning/20 p-3">
-                <div className="flex flex-row items-center gap-1.5">
-                    <Hourglass size={11} className="text-warning shrink-0" />
-                    <span className="flex-1 text-[9px] font-semibold text-warning uppercase tracking-[2px] truncate">
-                        {t('timing.deadline')}
-                    </span>
-                </div>
+            <div className="min-w-0 px-5 py-4">
+                <p className="flex items-center gap-1.5 text-[13px] text-ink-3"><Hourglass size={13} className="shrink-0 text-warning" />{t('timing.deadline')}</p>
                 {deadlineDate ? (
-                    <>
-                        <p className="text-[17px] font-semibold text-white mt-1.5 truncate">{formatClock(deadlineDate)}</p>
-                        <p className="text-[11px] font-bold text-slate-500 mt-0.5 truncate">{formatDay(deadlineDate)}</p>
-                    </>
+                    <p className="mt-2 flex flex-wrap items-baseline gap-x-2.5">
+                        <span className="stat-figure text-[34px] text-ink">{formatClock(deadlineDate)}</span>
+                        <span className="text-[13px] text-ink-4">{formatDay(deadlineDate)}</span>
+                    </p>
                 ) : (
                     <>
-                        <p className="text-[17px] font-semibold text-slate-600 mt-1.5 truncate">{isLoading ? '—' : t('timing.notSet')}</p>
-                        <p className="text-[11px] font-bold text-slate-600 mt-0.5 truncate">
-                            {isLoading ? ' ' : t('timing.noRoundDeadline')}
-                        </p>
+                        <p className="mt-2 text-[15px] font-semibold text-ink-5 truncate">{isLoading ? '—' : t('timing.notSet')}</p>
+                        <p className="mt-0.5 text-xs text-ink-5 truncate">{isLoading ? ' ' : t('timing.noRoundDeadline')}</p>
                     </>
                 )}
                 {remaining && <TimingChip label={remaining.label} tone={remaining.tone} />}
@@ -210,21 +198,21 @@ export function MatchDeadlineBar({
     const remaining = describeRemaining(deadlineDate, now, t);
 
     if (variant === 'inline') return <div className={cn('space-y-1 text-xs', className)}>
-        <p className="text-slate-500">{showLabel && <span>{t('timing.deadline')} · </span>}{formatShortStamp(deadlineDate)}</p>
+        <p className="text-ink-4">{showLabel && <span>{t('timing.deadline')} · </span>}{formatShortStamp(deadlineDate)}</p>
         <p style={{ color: TONE_ICON[remaining.tone] }}>{remaining.label}</p>
     </div>;
 
     return (
         <div className={cn('flex flex-row items-center gap-1.5 min-w-0', className)}>
             <Hourglass size={11} className="shrink-0" style={{ color: TONE_ICON[remaining.tone] }} />
-            <span className="shrink-0 text-[9px] font-semibold uppercase tracking-[1.5px] text-slate-500">
+            <span className="shrink-0 text-xs font-semibold text-ink-4">
                 {t('timing.deadline')}
             </span>
-            <span className="flex-1 min-w-0 text-[11px] font-bold text-slate-300 truncate">
+            <span className="flex-1 min-w-0 text-[11px] font-bold text-ink-2 truncate">
                 {formatShortStamp(deadlineDate)}
             </span>
             <span className={cn('shrink-0 px-2 py-0.5 rounded-md border', CHIP_BG[remaining.tone])}>
-                <span className={cn('text-[9px] font-semibold uppercase tracking-wider whitespace-nowrap', CHIP_TEXT[remaining.tone])}>
+                <span className={cn('text-xs font-semibold whitespace-nowrap', CHIP_TEXT[remaining.tone])}>
                     {remaining.label}
                 </span>
             </span>

@@ -75,10 +75,10 @@ export function HighlightsModal({ visible, onClose }: HighlightsModalProps) {
     if (!visible) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 animate-fade-in" role="dialog" aria-modal="true" aria-label={i18n.t("common:app.allHighlights")}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-pine/40 backdrop-blur-[3px] animate-fade-in" role="dialog" aria-modal="true" aria-label={i18n.t("common:app.allHighlights")}>
             <button type="button" aria-label={i18n.t("common:close")} className="absolute inset-0 cursor-default" onClick={onClose} />
 
-            <div className="relative w-full sm:max-w-2xl h-[calc(100vh-5rem)] sm:h-[80vh] bg-background rounded-t-3xl sm:rounded-2xl border-t sm:border border-border/50 flex flex-col overflow-hidden animate-scale-in">
+            <div className="relative w-full sm:max-w-2xl h-[calc(100vh-5rem)] sm:h-[80vh] bg-background rounded-t-xl sm:rounded-xl border-t sm:border border-border/50 flex flex-col overflow-hidden animate-scale-in">
                 {/* Header */}
                 <div className="flex flex-row items-center justify-between p-6 border-b border-border/30">
                     <div className="flex flex-row items-center gap-3 min-w-0">
@@ -110,7 +110,7 @@ export function HighlightsModal({ visible, onClose }: HighlightsModalProps) {
                         </div>
                     ) : activities.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-20 text-center">
-                            <span className="bg-muted/10 p-6 rounded-full mb-4 text-[#71717A]">
+                            <span className="bg-muted/10 p-6 rounded-full mb-4 text-ink-4">
                                 <Globe2 size={48} />
                             </span>
                             <p className="text-foreground font-bold text-lg">{i18n.t("common:app.noHighlightsYet")}</p>

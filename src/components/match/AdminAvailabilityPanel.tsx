@@ -89,7 +89,7 @@ function SideRow({
     const name = side?.name || tc('app.tbd');
 
     return (
-        <div className="border-t border-white/[0.06]">
+        <div className="border-t border-ink/[0.06]">
             <button
                 type="button"
                 onClick={onToggle}
@@ -97,14 +97,14 @@ function SideRow({
                 aria-expanded={didAnswer ? expanded : undefined}
                 className={cn(
                     'w-full flex flex-row items-center px-4 py-3 text-left transition-colors',
-                    didAnswer ? 'hover:bg-white/[0.02]' : 'cursor-default',
+                    didAnswer ? 'hover:bg-ink/[0.02]' : 'cursor-default',
                 )}
             >
                 <PlayerAvatar src={side?.avatarUrl || undefined} name={name} size="sm" />
 
                 <span className="flex-1 min-w-0 ml-3">
-                    <span className="block text-[13px] font-bold text-white truncate">{name}</span>
-                    <span className={cn('block text-[10px] font-bold mt-0.5 truncate', didAnswer ? 'text-slate-400' : 'text-destructive')}>
+                    <span className="block text-[13px] font-bold text-ink truncate">{name}</span>
+                    <span className={cn('block text-[10px] font-bold mt-0.5 truncate', didAnswer ? 'text-ink-3' : 'text-destructive')}>
                         {!didAnswer
                             ? t('adminAvailability.noResponse')
                             : side?.submittedOn
@@ -125,8 +125,8 @@ function SideRow({
 
                 {didAnswer && (
                     expanded
-                        ? <ChevronUp size={14} className="ml-1.5 text-slate-500 shrink-0" />
-                        : <ChevronDown size={14} className="ml-1.5 text-slate-500 shrink-0" />
+                        ? <ChevronUp size={14} className="ml-1.5 text-ink-4 shrink-0" />
+                        : <ChevronDown size={14} className="ml-1.5 text-ink-4 shrink-0" />
                 )}
             </button>
 
@@ -134,10 +134,10 @@ function SideRow({
                 <div className="px-4 pb-3 -mt-1">
                     {days.map(entry => (
                         <div key={entry.day} className="flex flex-row mt-1.5">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 w-14 shrink-0">
+                            <span className="text-xs font-semibold text-ink-4 w-14 shrink-0">
                                 {entry.day}
                             </span>
-                            <span className="text-[11px] font-semibold text-slate-300 flex-1">{entry.hours}</span>
+                            <span className="text-[11px] font-semibold text-ink-2 flex-1">{entry.hours}</span>
                         </div>
                     ))}
                 </div>
@@ -150,7 +150,7 @@ const VERDICT_META: Record<Verdict, { Icon: ComponentType<{ size?: number; class
     scheduled: { Icon: CheckCircle2, color: COLORS.primary, tint: 'bg-primary/[0.08]' },
     noOverlap: { Icon: GitCompare, color: COLORS.warning, tint: 'bg-warning/[0.08]' },
     waitingOne: { Icon: AlertCircle, color: COLORS.destructive, tint: 'bg-destructive/[0.07]' },
-    waitingBoth: { Icon: Clock, color: COLORS.slate400, tint: 'bg-white/[0.03]' },
+    waitingBoth: { Icon: Clock, color: COLORS.slate400, tint: 'bg-ink/[0.03]' },
 };
 
 /**
@@ -210,18 +210,18 @@ export function AdminAvailabilityPanel({
                     : null;
 
     return (
-        <div className="bg-card rounded-[20px] border border-white/10 overflow-hidden">
+        <div className="bg-card rounded-xl border border-ink/10 overflow-hidden">
             {/* Header */}
             <div className="flex flex-row items-center px-4 py-3">
-                <span className="w-9 h-9 rounded-2xl bg-info/15 flex items-center justify-center shrink-0 text-info">
+                <span className="w-9 h-9 rounded-xl bg-info/15 flex items-center justify-center shrink-0 text-info">
                     <Calendar size={17} />
                 </span>
                 <div className="flex-1 min-w-0 ml-3">
-                    <p className="text-[11px] font-semibold text-info uppercase tracking-[2px]">{t('adminAvailability.title')}</p>
-                    <p className="text-[10px] text-slate-500 font-bold mt-0.5 truncate">{t('adminAvailability.subtitle')}</p>
+                    <p className="text-xs font-semibold text-info">{t('adminAvailability.title')}</p>
+                    <p className="text-[10px] text-ink-4 font-bold mt-0.5 truncate">{t('adminAvailability.subtitle')}</p>
                 </div>
                 {overlap.length > 0 && (
-                    <span className="bg-primary/10 border border-primary/25 rounded-lg px-2 py-1 shrink-0 text-[9px] font-semibold uppercase tracking-wider text-primary">
+                    <span className="bg-primary/10 border border-primary/25 rounded-lg px-2 py-1 shrink-0 text-xs font-semibold text-primary">
                         {t('adminAvailability.sharedHours', { count: overlap.length })}
                     </span>
                 )}
@@ -239,36 +239,36 @@ export function AdminAvailabilityPanel({
             />
 
             {/* Verdict — the line that tells the organizer what they are actually looking at. */}
-            <div className={cn('flex flex-row items-start px-4 py-3 border-t border-white/[0.06]', meta.tint)}>
+            <div className={cn('flex flex-row items-start px-4 py-3 border-t border-ink/[0.06]', meta.tint)}>
                 <meta.Icon size={14} className="shrink-0 mt-px" style={{ color: meta.color }} />
                 <div className="flex-1 min-w-0 ml-2.5">
                     <p className="text-[11px] font-semibold" style={{ color: meta.color }}>{verdictText}</p>
-                    {verdictHint && <p className="text-[10px] text-slate-400 mt-1 leading-4">{verdictHint}</p>}
+                    {verdictHint && <p className="text-[10px] text-ink-3 mt-1 leading-4">{verdictHint}</p>}
                 </div>
             </div>
 
             {/* Undo. Only ever on a match that actually has a time — there is nothing to cancel
                 otherwise — and only for callers that pass the handler, which is the organizer view. */}
             {onClearSchedule && verdict === 'scheduled' && (
-                <div className="px-4 pt-3 pb-4 border-t border-white/[0.06]">
+                <div className="px-4 pt-3 pb-4 border-t border-ink/[0.06]">
                     <button
                         type="button"
                         onClick={onClearSchedule}
                         disabled={isClearingSchedule}
-                        className="w-full flex flex-row items-center justify-center rounded-2xl border border-destructive/30 bg-destructive/[0.09] py-3 text-destructive hover:bg-destructive/[0.14] transition-colors disabled:opacity-60"
+                        className="w-full flex flex-row items-center justify-center rounded-xl border border-destructive/30 bg-destructive/[0.09] py-3 text-destructive hover:bg-destructive/[0.14] transition-colors disabled:opacity-60"
                     >
                         {isClearingSchedule ? (
                             <Loader2 size={16} className="animate-spin" />
                         ) : (
                             <>
                                 <XCircle size={15} />
-                                <span className="ml-2 text-[12px] font-semibold uppercase tracking-wider truncate">
+                                <span className="ml-2 text-[12px] font-semibold truncate">
                                     {t('adminAvailability.clearSchedule')}
                                 </span>
                             </>
                         )}
                     </button>
-                    <p className="text-[10px] text-slate-500 font-semibold mt-2 leading-4 text-center">
+                    <p className="text-[10px] text-ink-4 font-semibold mt-2 leading-4 text-center">
                         {t('adminAvailability.clearScheduleHint')}
                     </p>
                 </div>

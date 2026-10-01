@@ -1,19 +1,32 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight, CheckCircle2, Trophy, Users } from 'lucide-react';
+import { BadgeCheck } from 'lucide-react';
 import { PlayerAvatar } from '../ui/PlayerAvatar';
 import { cn } from '../../lib/utils';
+import { dateLocale } from '../../i18n';
+
 interface HubCardProps { name: string; description?: string; numberOfUsers: number; numberOfTournaments?: number; avatarUrl?: string; onClick: () => void; isJoined?: boolean; isVerified?: boolean; className?: string; index?: number; badgeCount?: number; }
-export const HubCard = memo(function HubCard({name,description,numberOfUsers,numberOfTournaments=0,avatarUrl,onClick,isJoined,isVerified,className,badgeCount=0}:HubCardProps){
+
+/**
+ * A community at a glance: crest, name, what it is, and its size as two scoreboard figures.
+ * `isJoined` is accepted but not drawn — the Joined tab already says it about every card.
+ */
+export const HubCard = memo(function HubCard({ name, description, numberOfUsers, numberOfTournaments = 0, avatarUrl, onClick, isVerified, className, badgeCount = 0 }: HubCardProps) {
     const { t } = useTranslation();
-    return <button type="button" onClick={onClick} className={cn('web-card group p-6',className)}>
-        <div className="mb-5 flex w-full items-start justify-between gap-3"><PlayerAvatar src={avatarUrl} name={name} size="lg" className="rounded-2xl"/>
-            <div className="flex items-center gap-2">{badgeCount>0&&<span className="rounded-md bg-destructive px-1.5 py-1 text-[10px] text-white">{badgeCount>99?'99+':badgeCount}</span>}{isJoined&&<span className="rounded-md bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary">{t('hub:list.tabJoined')}</span>}</div>
+    const figure = (value: number) => value.toLocaleString(dateLocale());
+    return <button type="button" onClick={onClick} className={cn('web-card group p-5', className)}>
+        <div className="flex w-full items-center gap-4">
+            <PlayerAvatar src={avatarUrl} name={name} size="lg" className="rounded-lg" />
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                <h3 className="truncate text-[17px] font-semibold text-ink group-hover:text-primary">{name}</h3>
+                {isVerified && <BadgeCheck size={17} className="shrink-0 text-info" aria-label={t('hub:manage.verified')} />}
+            </div>
+            {badgeCount > 0 && <span title={t('tournament:details.approvals')} className="flex h-6 min-w-6 shrink-0 items-center justify-center self-start rounded-full bg-red-600 px-2 text-xs font-semibold tabular-nums text-white">{badgeCount > 99 ? '99+' : badgeCount}</span>}
         </div>
-        <div className="mb-2 flex items-center gap-2"><h3 className="line-clamp-2 text-xl font-semibold tracking-tight text-white">{name}</h3>{isVerified&&<CheckCircle2 size={16} className="shrink-0 text-sky-400"/>}</div>
-        {description&&<p className="mb-5 line-clamp-2 text-xs leading-5 text-slate-400">{description}</p>}
-        <div className="mt-auto flex w-full items-center justify-between gap-3 border-t border-white/[0.07] pt-4">
-            <div className="flex flex-wrap gap-4 text-xs text-slate-400"><span className="flex items-center gap-1.5"><Users size={14}/><span className="font-medium text-slate-200">{numberOfUsers}</span>{t('common:app.fans')}</span><span className="flex items-center gap-1.5"><Trophy size={14}/><span className="font-medium text-slate-200">{numberOfTournaments}</span>{t('common:nav.tournaments')}</span></div><ArrowUpRight size={18} className="shrink-0 text-slate-500 group-hover:text-primary"/>
-        </div>
+        <p className="mt-4 line-clamp-2 min-h-[2.5rem] w-full text-sm leading-5 text-ink-3">{description}</p>
+        <dl className="mt-5 grid w-full grid-cols-2 divide-x divide-ink/[0.08] border-t border-ink/[0.08] pt-4 text-center">
+            <div><dd className="stat-figure text-[26px] text-ink">{figure(numberOfUsers)}</dd><dt className="mt-1.5 text-xs text-ink-4">{t('common:app.fans')}</dt></div>
+            <div><dd className="stat-figure text-[26px] text-ink">{figure(numberOfTournaments)}</dd><dt className="mt-1.5 text-xs text-ink-4">{t('common:nav.tournaments')}</dt></div>
+        </dl>
     </button>;
 });

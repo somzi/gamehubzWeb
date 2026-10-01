@@ -8,6 +8,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { useQueryClient } from '@tanstack/react-query';
 import {
     AlertCircle,
+    ArrowLeft,
     CheckCheck,
     FileDown,
     GitMerge,
@@ -1044,11 +1045,11 @@ export default function TournamentDetailsPage() {
             <div>
                 <PageHeader title={i18n.t("tournament:details.headerTournament")} showBack backTo="/tournaments" />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
-                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
+                    <div className="w-16 h-16 rounded-xl bg-amber-500/10 flex items-center justify-center mb-4">
                         <WifiOff size={28} className="text-warning" />
                     </div>
-                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
-                    <p className="text-xs text-slate-600 text-center">
+                    <p className="text-sm text-warning text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                    <p className="text-xs text-ink-5 text-center">
                         {i18n.t("web:copy.offlineHint")}{' '}</p>
                 </div>
             </div>
@@ -1126,16 +1127,16 @@ export default function TournamentDetailsPage() {
                 type="button"
                 onClick={() => { setShowAdminHelpModal(true); fetchAdminHelpRequests(); }}
                 className={cn(
-                    'flex flex-row items-center gap-1.5 px-2.5 py-1 rounded-full border transition-colors',
+                    'flex flex-row items-center gap-2 h-8 px-3 rounded-lg border text-sm transition-colors',
                     adminHelpRequests.length > 0
-                        ? 'bg-warning/10 border-warning/30 text-warning'
-                        : 'bg-white/[0.04] border-white/[0.08] text-slate-500 hover:text-slate-300',
+                        ? 'bg-warning/[0.08] border-warning/30 text-warning'
+                        : 'bg-card border-ink/10 text-ink-3 hover:border-ink/20 hover:text-ink',
                 )}
             >
-                <Hand size={12} />
-                <span className="text-[10px] font-semibold uppercase tracking-wide">{i18n.t("tournament:details.helpRequests")}</span>
+                <Hand size={14} />
+                <span className="font-medium">{i18n.t("tournament:details.helpRequests")}</span>
                 {adminHelpRequests.length > 0 && (
-                    <span className="min-w-[16px] h-4 px-1 rounded-full bg-warning flex items-center justify-center text-[9px] font-semibold text-primary-foreground">
+                    <span className="min-w-[18px] h-[18px] px-1 rounded-md bg-warning flex items-center justify-center text-[11px] font-semibold text-white">
                         {adminHelpRequests.length}
                     </span>
                 )}
@@ -1145,16 +1146,16 @@ export default function TournamentDetailsPage() {
                     type="button"
                     onClick={() => { setShowApprovalsModal(true); fetchPendingApprovals(); }}
                     className={cn(
-                        'flex flex-row items-center gap-1.5 px-2.5 py-1 rounded-full border transition-colors',
+                        'flex flex-row items-center gap-2 h-8 px-3 rounded-lg border text-sm transition-colors',
                         pendingApprovalsBadgeCount > 0
-                            ? 'bg-primary/10 border-primary/30 text-primary'
-                            : 'bg-white/[0.04] border-white/[0.08] text-slate-500 hover:text-slate-300',
+                            ? 'bg-primary/[0.08] border-primary/30 text-primary'
+                            : 'bg-card border-ink/10 text-ink-3 hover:border-ink/20 hover:text-ink',
                     )}
                 >
-                    <CheckCheck size={12} />
-                    <span className="text-[10px] font-semibold uppercase tracking-wide">{i18n.t("tournament:details.approvals")}</span>
+                    <CheckCheck size={14} />
+                    <span className="font-medium">{i18n.t("tournament:details.approvals")}</span>
                     {pendingApprovalsBadgeCount > 0 && (
-                        <span className="min-w-[16px] h-4 px-1 rounded-full bg-primary flex items-center justify-center text-[9px] font-semibold text-primary-foreground">
+                        <span className="min-w-[18px] h-[18px] px-1 rounded-md bg-primary flex items-center justify-center text-[11px] font-semibold text-primary-foreground">
                             {pendingApprovalsBadgeCount}
                         </span>
                     )}
@@ -1164,61 +1165,37 @@ export default function TournamentDetailsPage() {
     ) : null;
 
     return (
-        <div className="pb-8">
-            <PageHeader
-                title={i18n.t("tournament:details.headerTournament")}
-                showBack
-                backTo="/tournaments"
-                rightElement={
-                    <>
-                        {/* Export is only meaningful once there's a bracket to export, so it appears
-                            with the bracket tab — same gate as mobile. Open to any viewer. */}
-                        {activeTab === 'bracket' && stages.length > 0 && (
-                            <button
-                                type="button"
-                                onClick={handleExportPress}
-                                disabled={isExportingPdf}
-                                aria-label={i18n.t("web:copy.exportBracket")}
-                                title={i18n.t("web:copy.exportBracket")}
-                                className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors disabled:opacity-50"
-                            >
-                                {isExportingPdf ? <Loader2 size={18} className="animate-spin" /> : <FileDown size={18} />}
-                            </button>
-                        )}
-                        {/* Pull-to-refresh has no web equivalent — an explicit button takes its place. */}
-                        <button
-                            type="button"
-                            onClick={handleRefresh}
-                            aria-label={i18n.t("web:refresh")}
-                            className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors"
-                        >
-                            <RefreshCw size={18} className={cn(isRefreshing && 'animate-spin')} />
+        <div className="pb-12">
+            {/* Page toolbar: the way back on the left, page-level tools on the right. The tournament
+                name itself is the page heading, inside the hero. */}
+            <div className="flex items-center justify-between gap-4 px-5 pb-4 pt-6 sm:px-8 xl:px-10">
+                <button type="button" onClick={() => { if (window.history.state?.idx > 0) navigate(-1); else navigate('/tournaments'); }} className="inline-flex items-center gap-2 rounded-md py-1 pr-2 text-sm font-medium text-ink-3 transition-colors hover:text-ink">
+                    <ArrowLeft size={16} />{i18n.t('common:nav.tournaments')}
+                </button>
+                <div className="flex items-center gap-2">
+                    {/* Export is only meaningful once there's a bracket to export, so it appears
+                        with the bracket tab — same gate as mobile. Open to any viewer. */}
+                    {activeTab === 'bracket' && stages.length > 0 && (
+                        <button type="button" onClick={handleExportPress} disabled={isExportingPdf} aria-label={i18n.t("web:copy.exportBracket")} title={i18n.t("web:copy.exportBracket")} className="web-icon-button disabled:opacity-50">
+                            {isExportingPdf ? <Loader2 size={16} className="animate-spin" /> : <FileDown size={16} />}
                         </button>
-                        <button
-                            type="button"
-                            onClick={handleShare}
-                            aria-label={i18n.t("tournament:details.shareTournament")}
-                            className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-foreground hover:bg-white/10 transition-colors"
-                        >
-                            <Share2 size={18} />
+                    )}
+                    <button type="button" onClick={handleRefresh} aria-label={i18n.t("web:refresh")} title={i18n.t("web:refresh")} className="web-icon-button disabled:opacity-50">
+                        <RefreshCw size={16} className={cn(isRefreshing && 'animate-spin')} />
+                    </button>
+                    <button type="button" onClick={handleShare} aria-label={i18n.t("tournament:details.shareTournament")} title={i18n.t("tournament:details.shareTournament")} className="web-icon-button disabled:opacity-50">
+                        <Share2 size={16} />
+                    </button>
+                    {/* Organizers get the console, same gate as mobile (canManage). */}
+                    {canManage && (
+                        <button type="button" onClick={() => navigate(`/tournament/${id}/manage`)} className="desktop-secondary-button" aria-label={i18n.t("tournament:form.manageTournament")}>
+                            <Settings size={16} /><span className="hidden sm:inline">{i18n.t("tournament:form.manageTournament")}</span>
                         </button>
-                        {/* Organizers get the gear, same gate as mobile (canManage). */}
-                        {canManage && (
-                            <button
-                                type="button"
-                                onClick={() => navigate(`/tournament/${id}/manage`)}
-                                aria-label={i18n.t("tournament:form.manageTournament")}
-                                title={i18n.t("tournament:form.manageTournament")}
-                                className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors"
-                            >
-                                <Settings size={18} />
-                            </button>
-                        )}
-                    </>
-                }
-            />
+                    )}
+                </div>
+            </div>
 
-            <div className="animate-slide-up">
+            <div>
                 <TournamentHero
                     tournament={tournament}
                     user={user}
@@ -1233,12 +1210,12 @@ export default function TournamentDetailsPage() {
                     onRegisterTeam={() => setShowTeamRegistration(true)}
                 />
 
-                <div className="px-5 sm:px-8 mt-2 mb-6">
+                <div className="mx-5 mb-8 border-b border-ink/10 sm:mx-8 xl:mx-10">
                     <PremiumTabs
+                        variant="underline"
                         tabs={tabs}
                         activeTab={activeTab}
                         onTabChange={val => setActiveTab(val as MainTab)}
-                        className="lg:max-w-2xl"
                     />
                 </div>
 

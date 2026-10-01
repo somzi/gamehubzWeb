@@ -58,24 +58,24 @@ export function MatchChatBubble({ content, isMyComment }: MatchChatBubbleProps) 
 
     const footerLinkClass = cn(
         'text-[10px] underline font-semibold',
-        isMyComment ? 'text-slate-900' : 'text-primary',
+        isMyComment ? 'text-ink' : 'text-primary',
     );
-    const footerNoteClass = cn('text-[10px] italic', isMyComment ? 'text-slate-700' : 'text-slate-400');
+    const footerNoteClass = cn('text-[10px] italic', isMyComment ? 'text-ink-5' : 'text-ink-3');
 
     const bubble = (
         <div
             className={cn(
-                'px-4 py-3 rounded-[20px]',
+                'px-4 py-3 rounded-xl',
                 isMyComment
                     ? 'bg-primary rounded-br-none'
-                    : 'bg-slate-800 rounded-bl-none border border-white/5',
+                    : 'bg-background-deep rounded-bl-none border border-ink/5',
             )}
         >
             {/* whitespace-pre-wrap: users send multi-line messages and the mobile bubble keeps them. */}
             <p
                 className={cn(
                     'leading-5 font-medium whitespace-pre-wrap break-words',
-                    isMyComment ? 'text-slate-900' : 'text-white',
+                    isMyComment ? 'text-ink' : 'text-ink',
                 )}
             >
                 {displayText}
@@ -115,14 +115,14 @@ export function MatchChatBubble({ content, isMyComment }: MatchChatBubbleProps) 
             <div className="shrink min-w-0">{bubble}</div>
             <div className="w-5 h-5 shrink-0 flex items-center justify-center">
                 {loading ? (
-                    <Loader2 size={16} className="animate-spin text-[#7A8AA8]" />
+                    <Loader2 size={16} className="animate-spin text-ink-4" />
                 ) : (
                     <button
                         type="button"
                         onClick={() => setSheetOpen(true)}
                         aria-label={i18n.t("match:translate.translateMessage")}
                         title={i18n.t("match:translate.translateMessage")}
-                        className="text-[#5F6E89] opacity-70 hover:opacity-100 transition-opacity"
+                        className="text-ink-5 opacity-70 hover:opacity-100 transition-opacity"
                     >
                         <Languages size={18} />
                     </button>

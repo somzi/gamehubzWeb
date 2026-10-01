@@ -30,7 +30,7 @@ export function EvidenceThumb({ item, width = 112, height = 160, onClick, classN
 
     return (
         <button type="button" onClick={onClick} className={className} aria-label={t('evidence.evidence')}>
-            <span className="relative block rounded-2xl overflow-hidden border border-white/5">
+            <span className="relative block rounded-xl overflow-hidden border border-ink/5">
                 {poster && !posterFailed ? (
                     <img
                         src={poster}

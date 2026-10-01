@@ -50,11 +50,11 @@ export function ConfirmationModal({
     if (!visible) return null;
 
     const Icon = isDestructive ? TriangleAlert : HelpCircle;
-    const accent = isDestructive ? '#EF4444' : '#10B981';
+    const accent = isDestructive ? 'rgb(var(--destructive))' : 'rgb(var(--primary))';
 
     return (
         <div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-6 animate-fade-in"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-pine/40 backdrop-blur-[3px] p-6 animate-fade-in"
             role="dialog"
             aria-modal="true"
             aria-label={title}
@@ -66,11 +66,11 @@ export function ConfirmationModal({
                 onClick={isLoading ? undefined : onClose}
             />
 
-            <div className="relative bg-card w-full max-w-sm rounded-2xl overflow-hidden border border-border/10 shadow-2xl animate-scale-in">
+            <div className="relative bg-card w-full max-w-sm rounded-xl overflow-hidden border border-border/10 shadow-2xl animate-scale-in">
                 <div className="p-8 flex flex-col items-center">
                     <div
                         className="w-20 h-20 rounded-full flex items-center justify-center mb-6"
-                        style={{ backgroundColor: isDestructive ? 'rgba(239,68,68,0.08)' : 'rgba(16,185,129,0.08)' }}
+                        style={{ backgroundColor: isDestructive ? 'rgba(212,53,53,0.08)' : 'rgba(11,132,87,0.08)' }}
                     >
                         <Icon size={48} color={accent} />
                     </div>
@@ -89,24 +89,24 @@ export function ConfirmationModal({
                                 variant={isDestructive ? 'destructive' : 'default'}
                                 onClick={onConfirm}
                                 loading={isLoading}
-                                className="w-full h-14 rounded-2xl"
+                                className="w-full h-14 rounded-xl"
                             >
                                 {confirmLabel}
                             </Button>
-                            <Button variant="outline" onClick={onClose} disabled={isLoading} className="w-full h-14 rounded-2xl">
+                            <Button variant="outline" onClick={onClose} disabled={isLoading} className="w-full h-14 rounded-xl">
                                 {cancelLabel}
                             </Button>
                         </div>
                     ) : (
                         <div className="flex flex-row gap-3 w-full">
-                            <Button variant="outline" onClick={onClose} disabled={isLoading} className="flex-1 h-14 rounded-2xl">
+                            <Button variant="outline" onClick={onClose} disabled={isLoading} className="flex-1 h-14 rounded-xl">
                                 {cancelLabel}
                             </Button>
                             <Button
                                 variant={isDestructive ? 'destructive' : 'default'}
                                 onClick={onConfirm}
                                 loading={isLoading}
-                                className="flex-1 h-14 rounded-2xl"
+                                className="flex-1 h-14 rounded-xl"
                             >
                                 {confirmLabel}
                             </Button>

@@ -1,4 +1,4 @@
-import i18n from '../i18n';
+import i18n, { dateLocale } from '../i18n';
 import { parseUtcDate } from './utils';
 
 /**
@@ -16,16 +16,16 @@ export function formatChatTime(iso: string): string {
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     const dayMs = 86400000;
     const t = d.getTime();
-    if (t >= startOfToday) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (t >= startOfToday) return d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
     if (t >= startOfToday - dayMs) return i18n.t("match:chat.yesterday");
-    if (t >= startOfToday - 6 * dayMs) return d.toLocaleDateString([], { weekday: 'short' });
-    return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+    if (t >= startOfToday - 6 * dayMs) return d.toLocaleDateString(dateLocale(), { weekday: 'short' });
+    return d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
 }
 
 /** Clock time on a single message bubble. */
 export function formatMessageTime(iso: string): string {
     try {
-        return parseUtcDate(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return parseUtcDate(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
     } catch {
         return '';
     }
@@ -58,5 +58,5 @@ export function sameDay(a: string, b: string): boolean {
 /** "Friends since Mar 2026". */
 export function monthYear(iso?: string): string {
     if (!iso) return '';
-    return parseUtcDate(iso).toLocaleDateString([], { month: 'short', year: 'numeric' });
+    return parseUtcDate(iso).toLocaleDateString(dateLocale(), { month: 'short', year: 'numeric' });
 }

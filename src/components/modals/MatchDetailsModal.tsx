@@ -57,6 +57,7 @@ import {
     releasePreparedEvidence,
 } from '../../lib/evidence';
 import type { EvidenceItem, PreparedEvidence } from '../../lib/evidence';
+import { useMinWidth } from '../../hooks/useMediaQuery';
 import { cn, formatDateTimeShort, parseUtcDate } from '../../lib/utils';
 import { MatchStage } from '../../types/tournament';
 import { normalizeBestOf, normalizeCondition, seriesGamesFrom } from '../../lib/series';
@@ -327,7 +328,10 @@ export function MatchDetailsModal({
 
     // Mute lives in the header, opposite the close button: it is a property of the conversation,
     // not a row inside it. Only fetched while the chat tab is actually open.
-    const chatMute = useMatchChatMute(matchId, visible && activeTab === 'chat');
+    // Desktop-width windows dock the chat beside the match (see chatDocked below), so the mute
+    // state is needed whenever the modal is open there, not just on the chat tab.
+    const isWide = useMinWidth(1024);
+    const chatMute = useMatchChatMute(matchId, visible && (activeTab === 'chat' || isWide));
 
     const formatAvatarUrl = (url?: string) => {
         if (!url) return '';
@@ -730,6 +734,10 @@ export function MatchDetailsModal({
      */
     const isTournamentCompleted = Number(tournamentStatus) === 4;
     const showChatTab = !isTournamentCompleted && (isParticipant || isPrivileged);
+    // On a desktop-width window the chat is a standing column beside the match instead of a tab,
+    // so a player can agree a time or argue a result without losing sight of the score.
+    const chatDocked = isWide && showChatTab;
+    const bodyTab: ActiveTab = chatDocked && activeTab === 'chat' ? 'match' : activeTab;
     // Streaming is relevant once a match is scheduled (live POVs) or done (replay).
     const showStreamTab = effectiveStatus !== 'pending_availability';
     // Organizer-only tab: who answered the scheduler. Nothing to referee once the match is played,
@@ -743,10 +751,10 @@ export function MatchDetailsModal({
 
     // Four tabs share the row an organizer sees; rather than let the widest label ellipsise (Spanish
     // runs longer than English), the whole bar steps down a size once the fourth tab is in play.
-    const tabCount = 1 + (showInsightsTab ? 1 : 0) + (showChatTab ? 1 : 0) + (showStreamTab ? 1 : 0) + (showScheduleTab ? 1 : 0);
+    const tabCount = 1 + (showInsightsTab ? 1 : 0) + (showChatTab && !chatDocked ? 1 : 0) + (showStreamTab ? 1 : 0) + (showScheduleTab ? 1 : 0);
     const tabLabelClass = tabCount >= 4
-        ? 'text-[10px] font-semibold uppercase tracking-wider'
-        : 'text-xs font-semibold uppercase tracking-widest';
+        ? 'text-xs font-semibold'
+        : 'text-xs font-semibold';
 
     // The Schedule tab is gated on a payload that arrives after the modal opens and can go away again
     // (a refetch that settles the match). Leaving it selected would render nothing.
@@ -1211,7 +1219,7 @@ export function MatchDetailsModal({
             inputMode="numeric"
             aria-label={label}
             className={cn(
-                'bg-white/5 w-20 h-14 rounded-2xl text-center text-2xl font-semibold text-white border border-white/10 outline-none focus:border-primary/40 transition-colors placeholder:text-[#334155]',
+                'bg-ink/5 w-20 h-14 rounded-xl text-center text-2xl font-semibold text-ink border border-ink/10 outline-none focus:border-primary/40 transition-colors placeholder:text-ink-5',
                 disabled && 'opacity-40',
             )}
             placeholder="0"
@@ -1222,8 +1230,8 @@ export function MatchDetailsModal({
     );
 
     const errorBanner = (className = 'mb-4') => error ? (
-        <div className={cn('bg-red-500/10 p-3 rounded-2xl border border-red-500/20', className)}>
-            <p className="text-red-400 text-sm text-center font-medium whitespace-pre-line">{error}</p>
+        <div className={cn('bg-red-500/10 p-3 rounded-xl border border-red-500/20', className)}>
+            <p className="text-destructive text-sm text-center font-medium whitespace-pre-line">{error}</p>
         </div>
     ) : null;
 
@@ -1243,8 +1251,8 @@ export function MatchDetailsModal({
     );
 
     const preparingTile = () => (
-        <div className="h-20 border border-dashed border-white/10 rounded-2xl flex flex-col items-center justify-center bg-white/[0.02]">
-            <Loader2 size={18} className="animate-spin text-indigo-400" />
+        <div className="h-20 border border-dashed border-ink/10 rounded-xl flex flex-col items-center justify-center bg-ink/[0.02]">
+            <Loader2 size={18} className="animate-spin text-info" />
         </div>
     );
 
@@ -1252,10 +1260,10 @@ export function MatchDetailsModal({
         <button
             type="button"
             onClick={pickImages}
-            className="w-full h-20 border border-dashed border-white/10 rounded-2xl flex flex-col items-center justify-center bg-white/[0.02] hover:bg-white/[0.04] transition-colors"
+            className="w-full h-20 border border-dashed border-ink/10 rounded-xl flex flex-col items-center justify-center bg-ink/[0.02] hover:bg-ink/[0.04] transition-colors"
         >
-            <Images size={22} className="text-slate-700" />
-            <span className="text-[10px] text-slate-600 mt-1 font-bold">{label}</span>
+            <Images size={22} className="text-ink-5" />
+            <span className="text-[10px] text-ink-5 mt-1 font-bold">{label}</span>
         </button>
     );
 
@@ -1276,7 +1284,7 @@ export function MatchDetailsModal({
     }) => (
         <div className="flex flex-row items-center justify-center gap-4">
             <div className="flex-1 flex flex-col items-center gap-3 min-w-0">
-                <PlayerAvatar src={sides.homeAvatar} name={sides.homeName} size="lg" className="rounded-2xl border-0" />
+                <PlayerAvatar src={sides.homeAvatar} name={sides.homeName} size="lg" className="rounded-xl border-0" />
                 <PlayerIdentity
                     username={sides.homeName}
                     nickname={homeIdentity.nickname}
@@ -1288,13 +1296,13 @@ export function MatchDetailsModal({
             {/* Bottom-anchored so the chip centers on the score inputs (h-14), not on the whole column. */}
             <div className="w-10 flex items-end justify-center self-stretch shrink-0">
                 <span className="h-14 flex items-center">
-                    <span className="bg-white/5 py-1 px-2.5 rounded-lg border border-white/10 text-[8px] text-slate-500 font-semibold uppercase tracking-widest">
+                    <span className="bg-ink/5 py-1 px-2.5 rounded-lg border border-ink/10 text-[8px] text-ink-4 font-semibold">
                         VS
                     </span>
                 </span>
             </div>
             <div className="flex-1 flex flex-col items-center gap-3 min-w-0">
-                <PlayerAvatar src={sides.awayAvatar} name={sides.awayName} size="lg" className="rounded-2xl border-0" />
+                <PlayerAvatar src={sides.awayAvatar} name={sides.awayName} size="lg" className="rounded-xl border-0" />
                 <PlayerIdentity
                     username={sides.awayName}
                     nickname={awayIdentity.nickname}
@@ -1338,7 +1346,7 @@ export function MatchDetailsModal({
             return (
                 <div className="flex flex-col items-center justify-center py-20">
                     <Loader2 size={32} className="animate-spin text-primary" />
-                    <p className="text-slate-500 mt-4 font-bold uppercase tracking-widest text-[10px]">{t('details.loadingMatchData')}</p>
+                    <p className="text-ink-4 mt-4 font-bold text-xs">{t('details.loadingMatchData')}</p>
                 </div>
             );
         }
@@ -1346,7 +1354,7 @@ export function MatchDetailsModal({
         if (!matchDetails) {
             return (
                 <div className="py-20 flex flex-col items-center">
-                    <AlertCircle size={48} className="text-[#71717A]" />
+                    <AlertCircle size={48} className="text-ink-4" />
                     <p className="text-muted-foreground mt-2">{error || t('details.noDetailsAvailable')}</p>
                 </div>
             );
@@ -1364,7 +1372,7 @@ export function MatchDetailsModal({
                 <div className="mx-5 mt-4">{verificationCard}</div>
                 {/* Score card */}
                 <div className="mx-5 mt-4 mb-5">
-                    <div className="bg-[#111827]/60 rounded-2xl border border-white/[0.06] p-6 overflow-hidden">
+                    <div className="bg-card rounded-xl border border-ink/10 shadow-panel p-6 overflow-hidden">
                         <div className="flex flex-col items-center mb-5">
                             <span
                                 className={cn(
@@ -1372,12 +1380,12 @@ export function MatchDetailsModal({
                                     isNoShow ? 'bg-warning/10 border-warning/20' : 'bg-primary/10 border-primary/20',
                                 )}
                             >
-                                <span className={cn('text-[9px] font-semibold uppercase tracking-[3px]', isNoShow ? 'text-warning' : 'text-primary')}>
+                                <span className={cn('text-xs font-semibold', isNoShow ? 'text-warning' : 'text-primary')}>
                                     {isNoShow ? t('details.noShowHeading') : t('details.finalScore')}
                                 </span>
                             </span>
                             {isNoShow && (
-                                <p className="text-[10px] text-slate-500 mt-2 font-bold text-center px-6">
+                                <p className="text-[10px] text-ink-4 mt-2 font-bold text-center px-6">
                                     {t('details.nobodyPlayed')}
                                 </p>
                             )}
@@ -1397,11 +1405,11 @@ export function MatchDetailsModal({
                             {/* A no-show has no score to show, so dashes stand in for the 0:0 the DTO reports. */}
                             <div className="flex flex-col items-center px-2 pt-1">
                                 <div className="flex flex-row items-baseline">
-                                    <span className={cn('text-5xl font-semibold', winner === 'home' ? 'text-primary' : 'text-white/20')}>
+                                    <span className={cn('text-5xl font-semibold', winner === 'home' ? 'text-primary' : 'text-ink/20')}>
                                         {isNoShow ? '—' : matchDetails.homeUserScore}
                                     </span>
-                                    <span className="text-2xl font-semibold text-white/10 mx-2">:</span>
-                                    <span className={cn('text-5xl font-semibold', winner === 'away' ? 'text-primary' : 'text-white/20')}>
+                                    <span className="text-2xl font-semibold text-ink/10 mx-2">:</span>
+                                    <span className={cn('text-5xl font-semibold', winner === 'away' ? 'text-primary' : 'text-ink/20')}>
                                         {isNoShow ? '—' : matchDetails.awayUserScore}
                                     </span>
                                 </div>
@@ -1434,11 +1442,11 @@ export function MatchDetailsModal({
                     {evidenceItems.length > 0 ? (
                         uploadedGallery(evidenceItems, 144, 192)
                     ) : (
-                        <div className="bg-white/5 rounded-2xl py-6 flex flex-col items-center justify-center border border-white/10 border-dashed">
-                            <span className="w-10 h-10 rounded-full bg-indigo-500/10 flex items-center justify-center mb-2 text-indigo-400">
+                        <div className="bg-ink/5 rounded-xl py-6 flex flex-col items-center justify-center border border-ink/10 border-dashed">
+                            <span className="w-10 h-10 rounded-full bg-indigo-500/10 flex items-center justify-center mb-2 text-info">
                                 <Images size={18} />
                             </span>
-                            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-widest">{t('details.noEvidenceAttached')}</span>
+                            <span className="text-xs font-semibold text-ink-3">{t('details.noEvidenceAttached')}</span>
                         </div>
                     )}
                 </EvidenceSection>
@@ -1450,12 +1458,12 @@ export function MatchDetailsModal({
                         <button
                             type="button"
                             onClick={handleEditResult}
-                            className="bg-white/[0.03] rounded-2xl border border-white/[0.06] p-4 flex flex-row items-center justify-center gap-2.5 hover:bg-white/[0.06] transition-colors"
+                            className="bg-ink/[0.03] rounded-xl border border-ink/[0.06] p-4 flex flex-row items-center justify-center gap-2.5 hover:bg-ink/[0.06] transition-colors"
                         >
                             <span className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
                                 <Pencil size={16} />
                             </span>
-                            <span className="text-sm font-semibold text-primary uppercase tracking-widest">
+                            <span className="text-sm font-semibold text-primary">
                                 {isNoShow ? t('details.enterResult') : t('details.editResult')}
                             </span>
                         </button>
@@ -1463,16 +1471,16 @@ export function MatchDetailsModal({
                             type="button"
                             onClick={handleDeleteResult}
                             disabled={isDeletingResult}
-                            className="bg-red-500/[0.06] rounded-2xl border border-red-500/20 p-4 flex flex-row items-center justify-center gap-2.5 hover:bg-red-500/[0.1] transition-colors disabled:opacity-60"
+                            className="bg-red-500/[0.06] rounded-xl border border-red-500/20 p-4 flex flex-row items-center justify-center gap-2.5 hover:bg-red-500/[0.1] transition-colors disabled:opacity-60"
                         >
                             {isDeletingResult ? (
-                                <Loader2 size={18} className="animate-spin text-red-400" />
+                                <Loader2 size={18} className="animate-spin text-destructive" />
                             ) : (
                                 <>
-                                    <span className="w-8 h-8 rounded-xl bg-red-500/10 flex items-center justify-center text-red-400">
+                                    <span className="w-8 h-8 rounded-xl bg-red-500/10 flex items-center justify-center text-destructive">
                                         <Trash2 size={16} />
                                     </span>
-                                    <span className="text-sm font-semibold text-red-400 uppercase tracking-widest">
+                                    <span className="text-sm font-semibold text-destructive">
                                         {isNoShow ? t('details.undoNoShow') : t('details.deleteResultBtn')}
                                     </span>
                                 </>
@@ -1494,11 +1502,11 @@ export function MatchDetailsModal({
             <div className="mx-5 mt-4">
                 <div className="flex flex-col items-center mb-5">
                     <span className="bg-warning/10 px-4 py-1.5 rounded-full border border-warning/20">
-                        <span className="text-[9px] font-semibold text-warning uppercase tracking-[3px]">
+                        <span className="text-xs font-semibold text-warning">
                             {isNoShow ? t('details.enteringResult') : t('details.editingResult')}
                         </span>
                     </span>
-                    <p className="text-[10px] text-slate-500 mt-2 font-bold">
+                    <p className="text-[10px] text-ink-4 mt-2 font-bold">
                         {isNoShow ? t('details.replacesTheNoShow') : isHubOwner ? t('details.hubOwnerPrivileges') : t('details.fixYourScore')}
                     </p>
                 </div>
@@ -1516,7 +1524,7 @@ export function MatchDetailsModal({
                         })}
                     </div>
                 ) : (
-                    <div className="bg-[#111827]/60 rounded-2xl border border-white/[0.06] p-5 mb-5">
+                    <div className="bg-card rounded-xl border border-ink/10 shadow-panel p-5 mb-5">
                         {singleGameForm({
                             homeName: homeIdentity.username,
                             awayName: awayIdentity.username,
@@ -1530,10 +1538,10 @@ export function MatchDetailsModal({
                 <div className="mb-5">
                     <div className="flex flex-row items-center justify-between mb-3">
                         <div className="flex flex-row items-center gap-2">
-                            <span className="w-7 h-7 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400">
+                            <span className="w-7 h-7 rounded-xl bg-indigo-500/10 flex items-center justify-center text-info">
                                 <Images size={14} />
                             </span>
-                            <span className="text-[11px] font-semibold text-white uppercase tracking-[2px]">{t('details.evidence')}</span>
+                            <span className="text-xs font-semibold text-ink">{t('details.evidence')}</span>
                         </div>
                         <button
                             type="button"
@@ -1541,7 +1549,7 @@ export function MatchDetailsModal({
                             className="flex flex-row items-center bg-primary/10 px-3 py-2 rounded-xl border border-primary/20 hover:bg-primary/20 transition-colors"
                         >
                             <Plus size={14} className="text-primary" />
-                            <span className="text-[10px] font-semibold text-primary ml-1.5 uppercase tracking-wider">{t('details.addEvidence')}</span>
+                            <span className="text-xs font-semibold text-primary ml-1.5">{t('details.addEvidence')}</span>
                         </button>
                     </div>
                     {pendingOrDropzone(t('details.noPhotosSelected'))}
@@ -1551,19 +1559,19 @@ export function MatchDetailsModal({
                     <button
                         type="button"
                         onClick={handleCancelEdit}
-                        className="flex-1 bg-white/5 rounded-2xl py-4 flex items-center justify-center border border-white/[0.06] hover:bg-white/[0.08] transition-colors"
+                        className="flex-1 bg-ink/5 rounded-xl py-4 flex items-center justify-center border border-ink/[0.06] hover:bg-ink/[0.08] transition-colors"
                     >
-                        <span className="text-sm font-semibold text-slate-400 uppercase tracking-wider">{tCommon('cancel')}</span>
+                        <span className="text-sm font-semibold text-ink-3">{tCommon('cancel')}</span>
                     </button>
                     <button
                         type="button"
                         onClick={handleSubmitEdit}
-                        className="flex-1 bg-primary rounded-2xl py-4 flex items-center justify-center hover:opacity-90 transition-opacity"
+                        className="flex-1 bg-primary rounded-xl py-4 flex items-center justify-center hover:opacity-90 transition-opacity"
                     >
                         {isSubmitting ? (
                             <Loader2 size={18} className="animate-spin text-primary-foreground" />
                         ) : (
-                            <span className="text-sm font-semibold text-primary-foreground uppercase tracking-wider">{tCommon('save')}</span>
+                            <span className="text-sm font-semibold text-primary-foreground">{tCommon('save')}</span>
                         )}
                     </button>
                 </div>
@@ -1585,14 +1593,14 @@ export function MatchDetailsModal({
 
         return (
             <div className="mb-3">
-                <div className="bg-[#111827]/60 rounded-2xl border border-white/[0.06] p-6 overflow-hidden">
+                <div className="bg-card rounded-xl border border-ink/10 shadow-panel p-6 overflow-hidden">
                     <div className="flex flex-col items-center mb-5">
                         <span className="bg-warning/10 px-4 py-1.5 rounded-full">
-                            <span className="text-[9px] font-semibold text-warning uppercase tracking-[3px]">
+                            <span className="text-xs font-semibold text-warning">
                                 {isProposer ? t('details.awaitingApprovalHeading') : t('details.resultReported')}
                             </span>
                         </span>
-                        <p className="text-[10px] text-slate-400 mt-2 font-bold text-center">
+                        <p className="text-[10px] text-ink-3 mt-2 font-bold text-center">
                             {isProposer
                                 ? t('details.opponentMustConfirm')
                                 : t('details.proposerReported', { name: proposerName })}
@@ -1614,7 +1622,7 @@ export function MatchDetailsModal({
                         <div className="flex flex-col items-center px-2 pt-1">
                             <div className="flex flex-row items-baseline">
                                 <span className="text-5xl font-semibold text-warning">{phs}</span>
-                                <span className="text-2xl font-semibold text-white/10 mx-2">:</span>
+                                <span className="text-2xl font-semibold text-ink/10 mx-2">:</span>
                                 <span className="text-5xl font-semibold text-warning">{pas}</span>
                             </div>
                         </div>
@@ -1640,12 +1648,12 @@ export function MatchDetailsModal({
                                     type="button"
                                     onClick={handleRejectProposal}
                                     disabled={isRejecting || isApproving}
-                                    className="flex-1 bg-red-500/10 border border-red-500/20 rounded-2xl py-3.5 flex items-center justify-center hover:bg-red-500/20 transition-colors disabled:opacity-60"
+                                    className="flex-1 bg-red-500/10 border border-red-500/20 rounded-xl py-3.5 flex items-center justify-center hover:bg-red-500/20 transition-colors disabled:opacity-60"
                                 >
                                     {isRejecting ? (
-                                        <Loader2 size={16} className="animate-spin text-red-400" />
+                                        <Loader2 size={16} className="animate-spin text-destructive" />
                                     ) : (
-                                        <span className="text-xs font-semibold text-red-400 uppercase tracking-wider">{t('details.reject')}</span>
+                                        <span className="text-xs font-semibold text-destructive">{t('details.reject')}</span>
                                     )}
                                 </button>
                             )}
@@ -1654,12 +1662,12 @@ export function MatchDetailsModal({
                                     type="button"
                                     onClick={handleApproveProposal}
                                     disabled={isApproving || isRejecting}
-                                    className="flex-1 bg-primary rounded-2xl py-3.5 flex items-center justify-center hover:opacity-90 transition-opacity disabled:opacity-60"
+                                    className="flex-1 bg-primary rounded-xl py-3.5 flex items-center justify-center hover:opacity-90 transition-opacity disabled:opacity-60"
                                 >
                                     {isApproving ? (
                                         <Loader2 size={16} className="animate-spin text-primary-foreground" />
                                     ) : (
-                                        <span className="text-xs font-semibold text-primary-foreground uppercase tracking-wider">{t('details.approve')}</span>
+                                        <span className="text-xs font-semibold text-primary-foreground">{t('details.approve')}</span>
                                     )}
                                 </button>
                             )}
@@ -1671,16 +1679,16 @@ export function MatchDetailsModal({
                                         setAwayScore(String(pas ?? ''));
                                         setIsEditingProposal(true);
                                     }}
-                                    className="flex-1 bg-warning/10 border border-warning/25 rounded-2xl py-3.5 flex items-center justify-center hover:bg-warning/20 transition-colors"
+                                    className="flex-1 bg-warning/10 border border-warning/25 rounded-xl py-3.5 flex items-center justify-center hover:bg-warning/20 transition-colors"
                                 >
-                                    <span className="text-xs font-semibold text-warning uppercase tracking-wider">{tCommon('edit')}</span>
+                                    <span className="text-xs font-semibold text-warning">{tCommon('edit')}</span>
                                 </button>
                             )}
                         </div>
                     )}
                 </div>
 
-                <div className="h-px bg-white/[0.08] mt-5" />
+                <div className="h-px bg-ink/[0.08] mt-5" />
             </div>
         );
     };
@@ -1722,15 +1730,15 @@ export function MatchDetailsModal({
                     <>
                         {isEditingProposal && (
                             <div className="mb-5">
-                                <div className="bg-warning/[0.08] rounded-[24px] border border-warning/20 p-4 flex flex-row items-center gap-3">
-                                    <span className="w-10 h-10 shrink-0 rounded-2xl bg-warning/15 flex items-center justify-center text-warning">
+                                <div className="bg-warning/[0.08] rounded-xl border border-warning/20 p-4 flex flex-row items-center gap-3">
+                                    <span className="w-10 h-10 shrink-0 rounded-xl bg-warning/15 flex items-center justify-center text-warning">
                                         <Pencil size={18} />
                                     </span>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-[10px] font-semibold text-warning uppercase tracking-[2px]">
+                                        <p className="text-xs font-semibold text-warning">
                                             {isPrivileged && !isProposer ? t('details.editAndFinalize') : t('details.editingYourReport')}
                                         </p>
-                                        <p className="text-[11px] text-slate-400 mt-0.5">
+                                        <p className="text-[11px] text-ink-3 mt-0.5">
                                             {isPrivileged && !isProposer ? t('details.overwriteProposal') : t('details.updateAndNotify')}
                                         </p>
                                     </div>
@@ -1739,17 +1747,17 @@ export function MatchDetailsModal({
                         )}
 
                         {/* Score reporting */}
-                        <div className="bg-[#111827]/60 rounded-2xl border border-white/[0.06] p-5 mb-5">
+                        <div className="bg-card rounded-xl border border-ink/10 shadow-panel p-5 mb-5">
                             {!hasPendingProposal && errorBanner()}
 
                             {/* A tiebreak-pending match already has its main series in — say why more
                                 games are being asked for before the form does. */}
                             {isTieBreakPending && (
-                                <div className="flex flex-row items-center gap-3 mb-4 p-3.5 rounded-2xl bg-warning/[0.08] border border-warning/20">
+                                <div className="flex flex-row items-center gap-3 mb-4 p-3.5 rounded-xl bg-warning/[0.08] border border-warning/20">
                                     <Zap size={16} className="text-warning shrink-0" />
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-[10px] font-semibold text-warning uppercase tracking-[2px]">{t('details.tiebreakNeeded')}</p>
-                                        <p className="text-[11px] text-slate-400 mt-0.5">{t('details.tiebreakNeededBody')}</p>
+                                        <p className="text-xs font-semibold text-warning">{t('details.tiebreakNeeded')}</p>
+                                        <p className="text-[11px] text-ink-3 mt-0.5">{t('details.tiebreakNeededBody')}</p>
                                     </div>
                                 </div>
                             )}
@@ -1785,9 +1793,9 @@ export function MatchDetailsModal({
                                         clearSelectedImages();
                                     }
                                 }}
-                                className="flex-1 bg-white/5 rounded-2xl py-4 flex items-center justify-center border border-white/[0.06] hover:bg-white/[0.08] transition-colors"
+                                className="flex-1 bg-ink/5 rounded-xl py-4 flex items-center justify-center border border-ink/[0.06] hover:bg-ink/[0.08] transition-colors"
                             >
-                                <span className="text-sm font-semibold text-slate-400 uppercase tracking-wider">
+                                <span className="text-sm font-semibold text-ink-3">
                                     {isEditingProposal ? tCommon('cancel') : t('details.clear')}
                                 </span>
                             </button>
@@ -1796,17 +1804,17 @@ export function MatchDetailsModal({
                                 onClick={async () => { await handleSubmitResult(); setIsEditingProposal(false); }}
                                 disabled={submitBlocked}
                                 className={cn(
-                                    'flex-1 rounded-2xl py-4 flex items-center justify-center transition-opacity hover:opacity-90',
-                                    submitBlocked ? 'bg-white/5 border border-white/[0.06]' : 'bg-primary',
+                                    'flex-1 rounded-xl py-4 flex items-center justify-center transition-opacity hover:opacity-90',
+                                    submitBlocked ? 'bg-ink/5 border border-ink/[0.06]' : 'bg-primary',
                                 )}
                             >
                                 {isSubmitting ? (
-                                    <Loader2 size={18} className={cn('animate-spin', canSubmit ? 'text-primary-foreground' : 'text-[#71717A]')} />
+                                    <Loader2 size={18} className={cn('animate-spin', canSubmit ? 'text-primary-foreground' : 'text-ink-4')} />
                                 ) : (
                                     <span
                                         className={cn(
-                                            'text-sm font-semibold uppercase tracking-wider truncate px-2',
-                                            submitBlocked ? 'text-slate-500' : 'text-primary-foreground',
+                                            'text-sm font-semibold truncate px-2',
+                                            submitBlocked ? 'text-ink-4' : 'text-primary-foreground',
                                         )}
                                     >
                                         {(isRoundLocked && !isHubOwner)
@@ -1828,23 +1836,23 @@ export function MatchDetailsModal({
                 {/* Double walkover — admin/owner only. The subtitle spells out what it does. */}
                 {canDoubleWalkover && (
                     <div className="mb-5">
-                        <div className="h-px bg-white/[0.08] mb-4" />
+                        <div className="h-px bg-ink/[0.08] mb-4" />
                         <button
                             type="button"
                             onClick={() => setShowWalkoverConfirm(true)}
                             disabled={isApplyingWalkover}
-                            className="w-full bg-warning/10 border border-warning/25 rounded-2xl py-3.5 flex flex-row items-center justify-center gap-2 hover:bg-warning/20 transition-colors disabled:opacity-60"
+                            className="w-full bg-warning/10 border border-warning/25 rounded-xl py-3.5 flex flex-row items-center justify-center gap-2 hover:bg-warning/20 transition-colors disabled:opacity-60"
                         >
                             {isApplyingWalkover ? (
                                 <Loader2 size={16} className="animate-spin text-warning" />
                             ) : (
                                 <>
                                     <SkipForward size={16} className="text-warning" />
-                                    <span className="text-sm font-semibold text-warning uppercase tracking-wider">{t('details.doubleWalkoverBtn')}</span>
+                                    <span className="text-sm font-semibold text-warning">{t('details.doubleWalkoverBtn')}</span>
                                 </>
                             )}
                         </button>
-                        <p className="text-[11px] text-slate-500 mt-2 text-center px-2 leading-4">
+                        <p className="text-[11px] text-ink-4 mt-2 text-center px-2 leading-4">
                             {matchDetails?.isTeamSub
                                 ? t('details.dwHintGame')
                                 : isEliminationMatch
@@ -1867,7 +1875,7 @@ export function MatchDetailsModal({
                     >
                         {uploadedEvidenceCount > 0 && (
                             <div className={cn(canAttachEvidence && 'mb-4')}>
-                                <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">{t('details.uploaded')}</p>
+                                <p className="text-xs font-semibold text-ink-4 mb-2">{t('details.uploaded')}</p>
                                 {uploadedGallery(uploadedEvidence)}
                             </div>
                         )}
@@ -1878,14 +1886,14 @@ export function MatchDetailsModal({
                             <button
                                 type="button"
                                 onClick={handleUploadOnly}
-                                className="mt-3 w-full bg-indigo-500/10 rounded-2xl py-3 flex flex-row items-center justify-center gap-2 border border-indigo-500/20 hover:bg-indigo-500/20 transition-colors"
+                                className="mt-3 w-full bg-indigo-500/10 rounded-xl py-3 flex flex-row items-center justify-center gap-2 border border-indigo-500/20 hover:bg-indigo-500/20 transition-colors"
                             >
                                 {isUploadingEvidence ? (
-                                    <Loader2 size={14} className="animate-spin text-indigo-400" />
+                                    <Loader2 size={14} className="animate-spin text-info" />
                                 ) : (
                                     <>
-                                        <CloudUpload size={14} className="text-indigo-400" />
-                                        <span className="text-xs font-semibold text-indigo-400 uppercase tracking-wider">{t('details.uploadEvidence')}</span>
+                                        <CloudUpload size={14} className="text-info" />
+                                        <span className="text-xs font-semibold text-info">{t('details.uploadEvidence')}</span>
                                     </>
                                 )}
                             </button>
@@ -1901,7 +1909,7 @@ export function MatchDetailsModal({
     return (
         <>
             <div
-                className="fixed inset-0 z-50 flex flex-col bg-black/75 sm:p-6 xl:p-10 backdrop-blur-sm animate-fade-in"
+                className="fixed inset-0 z-50 flex flex-col bg-pine/40 backdrop-blur-[3px] sm:p-6 xl:p-8 animate-fade-in"
                 role="dialog"
                 aria-modal="true"
                 aria-label={`${tournamentName} — ${roundName}`}
@@ -1916,56 +1924,57 @@ export function MatchDetailsModal({
                     onChange={e => { void handleFilesPicked(e.target.files); }}
                 />
 
-                <div className="mx-auto w-full max-w-5xl flex-1 flex flex-col min-h-0 bg-background-deep sm:rounded-2xl sm:border sm:border-white/10 overflow-hidden shadow-2xl">
-                    {/* Header bar */}
-                    <div className="flex flex-row items-center justify-between px-6 py-4 border-b border-white/5 shrink-0">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            aria-label={tCommon('close')}
-                            className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-slate-400 hover:bg-white/10 transition-colors"
-                        >
-                            <X size={20} />
-                        </button>
-                        <div className="flex flex-col items-center flex-1 mx-4 min-w-0">
-                            <span className="text-base font-semibold text-white tracking-tight truncate max-w-full">
-                                {tournamentName}
-                            </span>
-                            <span className="text-[10px] text-slate-500 font-bold mt-0.5 truncate max-w-full">{roundName}</span>
+                <div className={cn('mx-auto w-full flex-1 flex flex-col min-h-0 bg-background sm:rounded-xl sm:border sm:border-ink/10 overflow-hidden shadow-float', chatDocked ? 'max-w-[1240px]' : 'max-w-4xl')}>
+                    {/* Header bar: title left, tools and close right — the desktop dialog convention. */}
+                    <div className="flex flex-row items-center justify-between gap-4 px-6 py-4 border-b border-ink/[0.08] bg-card shrink-0">
+                        <div className="flex flex-col min-w-0">
+                            <span className="text-[17px] font-semibold text-ink truncate">{tournamentName}</span>
+                            {roundName && <span className="text-sm text-ink-4 mt-0.5 truncate">{roundName}</span>}
                         </div>
+                        <div className="flex flex-row items-center gap-2 shrink-0">
                         {/* Same 40px footprint whichever way it renders, so the title stays centred
                             and nothing shifts when the user moves between tabs. */}
-                        {activeTab === 'chat' && showChatTab && chatMute.isMuted !== null ? (
+                        {(activeTab === 'chat' || chatDocked) && showChatTab && chatMute.isMuted !== null && (
                             <button
                                 type="button"
                                 onClick={chatMute.toggle}
                                 disabled={chatMute.isSaving}
                                 aria-pressed={chatMute.isMuted}
                                 aria-label={t('chat.chat')}
+                                title={t('chat.chat')}
                                 className={cn(
-                                    'w-10 h-10 rounded-full flex items-center justify-center border transition-colors',
-                                    chatMute.isMuted
-                                        ? 'bg-warning/10 border-warning/30 text-warning hover:bg-warning/20'
-                                        : 'bg-white/5 border-white/[0.06] text-slate-400 hover:bg-white/10',
+                                    'web-icon-button',
+                                    chatMute.isMuted && 'border-warning/30 bg-warning/10 text-warning hover:bg-warning/20 hover:text-warning',
                                     chatMute.isSaving && 'opacity-50',
                                 )}
                             >
-                                {chatMute.isMuted ? <BellOff size={18} /> : <Bell size={18} />}
+                                {chatMute.isMuted ? <BellOff size={17} /> : <Bell size={17} />}
                             </button>
-                        ) : (
-                            <span className="w-10" />
                         )}
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                aria-label={tCommon('close')}
+                                title={tCommon('close')}
+                                className="web-icon-button"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
                     </div>
+
+                    <div className="flex-1 min-h-0 flex flex-row">
+                    <div className="flex-1 min-w-0 flex flex-col">
 
                     {/* Match / Chat / Schedule / Stream tabs. The bar appears if any of the optional
                         ones is available; Match is always present. */}
-                    {(showChatTab || showStreamTab || showScheduleTab) && (
-                        <div className="flex flex-row mx-6 mt-3 mb-2 rounded-2xl p-1 bg-card border border-white/[0.04] shrink-0">
-                            {showInsightsTab && <TabButton active={activeTab === 'insights'} onClick={() => setActiveTab('insights')}>{t('insights.tab')}</TabButton>}
-                            <TabButton active={activeTab === 'match'} onClick={() => setActiveTab('match')}>
+                    {((showChatTab && !chatDocked) || showStreamTab || showScheduleTab || showInsightsTab) && (
+                        <div className="flex flex-row mx-6 mt-4 mb-2 rounded-lg p-1 bg-background-deep/80 shrink-0">
+                            <TabButton active={bodyTab === 'match'} onClick={() => setActiveTab('match')}>
                                 <span className={cn(tabLabelClass, 'truncate')}>{t('tournament:details.match')}</span>
                             </TabButton>
-                            {showChatTab && (
+                            {showInsightsTab && <TabButton active={bodyTab === 'insights'} onClick={() => setActiveTab('insights')}><span className={cn(tabLabelClass, 'truncate')}>{t('insights.tab')}</span></TabButton>}
+                            {showChatTab && !chatDocked && (
                                 <TabButton active={activeTab === 'chat'} onClick={() => setActiveTab('chat')}>
                                     <span className="flex flex-row items-center gap-1.5 min-w-0">
                                         <MessagesSquare size={12} className="shrink-0" />
@@ -1975,7 +1984,7 @@ export function MatchDetailsModal({
                                 </TabButton>
                             )}
                             {showScheduleTab && (
-                                <TabButton active={activeTab === 'schedule'} onClick={() => setActiveTab('schedule')}>
+                                <TabButton active={bodyTab === 'schedule'} onClick={() => setActiveTab('schedule')}>
                                     <span className="flex flex-row items-center gap-1.5 min-w-0">
                                         <span className={cn(tabLabelClass, 'truncate')}>{t('adminAvailability.tab')}</span>
                                         {scheduleNeedsAttention && <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />}
@@ -1983,13 +1992,13 @@ export function MatchDetailsModal({
                                 </TabButton>
                             )}
                             {showStreamTab && (
-                                <TabButton active={activeTab === 'stream'} onClick={() => setActiveTab('stream')}>
+                                <TabButton active={bodyTab === 'stream'} onClick={() => setActiveTab('stream')}>
                                     <span className="flex flex-row items-center gap-1.5 min-w-0">
                                         <span className={cn(tabLabelClass, 'truncate')}>{tCommon('stream')}</span>
                                         {hasLiveStream && (
                                             <span className="flex flex-row items-center gap-1 bg-red-500/15 px-1.5 py-0.5 rounded-md shrink-0">
                                                 <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-red-500" />
-                                                <span className="text-[8px] font-semibold text-red-400 uppercase">{t('details.liveBadge')}</span>
+                                                <span className="text-[10px] font-semibold text-destructive">{t('details.liveBadge')}</span>
                                             </span>
                                         )}
                                     </span>
@@ -2004,9 +2013,9 @@ export function MatchDetailsModal({
                         </div>
                     )}
 
-                    {activeTab === 'insights' && showInsightsTab && matchDetails ? (
+                    {bodyTab === 'insights' && showInsightsTab && matchDetails ? (
                         <div className="flex-1 min-h-0 overflow-y-auto"><MatchInsightsPanel primary={{ id: isAway ? matchDetails.awayUserId : matchDetails.homeUserId, name: isAway ? awayIdentity.username : homeIdentity.username }} opponent={{ id: isAway ? matchDetails.homeUserId : matchDetails.awayUserId, name: isAway ? homeIdentity.username : awayIdentity.username }} onPlayerPress={navigateToProfile} /></div>
-                    ) : activeTab === 'schedule' && showScheduleTab && adminAvailability ? (
+                    ) : bodyTab === 'schedule' && showScheduleTab && adminAvailability ? (
                         <div className="flex-1 min-h-0 overflow-y-auto px-6 pt-2 pb-8">
                             {/* Every other error banner lives in the result tab, which is not on
                                 screen here — a failed cancel would otherwise fail silently. */}
@@ -2017,7 +2026,7 @@ export function MatchDetailsModal({
                                 isClearingSchedule={isClearingSchedule}
                             />
                         </div>
-                    ) : activeTab === 'stream' && showStreamTab ? (
+                    ) : bodyTab === 'stream' && showStreamTab ? (
                         <div className="flex-1 min-h-0 overflow-y-auto px-6 pt-2 pb-6">
                             <MatchStreamPanel
                                 matchId={matchId}
@@ -2028,7 +2037,7 @@ export function MatchDetailsModal({
                                 onStreamsChange={setStreams}
                             />
                         </div>
-                    ) : activeTab === 'chat' && showChatTab ? (
+                    ) : bodyTab === 'chat' && showChatTab ? (
                         <MatchChatPanel
                             matchId={matchId}
                             active={visible && activeTab === 'chat'}
@@ -2131,6 +2140,25 @@ export function MatchDetailsModal({
                             )}
                         </div>
                     )}
+                    </div>
+
+                    {chatDocked && (
+                        <aside aria-label={t('chat.chat')} className="flex w-[380px] shrink-0 flex-col border-l border-ink/[0.08] bg-card xl:w-[420px]">
+                            <div className="flex items-center gap-2 border-b border-ink/[0.08] px-5 py-3">
+                                <MessagesSquare size={16} className="text-ink-4" />
+                                <h3 className="text-sm font-semibold text-ink">{t('chat.chat')}</h3>
+                                {adminHelpRequested && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warning" />}
+                            </div>
+                            <MatchChatPanel
+                                matchId={matchId}
+                                active={visible}
+                                participantIds={[home?.userId, away?.userId, matchDetails?.homeUserId, matchDetails?.awayUserId]}
+                                avatarsByUserId={chatAvatars}
+                                readOnly={isChatReadOnly}
+                            />
+                        </aside>
+                    )}
+                    </div>
                 </div>
             </div>
 
@@ -2200,8 +2228,8 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
             type="button"
             onClick={onClick}
             className={cn(
-                'flex-1 min-w-0 py-2.5 px-1 flex items-center justify-center rounded-xl transition-colors',
-                active ? 'bg-primary/15 text-primary' : 'bg-transparent text-slate-500 hover:text-slate-300',
+                'flex-1 min-w-0 py-2 px-2 flex items-center justify-center rounded-md text-sm font-medium transition-colors',
+                active ? 'bg-card text-ink shadow-sm shadow-ink/10' : 'bg-transparent text-ink-3 hover:bg-card/60 hover:text-ink',
             )}
         >
             {children}
@@ -2244,10 +2272,10 @@ function ScoreSide({
                     width: 60,
                     height: 60,
                     borderRadius: 16,
-                    border: `2px solid ${isWinner ? 'rgba(16,185,129,0.4)' : 'transparent'}`,
+                    border: `2px solid ${isWinner ? 'rgba(11,132,87,0.4)' : 'transparent'}`,
                 }}
             >
-                <PlayerAvatar src={avatar} name={name} size="lg" className="rounded-2xl border-0" />
+                <PlayerAvatar src={avatar} name={name} size="lg" className="rounded-xl border-0" />
             </span>
             <PlayerIdentity
                 className="mt-2.5"
@@ -2259,7 +2287,7 @@ function ScoreSide({
             {!hideWinnerSlot && (
                 <span className="mt-1.5 h-5 flex items-center justify-center">
                     {isWinner && (
-                        <span className="bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20 text-[8px] font-semibold text-primary uppercase tracking-widest">
+                        <span className="bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20 text-[8px] font-semibold text-primary">
                             {winnerLabel}
                         </span>
                     )}

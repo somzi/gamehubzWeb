@@ -146,19 +146,19 @@ export default function ResetPasswordPage() {
     return (
         <AuthLayout showBack backTo="/forgot-password">
             <div className="flex flex-col items-center mb-8">
-                <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-5 text-primary">
+                <div className="w-16 h-16 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-5 text-primary">
                     <KeyRound size={30} />
                 </div>
 
-                <h1 className="text-3xl font-semibold text-white mb-2 text-center tracking-tight">{i18n.t('auth:reset.title')} </h1>
-                <p className="text-slate-400 text-center px-6 text-[13px] leading-5 max-w-xl">
-                    {i18n.t("web:copy.resetIntro")}{' '}<span className="text-white font-bold">{email}</span> {' '}{i18n.t("web:copy.resetTail")}{' '}</p>
+                <h1 className="web-page-title mb-3 text-center">{i18n.t('auth:reset.title')} </h1>
+                <p className="text-ink-3 text-center px-6 text-[13px] leading-5 max-w-xl">
+                    {i18n.t("web:copy.resetIntro")}{' '}<span className="text-ink font-bold">{email}</span> {' '}{i18n.t("web:copy.resetTail")}{' '}</p>
             </div>
 
             <form
                 onSubmit={handleResetPassword}
                 noValidate
-                className="w-full max-w-xl flex flex-col gap-4 bg-white/[0.02] border border-white/[0.05] rounded-2xl p-5"
+                className="w-full max-w-xl flex flex-col gap-4 bg-ink/[0.02] border border-ink/[0.05] rounded-xl p-5"
             >
                 <Input
                     label={i18n.t('auth:reset.codeLabel')}
@@ -209,7 +209,7 @@ export default function ResetPasswordPage() {
                     error={errors.confirmPassword}
                 />
 
-                <Button type="submit" loading={isLoading} size="lg" className="mt-1 h-14 rounded-2xl shadow-lg shadow-primary/30">
+                <Button type="submit" loading={isLoading} size="lg" className="mt-1 h-14 rounded-xl shadow-lg shadow-primary/30">
                     <span className="flex flex-row items-center justify-center gap-2">
                         <span className="text-primary-foreground font-semibold text-base">{i18n.t('auth:reset.resetPassword')} </span>
                         <ChevronRight size={16} />

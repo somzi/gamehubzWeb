@@ -16,21 +16,21 @@ import type {
 
 /** Palette the modal is built on — emerald primary, amber pending/tie-break, muted slate for void. */
 export const TEAM_MATCH_COLORS = {
-    emerald: '#10B981',
-    emeraldSoft: 'rgba(16,185,129,0.10)',
-    emeraldRing: 'rgba(16,185,129,0.30)',
-    amber: '#F59E0B',
-    amberSoft: 'rgba(245,158,11,0.10)',
-    amberRing: 'rgba(245,158,11,0.30)',
-    red: '#EF4444',
-    border: 'rgba(255,255,255,0.06)',
-    borderStrong: 'rgba(255,255,255,0.10)',
-    surfaceRaised: '#111827',
-    text: '#F8FAFC',
-    textDim: '#94A3B8',
-    textFaint: '#475569',
-    textGhost: '#334155',
-    void: '#64748B',
+    emerald: 'rgb(var(--primary))',
+    emeraldSoft: 'rgba(11,132,87,0.10)',
+    emeraldRing: 'rgba(11,132,87,0.30)',
+    amber: 'rgb(var(--warning))',
+    amberSoft: 'rgba(178,106,0,0.10)',
+    amberRing: 'rgba(178,106,0,0.30)',
+    red: 'rgb(var(--destructive))',
+    border: 'rgb(var(--ink) / 0.078)',
+    borderStrong: 'rgb(var(--ink) / 0.13)',
+    surfaceRaised: '#F2F4F3',
+    text: '#111A16',
+    textDim: 'rgb(var(--ink-3))',
+    textFaint: 'rgb(var(--ink-4))',
+    textGhost: 'rgb(var(--ink-5))',
+    void: 'rgb(var(--ink-4))',
 } as const;
 
 export type TeamState = 'pending' | 'live' | 'completed' | 'tieBreak';

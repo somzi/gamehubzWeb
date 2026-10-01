@@ -22,7 +22,7 @@ import {
     traceMyPath,
     useBracketZoom,
 } from './bracketShared';
-import { parseUtcDate } from '../../lib/utils';
+import { cn, parseUtcDate } from '../../lib/utils';
 import type { BracketMatchData, BracketRound } from '../../types/bracket';
 
 /** Absolute top of a match card within its round's match-area box. */
@@ -115,33 +115,14 @@ export function TournamentBracket({
                                 style={{ height: headerH }}
                             >
                                 <div className="flex flex-row items-center gap-1.5">
-                                    <span
-                                        className="flex flex-row items-center gap-1.5 px-3 py-1.5 rounded-full border"
-                                        style={{
-                                            backgroundColor: roundStatus === 'active' ? 'rgba(79,70,229,0.8)' : 'rgba(255,255,255,0.03)',
-                                            borderColor: roundStatus === 'active' ? 'rgba(129,140,248,0.4)' : 'rgba(255,255,255,0.07)',
-                                        }}
-                                    >
-                                        {roundStatus === 'completed' && (
-                                            <span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#34D399' }} />
-                                        )}
-                                        {roundStatus === 'active' && (
-                                            <span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#C7D2FE' }} />
-                                        )}
-                                        <span
-                                            className="text-[11px] font-bold truncate max-w-[120px]"
-                                            style={{
-                                                color: roundStatus === 'active' ? '#FFFFFF' : roundStatus === 'completed' ? '#64748B' : '#94A3B8',
-                                            }}
-                                        >
-                                            {round.name}
-                                        </span>
-                                        <span
-                                            className="text-[10px] font-semibold"
-                                            style={{ color: roundStatus === 'active' ? 'rgba(199,210,254,0.7)' : '#475569' }}
-                                        >
-                                            {round.matches.length}
-                                        </span>
+                                    <span className="flex flex-row items-center gap-2">
+
+                                        {roundStatus === 'active' && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary" />}
+
+                                        <span className={cn('max-w-[150px] truncate text-sm font-semibold', roundStatus === 'upcoming' ? 'text-ink-3' : 'text-ink')}>{round.name}</span>
+
+                                        <span className="text-xs tabular-nums text-ink-5">{round.matches.length}</span>
+
                                     </span>
 
                                     {/* Admin calendar button */}
@@ -150,12 +131,7 @@ export function TournamentBracket({
                                             type="button"
                                             onClick={() => onEditDeadline?.(round)}
                                             aria-label={`${t('card.editSchedule')} · ${round.name}`}
-                                            className="w-7 h-7 rounded-full flex items-center justify-center"
-                                            style={{
-                                                backgroundColor: 'rgba(99,102,241,0.1)',
-                                                border: '1px solid rgba(99,102,241,0.2)',
-                                                color: '#818CF8',
-                                            }}
+                                            className="w-7 h-7 rounded-md flex items-center justify-center text-ink-4 transition-colors hover:bg-ink/[0.06] hover:text-ink"
                                         >
                                             <CalendarDays size={12} />
                                         </button>
@@ -163,8 +139,8 @@ export function TournamentBracket({
                                 </div>
                                 {round.roundDeadline && (
                                     <div className="flex flex-row items-center gap-1 mt-1">
-                                        <Clock size={9} style={{ color: '#F87171' }} />
-                                        <span className="text-[9px] font-semibold" style={{ color: '#F87171' }}>
+                                        <Clock size={11} className="text-ink-4" />
+                                        <span className="text-xs tabular-nums text-ink-4">
                                             {parseUtcDate(round.roundDeadline).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })}
                                             {' '}
                                             {parseUtcDate(round.roundDeadline).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', hour12: false })}
@@ -256,7 +232,7 @@ export function TournamentBracket({
         <div ref={containerRef}>
             <BracketZoomControls scale={scale} zoomIn={zoomIn} zoomOut={zoomOut} headerLeft={headerLeft} />
 
-            <div className="overflow-x-auto px-4 pt-3 pb-8">
+            <div className="overflow-x-auto px-2 pt-3 pb-8">
                 {/*
                   Outer box is explicitly sized to the SCALED dimensions so the scroll container
                   only allocates real visual space — no excess blank area. The inner box lives

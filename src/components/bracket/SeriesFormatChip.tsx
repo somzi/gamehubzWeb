@@ -84,12 +84,12 @@ export function SeriesFormatChip({
 
     return (
         <span className={className} style={{ display: 'inline-flex', flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0, ...style }}>
-            <span style={{ padding: '1px 5px', borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.06)', flexShrink: 0 }}>
-                <span style={{ fontSize: 9, fontWeight: 900, color: '#94A3B8', letterSpacing: 1, whiteSpace: 'nowrap' }}>
+            <span style={{ padding: '1px 5px', borderRadius: 6, backgroundColor: 'rgb(var(--ink) / 0.078)', flexShrink: 0 }}>
+                <span style={{ fontSize: 9, fontWeight: 900, color: 'rgb(var(--ink-3))', letterSpacing: 1, whiteSpace: 'nowrap' }}>
                     BO{format.bestOf}
                 </span>
             </span>
-            <span style={{ fontSize: 9, fontWeight: 700, color: '#64748B', letterSpacing: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <span style={{ fontSize: 9, fontWeight: 700, color: 'rgb(var(--ink-4))', letterSpacing: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {criterion}{isTeamTournament ? t('card.perGame') : ''}
             </span>
         </span>

@@ -41,7 +41,7 @@ export function SocialLinks({ links, className, variant = 'icons' }: SocialLinks
 
                 const hasUrl = !!link.url && link.url !== '#';
                 const chipClass = cn(
-                    variant === 'inline' ? 'inline-flex items-center gap-2 py-2 text-xs text-slate-400 hover:text-white' : 'flex items-center justify-center w-10 h-10 rounded-full border border-border/30',
+                    variant === 'inline' ? 'inline-flex items-center gap-2 py-2 text-xs text-ink-3 hover:text-ink' : 'flex items-center justify-center w-10 h-10 rounded-full border border-border/30',
                     variant === 'icons' && config.bgColor,
                     variant === 'icons' && config.color,
                     hasUrl && 'hover:opacity-80 transition-opacity',

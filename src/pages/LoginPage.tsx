@@ -62,8 +62,8 @@ export default function LoginPage() {
         <AuthLayout>
             {/* ── Hero: centered brand logo ── */}
                 <div className="mb-9">
-                    <h1 className="text-4xl font-semibold tracking-tight text-white">{i18n.t('auth:login.welcomeBack')}</h1>
-                    <p className="mt-3 text-sm leading-6 text-slate-400">{i18n.t('web:copy.loginTagline')} <span className="text-slate-200">{i18n.t('auth:brand')}.</span></p>
+                    <h1 className="web-page-title">{i18n.t('auth:login.welcomeBack')}</h1>
+                    <p className="mt-3 text-sm leading-6 text-ink-3">{i18n.t('web:copy.loginTagline')} <span className="text-ink-2">{i18n.t('auth:brand')}.</span></p>
                 </div>
 
                 {/* ── Form card ── */}
@@ -119,7 +119,7 @@ export default function LoginPage() {
 
                 {/* ── Footer ── */}
                 <div className="flex flex-row items-center justify-center mt-7 gap-1.5 text-sm">
-                    <span className="text-slate-500">{i18n.t('auth:login.noAccount')}</span>
+                    <span className="text-ink-4">{i18n.t('auth:login.noAccount')}</span>
                     <Link to="/register" className="text-primary font-semibold hover:text-primary-bright transition-colors">
                         {i18n.t('auth:login.signUp')} </Link>
                 </div>

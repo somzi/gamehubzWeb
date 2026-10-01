@@ -1,14 +1,21 @@
 import { cn } from '../../lib/utils';
 
-/** The red count pill from the mobile tab bar. Renders nothing at 0. */
-export function NavBadge({ count, className }: { count: number; className?: string }) {
-    if (count <= 0) return null;
+/**
+ * Red count pill for navigation. Renders nothing at 0.
+ *
+ * `inline` sits in a row next to a label (desktop sidebar); `overlay` is pinned to an icon's corner
+ * and gets a ring in the surface colour so it reads as cut out of the icon.
+ */
+export function NavBadge({ count, className, variant = 'overlay' }: { count: number; className?: string; variant?: 'inline' | 'overlay' }) {
+    if (!count || count <= 0) return null;
 
     return (
         <span
             className={cn(
-                'min-w-[17px] h-[17px] px-1 rounded-full bg-destructive border-2 border-background-deep',
-                'flex items-center justify-center text-white text-[10px] font-semibold leading-none',
+                'flex items-center justify-center rounded-full bg-red-600 font-semibold leading-none tabular-nums text-white',
+                variant === 'inline'
+                    ? 'h-5 min-w-5 px-1.5 text-xs'
+                    : 'h-[18px] min-w-[18px] px-1 text-[11px] ring-2 ring-card',
                 className,
             )}
         >

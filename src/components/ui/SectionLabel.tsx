@@ -11,18 +11,13 @@ interface SectionLabelProps {
     className?: string;
 }
 
-/** Micro section header: small tinted icon chip + uppercase tracked label.
+/** Small section heading: accent-coloured icon + label.
  *  Ported from gamehubz-mobile/src/components/ui/SectionLabel.tsx. */
 export function SectionLabel({ icon, title, color = COLORS.primary, className }: SectionLabelProps) {
     return (
-        <div className={cn('flex flex-row items-center gap-2 mb-4', className)}>
-            <div
-                className="w-7 h-7 rounded-lg flex items-center justify-center border shrink-0"
-                style={{ backgroundColor: color + '1A', borderColor: color + '33', color }}
-            >
-                {icon}
-            </div>
-            <span className="text-slate-300 text-[11px] font-semibold uppercase tracking-[2px]">{title}</span>
+        <div className={cn('flex flex-row items-center gap-2 mb-3', className)}>
+            <span className="flex shrink-0" style={{ color }}>{icon}</span>
+            <h2 className="text-sm font-semibold text-ink-2">{title}</h2>
         </div>
     );
 }

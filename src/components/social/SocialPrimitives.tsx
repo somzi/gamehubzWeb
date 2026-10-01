@@ -26,31 +26,11 @@ export function CardSurface({
     className?: string;
 }) {
     useTranslation();
+    // A flat row: lists put these inside one panel (divided by hairlines) rather than floating a
+    // card per person.
     const inner = (
-        <div
-            className={cn('relative rounded-[20px] overflow-hidden border h-full', className)}
-            style={{
-                backgroundColor: '#181B1F',
-                borderColor: highlight ? 'rgba(16,185,129,0.20)' : 'rgba(255,255,255,0.06)',
-                boxShadow: highlight ? '0 4px 10px rgba(16,185,129,0.26)' : '0 4px 7px rgba(0,0,0,0.18)',
-            }}
-        >
-            <span
-                aria-hidden
-                className="absolute inset-0"
-                style={{
-                    background: highlight
-                        ? 'linear-gradient(to bottom right, rgba(16,185,129,0.10), transparent 80%)'
-                        : 'linear-gradient(to bottom right, rgba(255,255,255,0.04), transparent 80%)',
-                }}
-            />
-            {highlight && (
-                <span
-                    aria-hidden
-                    className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r-[3px]"
-                    style={{ backgroundColor: '#10B981' }}
-                />
-            )}
+        <div className={cn('relative h-full transition-colors', highlight && 'bg-primary/[0.035]', className)}>
+            {highlight && <span aria-hidden className="absolute inset-y-2.5 left-0 w-[3px] rounded-r-full bg-primary" />}
             <div className="relative">{children}</div>
         </div>
     );
@@ -58,38 +38,27 @@ export function CardSurface({
     if (!onClick) return inner;
 
     return (
-        <button
-            type="button"
-            onClick={onClick}
-            className="block w-full text-left transition-transform active:scale-[0.985]"
-        >
+        <button type="button" onClick={onClick} className="block w-full text-left transition-colors hover:bg-card-elevated">
             {inner}
         </button>
     );
 }
 
 /**
- * Avatar wrapped in a subtle ring (emerald when emphasised). PlayerAvatar's own border is dropped
- * so the ring reads as a single clean band.
+ * List avatar. `ringColor` is accepted for the mobile call sites but no longer drawn: on the web the
+ * row itself carries the emphasis (tint + accent bar).
  */
 export function RingAvatar({
     src,
     name,
-    ringColor = 'rgba(255,255,255,0.10)',
+    ringColor = 'rgb(var(--ink) / 0.13)',
 }: {
     src?: string;
     name: string;
     ringColor?: string;
 }) {
     useTranslation();
-    return (
-        <span
-            className="inline-flex rounded-full p-0.5 shrink-0"
-            style={{ border: `1.5px solid ${ringColor}` }}
-        >
-            <PlayerAvatar src={src} name={name} size="md" className="border-0" />
-        </span>
-    );
+    return <PlayerAvatar src={src} name={name} size="md" className="shrink-0" />;
 }
 
 /** Rounded search field with an emerald border once it has a value, plus a clear button. */
@@ -97,36 +66,33 @@ export function SocialSearchBar({
     value,
     onChange,
     placeholder,
+    className,
 }: {
     value: string;
     onChange: (v: string) => void;
     placeholder: string;
+    className?: string;
 }) {
     useTranslation();
     const active = value.length > 0;
     return (
-        <div className="mb-3 mt-1">
-            <div
-                className="flex flex-row items-center px-3.5 h-12 rounded-2xl border"
-                style={{
-                    backgroundColor: '#181B1F',
-                    borderColor: active ? 'rgba(16,185,129,0.25)' : 'rgba(255,255,255,0.06)',
-                }}
-            >
-                <Search size={17} className={active ? 'text-primary' : 'text-[#475569]'} />
+        <div className={cn('mb-5 max-w-md', className)}>
+            <div className={cn('flex h-10 flex-row items-center rounded-lg border bg-card px-3 shadow-panel transition-colors focus-within:border-primary/60', active ? 'border-primary/40' : 'border-ink/15 hover:border-ink/25')}>
+                <Search size={16} className={active ? 'text-primary' : 'text-ink-4'} />
                 <input
                     type="search"
                     value={value}
                     onChange={e => onChange(e.target.value)}
                     placeholder={placeholder}
-                    className="flex-1 min-w-0 ml-2.5 h-12 bg-transparent text-white text-sm font-medium outline-none placeholder:text-[#475569]"
+                    className="ml-2.5 h-10 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-4"
                 />
                 {active && (
-                    <button type="button" onClick={() => onChange('')} aria-label={i18n.t("web:copy.clearSearch")} className="text-slate-500 hover:text-foreground">
-                        <X size={17} />
+                    <button type="button" onClick={() => onChange('')} aria-label={i18n.t("web:copy.clearSearch")} className="text-ink-4 hover:text-ink">
+                        <X size={16} />
                     </button>
                 )}
             </div>
         </div>
     );
 }
+

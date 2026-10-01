@@ -1,39 +1,73 @@
-// Web palette: quiet graphite surfaces, high-contrast type and an emerald brand accent.
-// tailwind.config.js imports this file for the className tokens; TS/TSX code imports
-// COLORS for the places a class can't reach (inline SVG fills, gradient stops, canvas).
-// Plain JS (no TS) so the tailwind config — which Node loads directly — can require it.
+// Web palette. Every colour is a CSS custom property holding RGB channels, defined twice in
+// src/index.css: the light theme (cool chalk surfaces, pine ink, emerald) on :root and the dark
+// theme (deep navy surfaces, mint emerald) under [data-theme="dark"]. Switching the attribute on
+// <html> re-colours the whole app — Tailwind classes and the inline styles below alike.
+//
+// tailwind.config.js builds its colour tokens from TOKENS; TS/TSX code imports COLORS for the
+// places a class can't reach (inline styles, SVG fills). Plain JS so Node can load it for Tailwind.
+
+/** Token name → CSS variable name. */
+export const TOKENS = {
+  background: '--bg',
+  backgroundDeep: '--bg-deep',
+  card: '--card',
+  cardElevated: '--card-elevated',
+  foreground: '--ink',
+  ink2: '--ink-2',
+  ink3: '--ink-3',
+  ink4: '--ink-4',
+  ink5: '--ink-5',
+  primary: '--primary',
+  primaryBright: '--primary-bright',
+  primaryForeground: '--primary-fg',
+  mint: '--mint',
+  pine: '--pine',
+  warning: '--warning',
+  highlight: '--highlight',
+  info: '--info',
+  team: '--team',
+  teamForeground: '--team-fg',
+  destructive: '--destructive',
+  live: '--live',
+};
+
+const v = name => `rgb(var(${TOKENS[name]}))`;
+
 export const COLORS = {
-  // Surfaces
-  background: '#101214',
-  backgroundDeep: '#0B0D0F',
-  card: '#181B1F',
-  cardElevated: '#22262C',
+  background: v('background'),
+  backgroundDeep: v('backgroundDeep'),
+  card: v('card'),
+  cardElevated: v('cardElevated'),
 
-  // Text
-  foreground: '#F8FAFC',
-  slate200: '#E2E8F0',
-  slate300: '#CBD5E1',
-  slate400: '#94A3B8', // muted-foreground
-  slate500: '#64748B',
-  slate600: '#475569',
-  slate700: '#334155',
+  foreground: v('foreground'),
+  ink2: v('ink2'),
+  ink3: v('ink3'),
+  ink4: v('ink4'),
+  ink5: v('ink5'),
 
-  // Brand / accents
-  primary: '#5DE4AD',
-  primaryBright: '#34D399', // active-state emerald (PremiumTabs)
-  primaryForeground: '#09241B',
-  warning: '#F59E0B', // "needs attention", admin-help
-  highlight: '#A78BFA', // highlights / feed accents
-  info: '#818CF8', // tournaments accent
-  team: '#00E5A0', // team-tournament accent (dashboard, registration)
-  teamForeground: '#06251D',
+  // Legacy names kept for inline-style callers; they map onto the ink steps above.
+  slate200: v('ink2'),
+  slate300: v('ink2'),
+  slate400: v('ink3'),
+  slate500: v('ink4'),
+  slate600: v('ink5'),
+  slate700: v('ink5'),
 
-  // Status
-  destructive: '#EF4444',
-  live: '#F43F5E',
+  primary: v('primary'),
+  primaryBright: v('primaryBright'),
+  primaryForeground: v('primaryForeground'),
+  mint: v('mint'),
+  pine: v('pine'),
+  warning: v('warning'),
+  highlight: v('highlight'),
+  info: v('info'),
+  team: v('team'),
+  teamForeground: v('teamForeground'),
 
-  // Lines & inputs
-  border: 'rgba(255, 255, 255, 0.1)',
-  borderSubtle: 'rgba(255, 255, 255, 0.05)',
-  input: 'rgba(255, 255, 255, 0.05)',
+  destructive: v('destructive'),
+  live: v('live'),
+
+  border: 'rgb(var(--ink) / 0.12)',
+  borderSubtle: 'rgb(var(--ink) / 0.07)',
+  input: 'rgb(var(--ink) / 0.03)',
 };

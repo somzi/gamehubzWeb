@@ -153,11 +153,11 @@ export default function ManageHubSocialsPage() {
             <div>
                 <PageHeader title={i18n.t("socials:manageHubSocials")} showBack backTo={`/hub/${id}/manage`} />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
-                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
+                    <div className="w-16 h-16 rounded-xl bg-amber-500/10 flex items-center justify-center mb-4">
                         <WifiOff size={28} className="text-warning" />
                     </div>
-                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
-                    <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
+                    <p className="text-sm text-warning text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                    <p className="text-xs text-ink-5 text-center">{i18n.t("web:copy.offlineHint")}</p>
                 </div>
             </div>
         );
@@ -191,7 +191,7 @@ export default function ManageHubSocialsPage() {
         <div className="pb-12">
             <PageHeader title={i18n.t("socials:manageHubSocials")} showBack backTo={`/hub/${id}/manage`} />
 
-            <div className="px-4 py-6 max-w-5xl mx-auto grid gap-6 lg:grid-cols-2 items-start">
+            <div className="max-w-6xl px-5 sm:px-8 xl:px-10 pb-10 grid gap-6 lg:grid-cols-2 items-start">
                 <section>
                     <SectionLabel icon={<Share2 size={15} />} title={i18n.t("socials:socialAccounts")} color={COLORS.warning} />
 
@@ -203,15 +203,15 @@ export default function ManageHubSocialsPage() {
                                 return (
                                     <div
                                         key={social.id || social.Id || socialType || index}
-                                        className="flex flex-row items-center justify-between gap-3 p-4 bg-card rounded-2xl border border-white/[0.06]"
+                                        className="flex flex-row items-center justify-between gap-3 p-4 bg-card rounded-xl border border-ink/[0.06]"
                                     >
                                         <div className="flex flex-row items-center gap-3 min-w-0">
                                             <span className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center border border-warning/20 text-warning shrink-0">
                                                 {(socialType !== undefined && SOCIAL_ICONS[socialType]) || <Link2 size={18} />}
                                             </span>
                                             <div className="min-w-0">
-                                                <p className="text-sm font-bold text-white truncate">{getSocialLabel(socialType)}</p>
-                                                <p className="text-xs text-slate-500 truncate">@{username}</p>
+                                                <p className="text-sm font-bold text-ink truncate">{getSocialLabel(socialType)}</p>
+                                                <p className="text-xs text-ink-4 truncate">@{username}</p>
                                             </div>
                                         </div>
                                         <button
@@ -238,7 +238,7 @@ export default function ManageHubSocialsPage() {
 
                 <section>
                     <SectionLabel icon={<PlusCircle size={15} />} title={i18n.t("socials:addAccount")} />
-                    <div className="p-4 bg-card rounded-2xl border border-white/[0.06]">
+                    <div className="p-4 bg-card rounded-xl border border-ink/[0.06]">
                         <SelectInput
                             placeholder={i18n.t("match:stream.selectPlatform")}
                             options={SOCIAL_TYPE_OPTIONS}

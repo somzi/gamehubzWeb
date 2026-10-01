@@ -5,6 +5,9 @@ import { ArrowUpRight, Loader2 } from 'lucide-react';
 import { SettingsWorkspace } from '../components/settings/SettingsWorkspace';
 import { ProfileSettingsForm } from './UpdateProfilePage';
 import { Toggle } from '../components/ui/Toggle';
+import { SegmentedToggle } from '../components/ui/SegmentedToggle';
+import { useThemeMode } from '../lib/themeMode';
+import type { ThemeMode } from '../lib/themeMode';
 import { ConfirmationModal } from '../components/modals/ConfirmationModal';
 import { StatusModal } from '../components/modals/StatusModal';
 import { useAuth } from '../context/AuthContext';
@@ -25,6 +28,7 @@ export default function SettingsPage() {
     const section = params.get('section') || 'profile';
     const { logout, deleteAccount } = useAuth();
     const { options, language, change } = useLanguage();
+    const [themeMode, setThemeMode] = useThemeMode();
 
     const [confirm, setConfirm] = useState<Confirm>(null);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -85,33 +89,37 @@ export default function SettingsPage() {
         <SettingsWorkspace>
             {![ 'notifications', 'preferences', 'support', 'account' ].includes(section) && <ProfileSettingsForm />}
             {section === 'notifications' && <section className="max-w-3xl">
-                <h2 className="text-2xl font-medium tracking-tight text-white">{t('notifications.title')}</h2>
-                {notificationLoading ? <div className="py-12"><Loader2 size={20} className="animate-spin text-primary" /></div> : notificationError ? <div role="alert" className="py-10"><p className="mb-4 text-sm text-slate-400">{tc('unexpectedError')}</p><button type="button" className="desktop-secondary-button" onClick={() => setNotificationRetry(value => value + 1)}>{tc('retry')}</button></div> : notificationSettings && <>
-                    <div className="mt-8 flex items-center justify-between gap-8 border-y border-white/10 py-6">
-                        <div><h3 className="font-medium text-white">{t('notifications.moderatedChats')}</h3><p className="mt-2 max-w-lg text-sm leading-6 text-slate-400">{t('notifications.moderatedChatsHint')}</p></div>
+                <h2 className="text-2xl font-medium tracking-tight text-ink">{t('notifications.title')}</h2>
+                {notificationLoading ? <div className="py-12"><Loader2 size={20} className="animate-spin text-primary" /></div> : notificationError ? <div role="alert" className="py-10"><p className="mb-4 text-sm text-ink-3">{tc('unexpectedError')}</p><button type="button" className="desktop-secondary-button" onClick={() => setNotificationRetry(value => value + 1)}>{tc('retry')}</button></div> : notificationSettings && <>
+                    <div className="mt-8 flex items-center justify-between gap-8 border-y border-ink/10 py-6">
+                        <div><h3 className="font-medium text-ink">{t('notifications.moderatedChats')}</h3><p className="mt-2 max-w-lg text-sm leading-6 text-ink-3">{t('notifications.moderatedChatsHint')}</p></div>
                         <Toggle value={notificationSettings.moderatedChatNotifications} onValueChange={handleToggleModeratedChats} disabled={isSavingNotifications} label={t('notifications.moderatedChats')} />
-                    </div><p className="mt-4 text-xs leading-5 text-slate-500">{tw('copy.matchMuteHint')}</p>
+                    </div><p className="mt-4 text-xs leading-5 text-ink-4">{tw('copy.matchMuteHint')}</p>
                 </>}
             </section>}
             {section === 'preferences' && <section className="max-w-3xl">
-                <h2 className="text-2xl font-medium tracking-tight text-white">{t('sections.preferences')}</h2>
-                <div className="mt-8 grid items-center gap-5 border-y border-white/10 py-6 sm:grid-cols-[minmax(0,1fr)_240px]">
-                    <div><label htmlFor="settings-language" className="font-medium text-white">{t('language')}</label><p className="mt-2 text-sm text-slate-400">{tw('redesign.languageHint')}</p></div>
-                    <select id="settings-language" value={language} onChange={event => { const option = options.find(option => option.code === event.target.value); if (option) void change(option.code); }} className="h-11 w-full rounded-lg border border-white/15 bg-card px-3 text-sm text-white">{options.map(option => <option key={option.code} value={option.code}>{option.label}</option>)}</select>
+                <h2 className="text-2xl font-medium tracking-tight text-ink">{t('sections.preferences')}</h2>
+                <div className="mt-8 grid items-center gap-5 border-y border-ink/10 py-6 sm:grid-cols-[minmax(0,1fr)_240px]">
+                    <div><label htmlFor="settings-language" className="font-medium text-ink">{t('language')}</label><p className="mt-2 text-sm text-ink-3">{tw('redesign.languageHint')}</p></div>
+                    <select id="settings-language" value={language} onChange={event => { const option = options.find(option => option.code === event.target.value); if (option) void change(option.code); }} className="h-11 w-full rounded-lg border border-ink/15 bg-card px-3 text-sm text-ink">{options.map(option => <option key={option.code} value={option.code}>{option.label}</option>)}</select>
+                </div>
+                <div className="grid items-center gap-5 border-b border-ink/10 py-6 sm:grid-cols-[minmax(0,1fr)_240px]">
+                    <div><p className="font-medium text-ink">{tw('theme.label')}</p><p className="mt-2 text-sm text-ink-3">{tw('theme.hint')}</p></div>
+                    <SegmentedToggle label={tw('theme.label')} value={themeMode} onChange={value => setThemeMode(value as ThemeMode)} options={[{ value: 'light', label: tw('theme.light') }, { value: 'dark', label: tw('theme.dark') }]} />
                 </div>
             </section>}
             {section === 'support' && <section className="max-w-3xl">
-                <h2 className="text-2xl font-medium tracking-tight text-white">{t('sections.support')}</h2>
-                <div className="mt-8 divide-y divide-white/10 border-y border-white/10">{[
+                <h2 className="text-2xl font-medium tracking-tight text-ink">{t('sections.support')}</h2>
+                <div className="mt-8 divide-y divide-ink/10 border-y border-ink/10">{[
                     { to: '/help', name: t('helpCenter'), hint: tw('redesign.helpHint') },
                     { to: '/contact', name: t('contactUs'), hint: tw('redesign.contactHint') },
                     { to: '/about', name: t('aboutUs'), hint: tw('redesign.aboutHint') },
-                ].map(link => <Link key={link.to} to={link.to} className="group flex items-center justify-between gap-4 py-5"><div><h3 className="font-medium text-white group-hover:text-primary">{link.name}</h3><p className="mt-2 text-sm text-slate-400">{link.hint}</p></div><ArrowUpRight size={17} className="text-slate-500" /></Link>)}</div>
+                ].map(link => <Link key={link.to} to={link.to} className="group flex items-center justify-between gap-4 py-5"><div><h3 className="font-medium text-ink group-hover:text-primary">{link.name}</h3><p className="mt-2 text-sm text-ink-3">{link.hint}</p></div><ArrowUpRight size={17} className="text-ink-4" /></Link>)}</div>
             </section>}
             {section === 'account' && <section className="max-w-3xl">
-                <h2 className="text-2xl font-medium tracking-tight text-white">{t('sections.accountActions')}</h2>
-                <div className="mt-8 flex flex-wrap items-center justify-between gap-5 border-y border-white/10 py-6"><p className="text-sm text-slate-400">{tw('redesign.logoutHint')}</p><button type="button" onClick={() => setConfirm('logout')} className="desktop-secondary-button">{t('logOut')}</button></div>
-                <div className="mt-8 flex flex-wrap items-center justify-between gap-5 rounded-lg border border-destructive/25 p-5"><div><h3 className="font-medium text-red-300">{t('deleteAccount')}</h3><p className="mt-2 max-w-lg text-sm leading-6 text-slate-400">{tw('redesign.deleteHint')}</p></div><button type="button" onClick={() => setConfirm('delete')} className="rounded-lg border border-destructive/30 px-4 py-2.5 text-sm text-red-300 hover:bg-destructive/10">{t('deleteAccount')}</button></div>
+                <h2 className="text-2xl font-medium tracking-tight text-ink">{t('sections.accountActions')}</h2>
+                <div className="mt-8 flex flex-wrap items-center justify-between gap-5 border-y border-ink/10 py-6"><p className="text-sm text-ink-3">{tw('redesign.logoutHint')}</p><button type="button" onClick={() => setConfirm('logout')} className="desktop-secondary-button">{t('logOut')}</button></div>
+                <div className="mt-8 flex flex-wrap items-center justify-between gap-5 rounded-lg border border-destructive/25 p-5"><div><h3 className="font-medium text-destructive">{t('deleteAccount')}</h3><p className="mt-2 max-w-lg text-sm leading-6 text-ink-3">{tw('redesign.deleteHint')}</p></div><button type="button" onClick={() => setConfirm('delete')} className="rounded-lg border border-destructive/30 px-4 py-2.5 text-sm text-destructive hover:bg-destructive/10">{t('deleteAccount')}</button></div>
             </section>}
 
             <ConfirmationModal

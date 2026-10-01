@@ -31,28 +31,28 @@ export function SeriesBreakdown({ games, format, tone = 'final', className }: Se
     const accent = tone === 'proposed' ? 'text-warning' : 'text-primary';
 
     return (
-        <div className={cn('pt-4 border-t border-white/[0.06]', className)}>
-            <p className="text-[9px] font-semibold text-slate-500 uppercase tracking-[2px] text-center mb-3">
+        <div className={cn('pt-4 border-t border-ink/[0.06]', className)}>
+            <p className="text-xs font-semibold text-ink-4 text-center mb-3">
                 {t('match:series.bestOfN', { n: format.bestOf })} · {format.condition === SeriesWinCondition.AggregateScore ? t('form.summaryTotalScore') : t('form.summaryGamesWon')}
             </p>
 
             {groupBySeries(games).map(block => (
                 <div key={block.seriesNumber} className="mb-1.5">
                     {block.seriesNumber > 1 && (
-                        <p className="text-[9px] font-semibold text-warning uppercase tracking-[1.5px] text-center mb-1">
+                        <p className="text-xs font-semibold text-warning text-center mb-1">
                             {seriesBlockLabel(block.seriesNumber)}
                         </p>
                     )}
                     {block.games.map((g, gi) => (
                         <div key={gi} className="flex flex-row items-center justify-center gap-3 py-0.5">
-                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider w-16 text-right">
+                            <span className="text-xs font-semibold text-ink-4 w-16 text-right">
                                 {t('match:series.gameN', { n: gi + 1 })}
                             </span>
-                            <span className={cn('text-sm font-semibold w-8 text-right', g.homeScore > g.awayScore ? accent : 'text-slate-400')}>
+                            <span className={cn('text-sm font-semibold w-8 text-right', g.homeScore > g.awayScore ? accent : 'text-ink-3')}>
                                 {g.homeScore}
                             </span>
-                            <span className="text-[10px] font-semibold text-slate-700">:</span>
-                            <span className={cn('text-sm font-semibold w-8', g.awayScore > g.homeScore ? accent : 'text-slate-400')}>
+                            <span className="text-[10px] font-semibold text-ink-5">:</span>
+                            <span className={cn('text-sm font-semibold w-8', g.awayScore > g.homeScore ? accent : 'text-ink-3')}>
                                 {g.awayScore}
                             </span>
                             <span className="w-16" />

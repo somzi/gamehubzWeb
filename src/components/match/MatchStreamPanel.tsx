@@ -200,7 +200,7 @@ export function MatchStreamPanel({
     return (
         <div className="overflow-y-auto pb-6">
             {error && (
-                <div className="mb-4 p-3 rounded-2xl bg-destructive/10 border border-destructive/20">
+                <div className="mb-4 p-3 rounded-xl bg-destructive/10 border border-destructive/20">
                     <p className="text-destructive text-sm font-bold text-center">{error}</p>
                 </div>
             )}
@@ -264,10 +264,10 @@ export function MatchStreamPanel({
                             <button
                                 type="button"
                                 onClick={() => setStartOpen(true)}
-                                className="flex flex-row items-center justify-center gap-2 py-3 rounded-2xl bg-primary/10 border border-primary/20 hover:bg-primary/20 transition-colors"
+                                className="flex flex-row items-center justify-center gap-2 py-3 rounded-xl bg-primary/10 border border-primary/20 hover:bg-primary/20 transition-colors"
                             >
                                 <Video size={16} className="text-primary" />
-                                <span className="text-xs font-semibold text-primary uppercase tracking-widest">
+                                <span className="text-xs font-semibold text-primary">
                                     {i18n.t("match:stream.streamYourPov")}{' '}</span>
                             </button>
                         )
@@ -316,19 +316,19 @@ function StreamCard({
 
     return (
         <div
-            className="relative rounded-[24px] overflow-hidden border border-white/[0.05]"
-            style={{ backgroundColor: '#181B1F', boxShadow: '0 3px 6px rgba(0,0,0,0.22)' }}
+            className="relative rounded-xl overflow-hidden border border-ink/[0.05]"
+            style={{ backgroundColor: 'rgb(var(--card))', boxShadow: '0 1px 0 rgb(var(--ink) / 0.04)' }}
         >
             {/* Header: avatar + streamer + status·platform subtitle + pause */}
             <div className="flex flex-row items-center gap-3 px-4 pt-4 pb-3">
                 <PlayerAvatar src={stream.streamerAvatarUrl || undefined} name={label} size="md" />
                 <div className="flex-1 min-w-0">
                     <div className="flex flex-row items-center gap-2 min-w-0">
-                        <span className="text-[15px] font-semibold text-white truncate">{label}</span>
+                        <span className="text-[15px] font-semibold text-ink truncate">{label}</span>
                         {isMine && (
                             <span
-                                className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-semibold text-emerald-300 uppercase tracking-widest"
-                                style={{ backgroundColor: 'rgba(16, 185, 129, 0.15)' }}
+                                className="shrink-0 px-1.5 py-0.5 rounded text-xs font-semibold text-primary"
+                                style={{ backgroundColor: 'rgba(11, 132, 87, 0.15)' }}
                             >
                                 {i18n.t("match:insights.you")}{' '}</span>
                         )}
@@ -339,17 +339,17 @@ function StreamCard({
                         {live ? (
                             <span className="flex flex-row items-center gap-1.5">
                                 <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-red-500" />
-                                <span className="text-[10.5px] font-semibold text-red-400 uppercase tracking-[1.4px]">{i18n.t("match:status.live")}</span>
+                                <span className="text-xs font-semibold text-destructive">{i18n.t("match:status.live")}</span>
                             </span>
                         ) : hasReplay ? (
-                            <span className="text-[10.5px] font-semibold text-slate-400 uppercase tracking-[1.4px]">{i18n.t("match:stream.replay")}</span>
+                            <span className="text-xs font-semibold text-ink-3">{i18n.t("match:stream.replay")}</span>
                         ) : (
-                            <span className="text-[10.5px] font-semibold text-amber-300 uppercase tracking-[1.4px]">{i18n.t("match:status.pending")}</span>
+                            <span className="text-xs font-semibold text-warning">{i18n.t("match:status.pending")}</span>
                         )}
-                        <span className="text-[11px] font-bold text-slate-600">·</span>
+                        <span className="text-[11px] font-bold text-ink-5">·</span>
                         <span className="flex flex-row items-center gap-1">
                             <PlatformIcon platform={stream.platform} size={11} color={meta.color} />
-                            <span className="text-[10.5px] font-semibold uppercase tracking-[1.2px]" style={{ color: meta.color }}>
+                            <span className="text-xs font-semibold" style={{ color: meta.color }}>
                                 {meta.name}
                             </span>
                         </span>
@@ -361,8 +361,8 @@ function StreamCard({
                         type="button"
                         onClick={onPause}
                         aria-label={i18n.t("web:copy.stopPlayback")}
-                        className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-slate-300 hover:text-foreground transition-colors"
-                        style={{ backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.07)' }}
+                        className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-ink-2 hover:text-foreground transition-colors"
+                        style={{ backgroundColor: 'rgb(var(--ink) / 0.065)', border: '1px solid rgb(var(--ink) / 0.091)' }}
                     >
                         <Pause size={13} />
                     </button>
@@ -396,18 +396,18 @@ function StreamCard({
             {/* Owner controls */}
             {isMine && (
                 <>
-                    <div className="h-px mx-4" style={{ backgroundColor: 'rgba(255,255,255,0.04)' }} />
+                    <div className="h-px mx-4" style={{ backgroundColor: 'rgb(var(--ink) / 0.052)' }} />
                     <div className="px-4 pt-3 pb-4 flex flex-col gap-2.5">
                         {live && (
                             <button
                                 type="button"
                                 onClick={onEnd}
                                 disabled={submitting}
-                                className="h-11 rounded-2xl flex flex-row items-center justify-center gap-1.5 hover:opacity-80 transition-opacity disabled:opacity-60"
+                                className="h-11 rounded-xl flex flex-row items-center justify-center gap-1.5 hover:opacity-80 transition-opacity disabled:opacity-60"
                                 style={{
-                                    backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                                    border: '1px solid rgba(239, 68, 68, 0.25)',
-                                    color: '#FCA5A5',
+                                    backgroundColor: 'rgba(212, 53, 53, 0.08)',
+                                    border: '1px solid rgba(212, 53, 53, 0.25)',
+                                    color: 'rgb(var(--destructive))',
                                 }}
                             >
                                 {submitting ? (
@@ -415,17 +415,17 @@ function StreamCard({
                                 ) : (
                                     <>
                                         <StopCircle size={15} />
-                                        <span className="text-[11px] font-semibold uppercase tracking-[1.4px]">{i18n.t("match:stream.endStream")}</span>
+                                        <span className="text-xs font-semibold">{i18n.t("match:stream.endStream")}</span>
                                     </>
                                 )}
                             </button>
                         )}
                         {!live && stream.vodPending && (
                             <div
-                                className="rounded-2xl p-3 flex flex-col gap-2.5"
-                                style={{ backgroundColor: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.05)' }}
+                                className="rounded-xl p-3 flex flex-col gap-2.5"
+                                style={{ backgroundColor: 'rgb(var(--ink) / 0.033)', border: '1px solid rgb(var(--ink) / 0.065)' }}
                             >
-                                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[1.4px]">
+                                <span className="text-xs font-semibold text-ink-3">
                                     {i18n.t("match:stream.pasteReplayLink")}{' '}</span>
                                 <Input
                                     placeholder="https://..."
@@ -443,10 +443,10 @@ function StreamCard({
                             type="button"
                             onClick={onDelete}
                             disabled={submitting}
-                            className="flex flex-row items-center justify-center gap-1.5 py-1 text-slate-500 hover:text-slate-300 transition-colors disabled:opacity-60"
+                            className="flex flex-row items-center justify-center gap-1.5 py-1 text-ink-4 hover:text-ink-2 transition-colors disabled:opacity-60"
                         >
                             <Trash2 size={12} />
-                            <span className="text-[10px] font-bold uppercase tracking-[1.2px]">{i18n.t("match:stream.deleteStream")}</span>
+                            <span className="text-xs font-semibold">{i18n.t("match:stream.deleteStream")}</span>
                         </button>
                     </div>
                 </>
@@ -478,11 +478,11 @@ function TwitchHighlighterButton({ stream }: { stream: MatchStream }) {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex flex-row items-center justify-center gap-2 py-2.5 rounded-2xl hover:opacity-80 transition-opacity"
+            className="flex flex-row items-center justify-center gap-2 py-2.5 rounded-xl hover:opacity-80 transition-opacity"
             style={{ backgroundColor: withAlpha('#9146FF', 0.1), border: `1px solid ${withAlpha('#9146FF', 0.25)}`, color: '#A472FF' }}
         >
             <Bookmark size={13} />
-            <span className="text-[11px] font-semibold uppercase tracking-widest">{i18n.t("match:stream.makeReplayPermanent")}</span>
+            <span className="text-xs font-semibold">{i18n.t("match:stream.makeReplayPermanent")}</span>
         </a>
     );
 }
@@ -491,14 +491,14 @@ function PendingReplay({ channelUrl }: { channelUrl?: string | null }) {
     useTranslation();
     return (
         <div
-            className="rounded-2xl border border-white/[0.06] bg-background-deep flex flex-col items-center justify-center px-5"
+            className="rounded-xl border border-ink/[0.06] bg-background-deep flex flex-col items-center justify-center px-5"
             style={{ aspectRatio: '16 / 9' }}
         >
-            <span className="w-12 h-12 rounded-2xl bg-yellow-500/10 flex items-center justify-center mb-3" style={{ color: '#EAB308' }}>
+            <span className="w-12 h-12 rounded-xl bg-yellow-500/10 flex items-center justify-center mb-3" style={{ color: '#EAB308' }}>
                 <Hourglass size={22} />
             </span>
-            <p className="text-sm font-bold text-white text-center">{i18n.t("match:stream.replayNotAvailable")}</p>
-            <p className="text-xs text-slate-500 text-center mt-1">
+            <p className="text-sm font-bold text-ink text-center">{i18n.t("match:stream.replayNotAvailable")}</p>
+            <p className="text-xs text-ink-4 text-center mt-1">
                 {i18n.t("match:stream.replayNotAvailableHint")}{' '}</p>
             {!!channelUrl && (
                 <a
@@ -508,7 +508,7 @@ function PendingReplay({ channelUrl }: { channelUrl?: string | null }) {
                     className="mt-3 flex flex-row items-center gap-1.5 text-primary hover:opacity-80 transition-opacity"
                 >
                     <ExternalLink size={13} />
-                    <span className="text-[11px] font-bold uppercase tracking-wider">{i18n.t("match:stream.openChannel")}</span>
+                    <span className="text-xs font-bold">{i18n.t("match:stream.openChannel")}</span>
                 </a>
             )}
         </div>
@@ -534,12 +534,12 @@ function StartArea({
 
     return (
         <div className="flex flex-col gap-3">
-            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-widest">{i18n.t("match:stream.streamThisMatch")}</p>
+            <p className="text-xs font-semibold text-ink-3">{i18n.t("match:stream.streamThisMatch")}</p>
 
             {DISABLED_STREAMING_PLATFORMS.length > 0 && (
                 <div className="flex flex-row items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/[0.08] border border-amber-500/20">
-                    <Info size={14} style={{ color: '#FBBF24' }} className="shrink-0" />
-                    <p className="text-[11px] text-amber-300/90 flex-1">
+                    <Info size={14} style={{ color: 'rgb(var(--warning))' }} className="shrink-0" />
+                    <p className="text-[11px] text-warning/90 flex-1">
                         {DISABLED_STREAMING_PLATFORMS.map(p => getPlatformMeta(p).name).join(', ')} {' '}{i18n.t("web:copy.streamUnavailable")}{' '}</p>
                 </div>
             )}
@@ -554,17 +554,17 @@ function StartArea({
                                 type="button"
                                 disabled={submitting}
                                 onClick={() => onStart(c.platform, c.username)}
-                                className="flex flex-row items-center gap-3 p-4 rounded-2xl bg-card border border-white/[0.06] text-left hover:bg-white/[0.04] transition-colors disabled:opacity-60"
+                                className="flex flex-row items-center gap-3 p-4 rounded-xl bg-card border border-ink/[0.06] text-left hover:bg-ink/[0.04] transition-colors disabled:opacity-60"
                             >
                                 <span
-                                    className="w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center"
+                                    className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center"
                                     style={{ backgroundColor: withAlpha(meta.color, 0.1) }}
                                 >
                                     <PlatformIcon platform={c.platform} size={20} color={meta.color} />
                                 </span>
                                 <span className="flex-1 min-w-0">
-                                    <span className="block text-sm font-bold text-white">{meta.name}</span>
-                                    <span className="block text-xs text-slate-500 truncate">@{c.username}</span>
+                                    <span className="block text-sm font-bold text-ink">{meta.name}</span>
+                                    <span className="block text-xs text-ink-4 truncate">@{c.username}</span>
                                 </span>
                                 <Play size={24} className="text-primary shrink-0" />
                             </button>
@@ -573,14 +573,14 @@ function StartArea({
                     <button
                         type="button"
                         onClick={onForceForm}
-                        className="flex flex-row items-center justify-center gap-2 py-3 text-slate-500 hover:text-slate-300 transition-colors"
+                        className="flex flex-row items-center justify-center gap-2 py-3 text-ink-4 hover:text-ink-2 transition-colors"
                     >
                         <Plus size={16} />
-                        <span className="text-xs font-bold uppercase tracking-wider">{i18n.t("match:stream.useAnotherChannel")}</span>
+                        <span className="text-xs font-bold">{i18n.t("match:stream.useAnotherChannel")}</span>
                     </button>
                 </div>
             ) : (
-                <div className="p-4 rounded-2xl bg-card border border-white/[0.06] flex flex-col gap-3">
+                <div className="p-4 rounded-xl bg-card border border-ink/[0.06] flex flex-col gap-3">
                     <SelectInput placeholder={i18n.t("match:stream.selectPlatform")} options={platformOptions} value={platform} onSelect={setPlatform} />
                     {platform !== undefined && (
                         <Input
@@ -603,15 +603,15 @@ function StartArea({
                         <button
                             type="button"
                             onClick={onCancel}
-                            className="flex items-center justify-center py-1 text-slate-500 hover:text-slate-300 transition-colors"
+                            className="flex items-center justify-center py-1 text-ink-4 hover:text-ink-2 transition-colors"
                         >
-                            <span className="text-xs font-bold uppercase tracking-wider">{i18n.t("common:cancel")}</span>
+                            <span className="text-xs font-bold">{i18n.t("common:cancel")}</span>
                         </button>
                     )}
                 </div>
             )}
 
-            <p className="text-[11px] text-slate-500 px-1">
+            <p className="text-[11px] text-ink-4 px-1">
                 {i18n.t("match:stream.channelSavedHint")}{' '}</p>
         </div>
     );

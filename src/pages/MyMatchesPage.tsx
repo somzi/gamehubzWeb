@@ -3,12 +3,11 @@ import { useCallback, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, CalendarDays, Clock, Gamepad2, LayoutGrid, Loader2, RefreshCw, WifiOff } from 'lucide-react';
-import { PageHeader } from '../components/layout/PageHeader';
 import { PremiumTabs } from '../components/ui/PremiumTabs';
 import type { PremiumTabItem } from '../components/ui/PremiumTabs';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
-import { MatchScheduleCard } from '../components/match/MatchScheduleCard';
+import { HomeMatchTable } from '../components/home/HomeMatchTable';
 import { MatchDetailsModal } from '../components/modals/MatchDetailsModal';
 import type { MatchStatus } from '../components/modals/MatchDetailsModal';
 import { useAuth } from '../context/AuthContext';
@@ -33,6 +32,7 @@ function matchStatus(match: MatchOverviewDto): MatchStatus {
  * page's "See all", tabbed All / Pending / Scheduled.
  *
  * Deviations from mobile, all deliberate:
+ *  - Rows are the same desktop table Home uses, split into waiting-for-a-time and scheduled.
  *  - The list comes from `useHomeMatches`, the same query HomePage uses, so arriving here from
  *    Home paints instantly off the shared cache instead of refetching.
  *  - `RefreshControl` becomes an explicit refresh button in the header, per the porting rules.
@@ -81,52 +81,47 @@ export default function MyMatchesPage() {
     // network at all. Checked before isPending, or this renders a spinner that never resolves.
     const isOffline = matchesQuery.fetchStatus === 'paused' && matches.length === 0;
 
-    return (
-        <div className="pb-8">
-            <PageHeader
-                title={t('myMatches.title')}
-                showBack
-                backTo="/home"
-                rightElement={
-                    <button
-                        type="button"
-                        onClick={onRefresh}
-                        aria-label={tw('refresh')}
-                        className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors"
-                    >
-                        <RefreshCw size={18} className={cn(matchesQuery.isFetching && 'animate-spin')} />
-                    </button>
-                }
-            />
+    const pendingRows = filteredMatches.filter(m => !m.scheduledTime);
+    const scheduledRows = filteredMatches.filter(m => !!m.scheduledTime);
+    const openRow = (match: MatchOverviewDto) => openMatch(match, matchStatus(match));
 
-            <div className="px-4 pb-3">
+    return (
+        <div className="web-page">
+            <div className="web-page-heading">
+                <div className="min-w-0">
+                    <h1 className="web-page-title">{t('myMatches.title')}</h1>
+                    <p className="web-page-description">{tw('redesign.matchesHint')}</p>
+                </div>
+                <button type="button" onClick={onRefresh} aria-label={tw('refresh')} title={tw('refresh')} className="web-icon-button">
+                    <RefreshCw size={16} className={cn(matchesQuery.isFetching && 'animate-spin')} />
+                </button>
+            </div>
+
+            <div className="mx-5 mb-8 border-b border-ink/10 sm:mx-8 xl:mx-10">
                 <PremiumTabs
+                    variant="underline"
                     tabs={tabs}
                     activeTab={activeTab}
                     onTabChange={value => setActiveTab(value as MatchesTab)}
-                    className="lg:max-w-xl"
                 />
             </div>
 
-            <div className="px-4">
+            <div className="px-5 sm:px-8 xl:px-10">
                 {isOffline ? (
-                    <div className="flex flex-col items-center justify-center py-24 px-6">
-                        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
-                            <WifiOff size={28} className="text-warning" />
-                        </div>
-                        <p className="text-sm text-amber-400 text-center font-semibold mb-1">{tw('offline.title')}</p>
-                        <p className="text-xs text-slate-600 text-center">{tw('offline.matchesHint')}</p>
+                    <div className="web-panel flex flex-col items-center justify-center px-6 py-16">
+                        <WifiOff size={28} className="mb-3 text-warning" />
+                        <p className="mb-1 text-center text-sm font-semibold text-ink">{tw('offline.title')}</p>
+                        <p className="text-center text-sm text-ink-4">{tw('offline.matchesHint')}</p>
                     </div>
                 ) : matchesQuery.isPending ? (
-                    <div className="flex flex-col items-center justify-center py-24">
-                        <Loader2 size={32} className="animate-spin text-primary" />
-                        <p className="text-muted-foreground mt-4">{tw('loadingMatches')}</p>
+                    <div className="flex items-center justify-center gap-3 py-24 text-sm text-ink-3">
+                        <Loader2 size={20} className="animate-spin text-primary" />{tw('loadingMatches')}
                     </div>
                 ) : matchesQuery.isError && matches.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-24 px-6">
-                        <AlertCircle size={48} className="text-destructive" />
-                        <p className="text-destructive mt-4 text-center font-medium">{getErrorMessage(matchesQuery.error)}</p>
-                        <Button onClick={() => matchesQuery.refetch()} className="mt-6">{tCommon('retry')}</Button>
+                    <div className="web-panel flex flex-col items-center justify-center px-6 py-16">
+                        <AlertCircle size={28} className="text-destructive" />
+                        <p className="mt-3 text-center text-sm font-medium text-ink">{getErrorMessage(matchesQuery.error)}</p>
+                        <Button onClick={() => matchesQuery.refetch()} className="mt-5">{tCommon('retry')}</Button>
                     </div>
                 ) : filteredMatches.length === 0 ? (
                     <EmptyState
@@ -135,35 +130,19 @@ export default function MyMatchesPage() {
                         description={t('myMatches.noneFoundHint')}
                     />
                 ) : (
-                    <div className="grid gap-3 xl:grid-cols-2 2xl:grid-cols-3">
-                        {filteredMatches.map(match => {
-                            const status = matchStatus(match);
-                            return (
-                                <MatchScheduleCard
-                                    key={match.id || match.matchId}
-                                    matchId={match.id || match.matchId || ''}
-                                    tournamentId={match.tournamentId || ''}
-                                    tournamentName={match.tournamentName}
-                                    roundName={match.hubName}
-                                    opponentName={match.opponentName}
-                                    opponentAvatarUrl={match.opponentAvatarUrl}
-                                    status={status}
-                                    scheduledTime={
-                                        match.scheduledTime
-                                            ? parseUtcDate(match.scheduledTime).toLocaleString(dateLocale(), {
-                                                day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-                                            })
-                                            : undefined
-                                    }
-                                    deadline={match.roundDeadline}
-                                    bestOf={match.bestOf}
-                                            opponentNickname={match.opponentNickname}
-                                            checkIn={match.checkIn}
-                                    unreadMessages={match.unreadMessages}
-                                    onClick={() => openMatch(match, status)}
-                                />
-                            );
-                        })}
+                    <div className="space-y-10">
+                        {pendingRows.length > 0 && (
+                            <section>
+                                {activeTab === 'all' && <h2 className="desktop-section-title mb-4 flex items-center gap-2.5">{t('myMatches.tabPending')}<span className="rounded-md bg-ink/[0.06] px-1.5 py-0.5 text-xs font-semibold tabular-nums text-ink-3">{pendingRows.length}</span></h2>}
+                                <HomeMatchTable matches={pendingRows} pending onOpen={openRow} />
+                            </section>
+                        )}
+                        {scheduledRows.length > 0 && (
+                            <section>
+                                {activeTab === 'all' && <h2 className="desktop-section-title mb-4 flex items-center gap-2.5">{t('myMatches.tabScheduled')}<span className="rounded-md bg-ink/[0.06] px-1.5 py-0.5 text-xs font-semibold tabular-nums text-ink-3">{scheduledRows.length}</span></h2>}
+                                <HomeMatchTable matches={scheduledRows} onOpen={openRow} />
+                            </section>
+                        )}
                     </div>
                 )}
             </div>

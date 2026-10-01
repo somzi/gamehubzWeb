@@ -9,6 +9,10 @@ import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './index.css';
+import { applyThemeMode } from './lib/themeMode';
+
+// index.html already set the theme before paint; this keeps the meta theme-color in step too.
+applyThemeMode();
 
 // Mirrors the mobile query defaults (gamehubz-mobile/App.tsx) so a screen ported over
 // behaves the same. refetchOnWindowFocus stays on here — unlike a phone app, tabbing

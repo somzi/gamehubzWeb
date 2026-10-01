@@ -125,8 +125,13 @@ export function getCurrencyLabel(currency?: number | string | null): string {
   }
 }
 
-/** Turn a hex colour into rgba() at the given alpha. Passes rgb/rgba strings through. */
+/**
+ * Give a colour an alpha. Theme colours (`rgb(var(--primary))`) become `rgb(var(--primary) / a)`,
+ * hex becomes rgba(); other rgb/rgba strings pass through unchanged.
+ */
 export function withAlpha(color: string, alpha: number): string {
+  const themed = /^rgb\(var\((--[\w-]+)\)\)$/.exec(color);
+  if (themed) return `rgb(var(${themed[1]}) / ${alpha})`;
   if (color.startsWith('rgba') || color.startsWith('rgb(')) return color;
   const c = color.replace('#', '');
   const full = c.length === 3 ? c.split('').map(x => x + x).join('') : c;

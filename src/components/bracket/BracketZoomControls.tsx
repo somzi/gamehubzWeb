@@ -20,7 +20,7 @@ export function BracketZoomControls({
 }) {
     const { t } = useTranslation('web');
     return (
-        <div className="flex flex-row items-center justify-between px-4 pb-2 gap-2">
+        <div className="flex flex-row items-center justify-between pb-2 gap-2">
             {/* Grows so the admin strip can fill the row instead of sizing to its own text; the
                 zoom controls keep their intrinsic width on the right. */}
             <div className="flex-1 min-w-0 flex flex-row">{headerLeft ?? null}</div>
@@ -53,8 +53,7 @@ function ZoomButton({
             onClick={onClick}
             disabled={disabled}
             aria-label={label}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 disabled:opacity-35 hover:text-foreground transition-colors"
-            style={{ backgroundColor: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}
+            className="web-icon-button h-8 w-8 disabled:opacity-35"
         >
             {children}
         </button>
