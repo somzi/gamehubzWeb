@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Bookmark, ExternalLink, Hourglass, Info, Loader2, Pause, Play, Plus, StopCircle, Trash2, Video } from 'lucide-react';
 import { authenticatedFetch, ENDPOINTS, getErrorMessage } from '../../lib/api';
@@ -41,6 +43,7 @@ export function MatchStreamPanel({
     initialStreams,
     onStreamsChange,
 }: MatchStreamPanelProps) {
+    useTranslation();
     const { user, refreshUser } = useAuth();
 
     const [streams, setStreams] = useState<MatchStream[]>(initialStreams ?? []);
@@ -106,7 +109,7 @@ export function MatchStreamPanel({
     const startStream = async (chosenPlatform: SocialType, chosenHandle?: string) => {
         // Guard: a temporarily disabled platform (e.g. Twitch pending 2FA) can't be streamed yet.
         if (DISABLED_STREAMING_PLATFORMS.includes(chosenPlatform)) {
-            setError(`${getPlatformMeta(chosenPlatform).name} streaming is temporarily unavailable.`);
+            setError(i18n.t("match:stream.unavailable", { platform: getPlatformMeta(chosenPlatform).name }));
             return;
         }
         setSubmitting(true);
@@ -218,8 +221,8 @@ export function MatchStreamPanel({
                 ) : (
                     <EmptyState
                         icon={<Video size={26} />}
-                        title="No stream for this match"
-                        description="Check back when a player goes live."
+                        title={i18n.t("match:stream.noStream")}
+                        description={i18n.t("match:stream.noStreamHint")}
                     />
                 )
             ) : (
@@ -264,9 +267,8 @@ export function MatchStreamPanel({
                                 className="flex flex-row items-center justify-center gap-2 py-3 rounded-2xl bg-primary/10 border border-primary/20 hover:bg-primary/20 transition-colors"
                             >
                                 <Video size={16} className="text-primary" />
-                                <span className="text-xs font-black text-primary uppercase tracking-widest">
-                                    Stream your own POV
-                                </span>
+                                <span className="text-xs font-semibold text-primary uppercase tracking-widest">
+                                    {i18n.t("match:stream.streamYourPov")}{' '}</span>
                             </button>
                         )
                     )}
@@ -277,9 +279,9 @@ export function MatchStreamPanel({
                 visible={!!deleteTarget}
                 onClose={() => setDeleteTarget(null)}
                 onConfirm={() => deleteTarget && deleteStream(deleteTarget)}
-                title="Delete stream?"
-                message="This removes the stream link and replay. You can start a new one after."
-                confirmText="Delete"
+                title={i18n.t("match:stream.deleteTitle")}
+                message={i18n.t("match:stream.deleteMessage")}
+                confirmText={i18n.t("common:delete")}
                 isLoading={submitting}
             />
         </div>
@@ -307,6 +309,7 @@ function StreamCard({
     onSubmitVod: () => void;
     onDelete: () => void;
 }) {
+    useTranslation();
     const meta = getPlatformMeta(stream.platform);
     const live = stream.status === MatchStreamStatus.Live;
     const hasReplay = !live && !!stream.vodUrl;
@@ -314,21 +317,20 @@ function StreamCard({
     return (
         <div
             className="relative rounded-[24px] overflow-hidden border border-white/[0.05]"
-            style={{ backgroundColor: '#131B2E', boxShadow: '0 3px 6px rgba(0,0,0,0.22)' }}
+            style={{ backgroundColor: '#181B1F', boxShadow: '0 3px 6px rgba(0,0,0,0.22)' }}
         >
             {/* Header: avatar + streamer + status·platform subtitle + pause */}
             <div className="flex flex-row items-center gap-3 px-4 pt-4 pb-3">
                 <PlayerAvatar src={stream.streamerAvatarUrl || undefined} name={label} size="md" />
                 <div className="flex-1 min-w-0">
                     <div className="flex flex-row items-center gap-2 min-w-0">
-                        <span className="text-[15px] font-black text-white truncate">{label}</span>
+                        <span className="text-[15px] font-semibold text-white truncate">{label}</span>
                         {isMine && (
                             <span
-                                className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black text-emerald-300 uppercase tracking-widest"
+                                className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-semibold text-emerald-300 uppercase tracking-widest"
                                 style={{ backgroundColor: 'rgba(16, 185, 129, 0.15)' }}
                             >
-                                You
-                            </span>
+                                {i18n.t("match:insights.you")}{' '}</span>
                         )}
                     </div>
 
@@ -337,17 +339,17 @@ function StreamCard({
                         {live ? (
                             <span className="flex flex-row items-center gap-1.5">
                                 <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-red-500" />
-                                <span className="text-[10.5px] font-black text-red-400 uppercase tracking-[1.4px]">Live</span>
+                                <span className="text-[10.5px] font-semibold text-red-400 uppercase tracking-[1.4px]">{i18n.t("match:status.live")}</span>
                             </span>
                         ) : hasReplay ? (
-                            <span className="text-[10.5px] font-black text-slate-400 uppercase tracking-[1.4px]">Replay</span>
+                            <span className="text-[10.5px] font-semibold text-slate-400 uppercase tracking-[1.4px]">{i18n.t("match:stream.replay")}</span>
                         ) : (
-                            <span className="text-[10.5px] font-black text-amber-300 uppercase tracking-[1.4px]">Pending</span>
+                            <span className="text-[10.5px] font-semibold text-amber-300 uppercase tracking-[1.4px]">{i18n.t("match:status.pending")}</span>
                         )}
                         <span className="text-[11px] font-bold text-slate-600">·</span>
                         <span className="flex flex-row items-center gap-1">
                             <PlatformIcon platform={stream.platform} size={11} color={meta.color} />
-                            <span className="text-[10.5px] font-black uppercase tracking-[1.2px]" style={{ color: meta.color }}>
+                            <span className="text-[10.5px] font-semibold uppercase tracking-[1.2px]" style={{ color: meta.color }}>
                                 {meta.name}
                             </span>
                         </span>
@@ -358,7 +360,7 @@ function StreamCard({
                     <button
                         type="button"
                         onClick={onPause}
-                        aria-label="Stop playback"
+                        aria-label={i18n.t("web:copy.stopPlayback")}
                         className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-slate-300 hover:text-foreground transition-colors"
                         style={{ backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.07)' }}
                     >
@@ -372,7 +374,7 @@ function StreamCard({
                 {live ? (
                     <StreamPlayer
                         source={getLiveEmbed(stream.platform, stream.channelHandle)}
-                        title="Watch live"
+                        title={i18n.t("match:stream.watchLive")}
                         platform={stream.platform}
                         live
                         isPlaying={isPlaying}
@@ -381,7 +383,7 @@ function StreamCard({
                 ) : hasReplay ? (
                     <StreamPlayer
                         source={getVodEmbed(stream.platform, stream.vodUrl!)}
-                        title="Watch replay"
+                        title={i18n.t("match:stream.watchReplay")}
                         platform={stream.platform}
                         isPlaying={isPlaying}
                         onPlayClick={onPlay}
@@ -413,7 +415,7 @@ function StreamCard({
                                 ) : (
                                     <>
                                         <StopCircle size={15} />
-                                        <span className="text-[11px] font-black uppercase tracking-[1.4px]">End Stream</span>
+                                        <span className="text-[11px] font-semibold uppercase tracking-[1.4px]">{i18n.t("match:stream.endStream")}</span>
                                     </>
                                 )}
                             </button>
@@ -423,9 +425,8 @@ function StreamCard({
                                 className="rounded-2xl p-3 flex flex-col gap-2.5"
                                 style={{ backgroundColor: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.05)' }}
                             >
-                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-[1.4px]">
-                                    Paste the replay link
-                                </span>
+                                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[1.4px]">
+                                    {i18n.t("match:stream.pasteReplayLink")}{' '}</span>
                                 <Input
                                     placeholder="https://..."
                                     value={vodInput}
@@ -433,7 +434,7 @@ function StreamCard({
                                     autoCapitalize="none"
                                 />
                                 <Button onClick={onSubmitVod} loading={submitting} disabled={!vodInput.trim()} size="sm">
-                                    <span className="text-primary-foreground font-bold">Save replay link</span>
+                                    <span className="text-primary-foreground font-bold">{i18n.t("match:stream.saveReplayLink")}</span>
                                 </Button>
                             </div>
                         )}
@@ -445,7 +446,7 @@ function StreamCard({
                             className="flex flex-row items-center justify-center gap-1.5 py-1 text-slate-500 hover:text-slate-300 transition-colors disabled:opacity-60"
                         >
                             <Trash2 size={12} />
-                            <span className="text-[10px] font-bold uppercase tracking-[1.2px]">Delete stream</span>
+                            <span className="text-[10px] font-bold uppercase tracking-[1.2px]">{i18n.t("match:stream.deleteStream")}</span>
                         </button>
                     </div>
                 </>
@@ -461,6 +462,7 @@ function StreamCard({
  * the stream has an Ended archive URL with an extractable video id.
  */
 function TwitchHighlighterButton({ stream }: { stream: MatchStream }) {
+    useTranslation();
     if (stream.platform !== SocialType.Twitch || stream.status !== MatchStreamStatus.Ended) return null;
     if (!stream.vodUrl) return null;
 
@@ -480,12 +482,13 @@ function TwitchHighlighterButton({ stream }: { stream: MatchStream }) {
             style={{ backgroundColor: withAlpha('#9146FF', 0.1), border: `1px solid ${withAlpha('#9146FF', 0.25)}`, color: '#A472FF' }}
         >
             <Bookmark size={13} />
-            <span className="text-[11px] font-black uppercase tracking-widest">Make replay permanent</span>
+            <span className="text-[11px] font-semibold uppercase tracking-widest">{i18n.t("match:stream.makeReplayPermanent")}</span>
         </a>
     );
 }
 
 function PendingReplay({ channelUrl }: { channelUrl?: string | null }) {
+    useTranslation();
     return (
         <div
             className="rounded-2xl border border-white/[0.06] bg-background-deep flex flex-col items-center justify-center px-5"
@@ -494,10 +497,9 @@ function PendingReplay({ channelUrl }: { channelUrl?: string | null }) {
             <span className="w-12 h-12 rounded-2xl bg-yellow-500/10 flex items-center justify-center mb-3" style={{ color: '#EAB308' }}>
                 <Hourglass size={22} />
             </span>
-            <p className="text-sm font-bold text-white text-center">Replay not available yet</p>
+            <p className="text-sm font-bold text-white text-center">{i18n.t("match:stream.replayNotAvailable")}</p>
             <p className="text-xs text-slate-500 text-center mt-1">
-                The platform hasn't published the VOD, or it couldn't be found automatically.
-            </p>
+                {i18n.t("match:stream.replayNotAvailableHint")}{' '}</p>
             {!!channelUrl && (
                 <a
                     href={channelUrl}
@@ -506,7 +508,7 @@ function PendingReplay({ channelUrl }: { channelUrl?: string | null }) {
                     className="mt-3 flex flex-row items-center gap-1.5 text-primary hover:opacity-80 transition-opacity"
                 >
                     <ExternalLink size={13} />
-                    <span className="text-[11px] font-bold uppercase tracking-wider">Open channel</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider">{i18n.t("match:stream.openChannel")}</span>
                 </a>
             )}
         </div>
@@ -527,18 +529,18 @@ function StartArea({
     onStart: (p: SocialType, h?: string) => void;
     onCancel?: () => void;
 }) {
+    useTranslation();
     const showForm = forceForm || savedChannels.length === 0;
 
     return (
         <div className="flex flex-col gap-3">
-            <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Stream this match</p>
+            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-widest">{i18n.t("match:stream.streamThisMatch")}</p>
 
             {DISABLED_STREAMING_PLATFORMS.length > 0 && (
                 <div className="flex flex-row items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/[0.08] border border-amber-500/20">
                     <Info size={14} style={{ color: '#FBBF24' }} className="shrink-0" />
                     <p className="text-[11px] text-amber-300/90 flex-1">
-                        {DISABLED_STREAMING_PLATFORMS.map(p => getPlatformMeta(p).name).join(', ')} streaming is temporarily unavailable.
-                    </p>
+                        {DISABLED_STREAMING_PLATFORMS.map(p => getPlatformMeta(p).name).join(', ')} {' '}{i18n.t("web:copy.streamUnavailable")}{' '}</p>
                 </div>
             )}
 
@@ -574,15 +576,15 @@ function StartArea({
                         className="flex flex-row items-center justify-center gap-2 py-3 text-slate-500 hover:text-slate-300 transition-colors"
                     >
                         <Plus size={16} />
-                        <span className="text-xs font-bold uppercase tracking-wider">Use another channel</span>
+                        <span className="text-xs font-bold uppercase tracking-wider">{i18n.t("match:stream.useAnotherChannel")}</span>
                     </button>
                 </div>
             ) : (
                 <div className="p-4 rounded-2xl bg-card border border-white/[0.06] flex flex-col gap-3">
-                    <SelectInput placeholder="Select platform" options={platformOptions} value={platform} onSelect={setPlatform} />
+                    <SelectInput placeholder={i18n.t("match:stream.selectPlatform")} options={platformOptions} value={platform} onSelect={setPlatform} />
                     {platform !== undefined && (
                         <Input
-                            placeholder="Your channel / handle"
+                            placeholder={i18n.t("match:stream.yourChannelHandle")}
                             value={handle}
                             onChange={e => setHandle(e.target.value)}
                             autoCapitalize="none"
@@ -595,8 +597,7 @@ function StartArea({
                     >
                         <span className="flex flex-row items-center gap-2 text-primary-foreground font-bold">
                             <Video size={16} />
-                            Go live
-                        </span>
+                            {i18n.t("match:stream.goLive")}{' '}</span>
                     </Button>
                     {!!onCancel && (
                         <button
@@ -604,15 +605,14 @@ function StartArea({
                             onClick={onCancel}
                             className="flex items-center justify-center py-1 text-slate-500 hover:text-slate-300 transition-colors"
                         >
-                            <span className="text-xs font-bold uppercase tracking-wider">Cancel</span>
+                            <span className="text-xs font-bold uppercase tracking-wider">{i18n.t("common:cancel")}</span>
                         </button>
                     )}
                 </div>
             )}
 
             <p className="text-[11px] text-slate-500 px-1">
-                Your channel is saved to your profile for next time. When you end the stream we save the replay link automatically.
-            </p>
+                {i18n.t("match:stream.channelSavedHint")}{' '}</p>
         </div>
     );
 }

@@ -1,6 +1,8 @@
+import { dateLocale } from '../i18n';
 import { clsx } from 'clsx';
 import type { ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import i18n from '../i18n';
 
 /** Merge conditional class names, letting later Tailwind classes win over earlier ones. */
 export function cn(...inputs: ClassValue[]) {
@@ -17,11 +19,27 @@ export function initials(name?: string | null): string {
 }
 
 // ─── Date & currency helpers, ported from gamehubz-mobile/src/lib/utils.ts ───
+// Every toLocale*String call passes i18n.language, as mobile does, so dates follow the in-app
+// language choice rather than the browser's.
 
 /** Ensures UTC date strings from backend (which may lack Z suffix) are parsed as UTC. */
 export function parseUtcDate(dateStr: string): Date {
   if (!dateStr) return new Date(dateStr);
   return new Date(dateStr.endsWith('Z') ? dateStr : dateStr + 'Z');
+}
+
+/**
+ * "23 Aug 2026, 10:01" — full date plus a 24h clock for a backend UTC timestamp. Assembled from
+ * the two parts on purpose: toLocaleString() joins them with the locale's own connector
+ * ("23 Aug 2026 at 10:01"). Pass a newline separator to stack the clock under the date.
+ */
+export function formatDateTimeShort(dateStr?: string | null, separator = ', '): string {
+  if (!dateStr) return '';
+  const d = parseUtcDate(dateStr);
+  if (isNaN(d.getTime())) return '';
+  const day = d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+  const time = d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', hour12: false });
+  return `${day}${separator}${time}`;
 }
 
 /**
@@ -33,20 +51,39 @@ export function formatLocalDateTime(dateStr?: string | null): string {
   if (!dateStr) return '';
   const d = parseUtcDate(dateStr);
   if (isNaN(d.getTime())) return '';
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const time = d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
   const isToday = d.toDateString() === new Date().toDateString();
-  return isToday ? time : `${d.toLocaleDateString()} ${time}`;
+  return isToday ? time : `${d.toLocaleDateString(dateLocale())} ${time}`;
+}
+
+/**
+ * Schedule picker values are dual-format: the backend sends UTC ISO ("…Z"), while the picker
+ * emits a local wall-clock string ("YYYY-MM-DD HH:mm", no zone). Both must render as the local
+ * wall-clock time the user picked, so parse directly (NOT via parseUtcDate, which would wrongly
+ * force the picker's local string to UTC) and read with local getters. Split into date + time so
+ * the UI can lay them out.
+ */
+export function formatSchedulePickerValue(value?: string | null): { date: string; time: string } | null {
+  if (!value) return null;
+  const d = new Date(String(value).replace(' ', 'T'));
+  if (isNaN(d.getTime())) return null;
+  return {
+    date: d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }),
+    time: d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', hour12: false }),
+  };
 }
 
 /**
  * Safely format a backend date string for display. Returns the fallback if the input
  * is missing or unparseable — avoids "Invalid Date" leaking into UI.
  */
-export function formatDateSafe(dateStr: string | null | undefined, fallback: string = 'TBD'): string {
-  if (!dateStr) return fallback;
+export function formatDateSafe(dateStr: string | null | undefined, fallback?: string): string {
+  // Display-only fallback. Callers that rely on 'TBD' as a *sentinel* pass it explicitly.
+  const shown = fallback ?? i18n.t('common:app.tbd');
+  if (!dateStr) return shown;
   const d = parseUtcDate(dateStr);
-  if (isNaN(d.getTime())) return fallback;
-  return d.toLocaleDateString();
+  if (isNaN(d.getTime())) return shown;
+  return d.toLocaleDateString(dateLocale());
 }
 
 /**

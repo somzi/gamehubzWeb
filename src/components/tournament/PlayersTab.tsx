@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useNavigate } from 'react-router-dom';
 import {
     ArrowLeftRight,
@@ -68,6 +70,7 @@ export function PlayersTab({
     onRemoveParticipant,
     onSwapParticipant,
 }: PlayersTabProps) {
+    useTranslation();
     const navigate = useNavigate();
     const status = tournament.status ?? 99;
 
@@ -76,17 +79,17 @@ export function PlayersTab({
             <div className="flex flex-row items-center justify-between mb-1">
                 <div className="flex flex-row items-center gap-2">
                     <Users size={20} className="text-blue-500" />
-                    <h3 className="text-lg font-black text-white">Players</h3>
+                    <h3 className="text-lg font-semibold text-white">{i18n.t("common:share.players")}</h3>
                 </div>
             </div>
 
             <div className="mb-2">
                 <PremiumTabs
                     tabs={[
-                        { value: 'confirmed', label: 'Confirmed', icon: <CheckCircle2 size={12} /> },
+                        { value: 'confirmed', label: i18n.t("tournament:details.tabConfirmed"), icon: <CheckCircle2 size={12} /> },
                         ...(canManage ? [{
                             value: 'registrations',
-                            label: 'Registrations',
+                            label: i18n.t("tournament:details.tabRegistrations"),
                             icon: <Hourglass size={12} />,
                             // Use the live list length once it's been fetched, but fall back to the
                             // cascaded approval count so the badge shows immediately — before the
@@ -109,9 +112,9 @@ export function PlayersTab({
                         <Loader2 size={20} className="animate-spin text-blue-500" />
                     </div>
                 ) : participants.length === 0 ? (
-                    <div className="bg-card/50 p-8 rounded-3xl border border-white/5 flex flex-col items-center justify-center">
+                    <div className="bg-card/50 p-8 rounded-2xl border border-white/5 flex flex-col items-center justify-center">
                         <Users size={48} className="text-[#71717A]" />
-                        <p className="text-slate-400 mt-4 text-center">No confirmed players yet.</p>
+                        <p className="text-slate-400 mt-4 text-center">{i18n.t("tournament:details.noConfirmedPlayers")}</p>
                     </div>
                 ) : (
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -135,7 +138,7 @@ export function PlayersTab({
                                         <div
                                             className="relative rounded-[22px] overflow-hidden"
                                             style={{
-                                                backgroundColor: '#131B2E',
+                                                backgroundColor: '#181B1F',
                                                 boxShadow: isCurrentUser
                                                     ? '0 5px 12px rgba(16,185,129,0.18)'
                                                     : '0 5px 12px rgba(0,0,0,0.22)',
@@ -162,7 +165,7 @@ export function PlayersTab({
                                             )}
                                             <div className="relative flex flex-row items-center p-3.5 pl-4">
                                                 <span
-                                                    className="w-8 h-8 shrink-0 rounded-xl flex items-center justify-center mr-3 font-black text-[13px]"
+                                                    className="w-8 h-8 shrink-0 rounded-xl flex items-center justify-center mr-3 font-semibold text-[13px]"
                                                     style={{
                                                         backgroundColor: isCurrentUser ? 'rgba(16,185,129,0.12)' : 'rgba(255,255,255,0.04)',
                                                         border: `1px solid ${isCurrentUser ? 'rgba(16,185,129,0.25)' : 'rgba(255,255,255,0.07)'}`,
@@ -176,14 +179,14 @@ export function PlayersTab({
                                                         className="block rounded-full p-0.5"
                                                         style={{ border: `1.5px solid ${isCurrentUser ? 'rgba(16,185,129,0.6)' : 'rgba(255,255,255,0.12)'}` }}
                                                     >
-                                                        <PlayerAvatar src={p.avatarUrl || p.AvatarUrl} name={username || 'Player'} size="md" />
+                                                        <PlayerAvatar src={p.avatarUrl || p.AvatarUrl} name={username || i18n.t("common:player")} size="md" />
                                                     </span>
                                                     <span
                                                         aria-hidden
                                                         className="absolute flex items-center justify-center"
                                                         style={{
                                                             bottom: -2, right: -2, width: 18, height: 18, borderRadius: 999,
-                                                            backgroundColor: '#10B981', border: '2px solid #131B2E', color: '#0F172A',
+                                                            backgroundColor: '#10B981', border: '2px solid #181B1F', color: '#101214',
                                                         }}
                                                     >
                                                         <Check size={9} strokeWidth={4} />
@@ -191,21 +194,19 @@ export function PlayersTab({
                                                 </span>
                                                 <div className="flex-1 ml-3 min-w-0">
                                                     <div className="flex flex-row items-center gap-2 min-w-0">
-                                                        <span className="font-black text-base text-white truncate">{username}</span>
+                                                        <span className="font-semibold text-base text-white truncate">{username}</span>
                                                         {isCurrentUser && (
                                                             <span
-                                                                className="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-emerald-300"
+                                                                className="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-wider text-emerald-300"
                                                                 style={{ backgroundColor: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)' }}
                                                             >
-                                                                You
-                                                            </span>
+                                                                {i18n.t("bracket:card.you")}{' '}</span>
                                                         )}
                                                     </div>
                                                     <div className="flex flex-row items-center gap-1 mt-1">
                                                         <span aria-hidden className="w-1 h-1 rounded-full" style={{ backgroundColor: '#10B981' }} />
                                                         <span className="text-[10px] font-bold uppercase tracking-[1.5px]" style={{ color: 'rgba(16,185,129,0.8)' }}>
-                                                            Confirmed
-                                                        </span>
+                                                            {i18n.t("tournament:details.tabConfirmed")}{' '}</span>
                                                     </div>
                                                 </div>
                                                 <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center ml-2 bg-white/[0.05] border border-white/[0.07] text-slate-400">
@@ -224,7 +225,7 @@ export function PlayersTab({
                                                 avatarUrl: p.avatarUrl || p.AvatarUrl,
                                             })}
                                             disabled={processingId !== null}
-                                            aria-label={`Replace ${username}`}
+                                            aria-label={i18n.t("web:copy.replaceNamed", { name: username })}
                                             className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center transition-opacity hover:opacity-80 disabled:opacity-50"
                                             style={{
                                                 backgroundColor: 'rgba(129,140,248,0.10)',
@@ -238,9 +239,9 @@ export function PlayersTab({
                                     {canRemove && (
                                         <button
                                             type="button"
-                                            onClick={() => onRemoveParticipant({ userId: pUserId, username: username || 'this player' })}
+                                            onClick={() => onRemoveParticipant({ userId: pUserId, username: username || i18n.t("tournament:details.thisPlayer") })}
                                             disabled={processingId !== null}
-                                            aria-label={`Remove ${username}`}
+                                            aria-label={i18n.t("web:copy.removeNamed", { name: username })}
                                             className="w-11 h-11 shrink-0 rounded-2xl bg-red-500/10 flex items-center justify-center border border-red-500/20 text-destructive transition-opacity hover:opacity-80 disabled:opacity-50"
                                         >
                                             {processingId === pUserId ? <Loader2 size={18} className="animate-spin" /> : <Trash2 size={18} />}
@@ -259,8 +260,7 @@ export function PlayersTab({
                     {pendingRegistrations.length > 0 && (
                         <div className="flex flex-row justify-end mb-1">
                             <Button size="sm" onClick={onApproveAll} loading={isLoadingPending}>
-                                Approve All
-                            </Button>
+                                {i18n.t("tournament:details.approveAll")}{' '}</Button>
                         </div>
                     )}
                     {isLoadingPending ? (
@@ -268,9 +268,9 @@ export function PlayersTab({
                             <Loader2 size={20} className="animate-spin text-warning" />
                         </div>
                     ) : pendingRegistrations.length === 0 ? (
-                        <div className="bg-card/50 p-8 rounded-3xl border border-white/5 flex flex-col items-center justify-center">
+                        <div className="bg-card/50 p-8 rounded-2xl border border-white/5 flex flex-col items-center justify-center">
                             <CheckCircle2 size={48} className="text-primary" />
-                            <p className="text-slate-400 mt-4 text-center">No pending registrations.</p>
+                            <p className="text-slate-400 mt-4 text-center">{i18n.t("tournament:details.noPendingRegistrations")}</p>
                         </div>
                     ) : (
                         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -287,7 +287,7 @@ export function PlayersTab({
                                     <div
                                         key={regId || `reg-${index}`}
                                         className="relative rounded-[22px] overflow-hidden"
-                                        style={{ backgroundColor: '#131B2E', boxShadow: '0 5px 12px rgba(245,158,11,0.12)' }}
+                                        style={{ backgroundColor: '#181B1F', boxShadow: '0 5px 12px rgba(245,158,11,0.12)' }}
                                     >
                                         <span
                                             aria-hidden
@@ -315,14 +315,14 @@ export function PlayersTab({
                                             >
                                                 <span className="relative shrink-0">
                                                     <span className="block rounded-full p-0.5" style={{ border: '1.5px solid rgba(245,158,11,0.5)' }}>
-                                                        <PlayerAvatar src={reg.avatarUrl || reg.AvatarUrl} name={username || 'Unknown'} size="md" />
+                                                        <PlayerAvatar src={reg.avatarUrl || reg.AvatarUrl} name={username || i18n.t("common:unknown")} size="md" />
                                                     </span>
                                                     <span
                                                         aria-hidden
                                                         className="absolute flex items-center justify-center"
                                                         style={{
                                                             bottom: -2, right: -2, width: 18, height: 18, borderRadius: 999,
-                                                            backgroundColor: '#F59E0B', border: '2px solid #131B2E', color: '#0F172A',
+                                                            backgroundColor: '#F59E0B', border: '2px solid #181B1F', color: '#101214',
                                                         }}
                                                     >
                                                         <Hourglass size={9} />
@@ -330,14 +330,13 @@ export function PlayersTab({
                                                 </span>
                                                 <div className="flex-1 ml-3 min-w-0">
                                                     <div className="flex flex-row items-center gap-1 min-w-0">
-                                                        <span className="font-black text-base text-white truncate">{username}</span>
+                                                        <span className="font-semibold text-base text-white truncate">{username}</span>
                                                         {!!regUserId && <ChevronRight size={13} className="text-slate-500 shrink-0" />}
                                                     </div>
                                                     <div className="flex flex-row items-center gap-1 mt-1">
                                                         <UserPlus size={11} style={{ color: '#FBBF24' }} />
                                                         <span className="text-[10px] font-bold uppercase tracking-[1px]" style={{ color: '#FCD34D' }}>
-                                                            Wants to join
-                                                        </span>
+                                                            {i18n.t("team:dashboard.wantsToJoin")}{' '}</span>
                                                     </div>
                                                 </div>
                                             </button>
@@ -346,7 +345,7 @@ export function PlayersTab({
                                                     type="button"
                                                     onClick={() => onReject(regId)}
                                                     disabled={processingId !== null}
-                                                    aria-label={`Reject ${username}`}
+                                                    aria-label={i18n.t("web:copy.rejectNamed", { name: username })}
                                                     className="w-11 h-11 rounded-2xl flex items-center justify-center transition-opacity hover:opacity-80 disabled:opacity-50"
                                                     style={{ backgroundColor: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', color: '#F87171' }}
                                                 >
@@ -356,9 +355,9 @@ export function PlayersTab({
                                                     type="button"
                                                     onClick={() => onApprove(regId)}
                                                     disabled={processingId !== null}
-                                                    aria-label={`Approve ${username}`}
+                                                    aria-label={i18n.t("web:copy.approveNamed", { name: username })}
                                                     className="w-11 h-11 rounded-2xl flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-50"
-                                                    style={{ backgroundColor: '#10B981', color: '#0F172A', boxShadow: '0 3px 8px rgba(16,185,129,0.4)' }}
+                                                    style={{ backgroundColor: '#10B981', color: '#101214', boxShadow: '0 3px 8px rgba(16,185,129,0.4)' }}
                                                 >
                                                     {processingId === regId ? <Loader2 size={20} className="animate-spin" /> : <Check size={20} strokeWidth={3} />}
                                                 </button>

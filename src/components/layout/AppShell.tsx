@@ -4,7 +4,11 @@ import { Sidebar } from '../navigation/Sidebar';
 import { MobileTabBar } from '../navigation/MobileTabBar';
 import { RouteFallback } from './RouteFallback';
 import { ErrorBoundary } from '../ErrorBoundary';
+import { NotificationsProvider } from '../../context/NotificationsContext';
 import { BadgesProvider } from '../../context/BadgesContext';
+import { WorkspaceHeader } from './WorkspaceHeader';
+import { useTranslation } from 'react-i18next';
+import { DialogAccessibility } from './DialogAccessibility';
 
 /**
  * Chrome for every signed-in route: sidebar from `md` up, the mobile app's bottom tab bar
@@ -15,21 +19,26 @@ import { BadgesProvider } from '../../context/BadgesContext';
  * only exist while the user is signed in and looking at the app.
  */
 export function AppShell() {
+    const { t } = useTranslation('web');
     const location = useLocation();
 
     return (
         <BadgesProvider>
+        <NotificationsProvider>
             <div className="min-h-screen bg-background">
+                <DialogAccessibility />
+                <a href="#main-content" className="fixed left-4 top-4 z-[100] -translate-y-24 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground focus:translate-y-0">{t('redesign.skip')}</a>
                 <Sidebar />
                 <MobileTabBar />
 
                 {/* Offsets: sidebar width from md, tab-bar height below it. */}
-                <main className="md:pl-20 lg:pl-64 pb-[76px] md:pb-0 min-h-screen">
+                <main id="main-content" tabIndex={-1} className="md:pl-20 lg:pl-60 pb-[76px] md:pb-0 min-h-screen outline-none">
+                    <WorkspaceHeader />
                     {/* 7xl (1280px) is a comfortable reading width, but on a 1080p-and-wider
                         monitor it leaves ~400px of the viewport empty either side. Above 2xl the
                         column grows so the card grids get an extra column rather than fatter
                         cards — see the `2xl:grid-cols-*` steps on the list pages. */}
-                    <div className="mx-auto w-full max-w-7xl 2xl:max-w-[1560px]">
+                    <div className="mx-auto w-full max-w-[1440px] pt-2">
                         {/* Inside the shell on purpose: a route chunk loading swaps only the
                             content, leaving the sidebar and tab bar on screen.
 
@@ -50,6 +59,7 @@ export function AppShell() {
                     </div>
                 </main>
             </div>
+        </NotificationsProvider>
         </BadgesProvider>
     );
 }

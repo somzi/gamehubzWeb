@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { shareUser } from '../../lib/share';
 import { getOptimizedCloudinaryUrl } from '../../lib/image';
 import { loadShareImage } from '../../lib/posterCanvas';
@@ -67,7 +69,7 @@ function drawWinRateDonut(p: Painter, x: number, top: number, rate: number) {
 
     const blockTop = cy - (28 + 2 + 12) / 2;
     p.text(`${rate}%`, cx, blockTop + 14, { size: 26, weight: 800, color: '#F8FAFC', align: 'center' });
-    p.text('WIN RATE', cx, blockTop + 36, {
+    p.text(i18n.t("common:app.winRate"), cx, blockTop + 36, {
         size: 9,
         weight: 700,
         color: '#64748B',
@@ -117,13 +119,13 @@ function playerPoster(
                     icon: 'gamepad2' as const,
                     iconColor: 'rgba(45,212,237,0.65)',
                     value: stats.matches,
-                    label: 'MATCHES',
+                    label: i18n.t("common:share.statMatches"),
                 };
                 const trophiesStat = {
                     icon: 'trophy' as const,
                     iconColor: 'rgba(251,191,36,0.8)',
                     value: stats.trophies,
-                    label: 'TROPHIES',
+                    label: i18n.t("common:share.statTrophies"),
                     valueColor: '#FBBF24',
                 };
                 y += 26;
@@ -135,9 +137,9 @@ function playerPoster(
 
                 y += 24;
                 y += drawPillRow(pp, x, w, y, [
-                    { value: stats.wins, label: 'WINS', background: 'rgba(52,211,153,0.08)', border: 'rgba(52,211,153,0.22)', valueColor: '#34D399', labelColor: 'rgba(52,211,153,0.7)' },
-                    { value: stats.draws, label: 'DRAWS', background: 'rgba(148,163,184,0.06)', border: 'rgba(148,163,184,0.18)', valueColor: '#94A3B8', labelColor: '#64748B' },
-                    { value: stats.losses, label: 'LOSSES', background: 'rgba(248,113,113,0.07)', border: 'rgba(248,113,113,0.22)', valueColor: '#F87171', labelColor: 'rgba(248,113,113,0.7)' },
+                    { value: stats.wins, label: i18n.t("common:share.statWins"), background: 'rgba(52,211,153,0.08)', border: 'rgba(52,211,153,0.22)', valueColor: '#34D399', labelColor: 'rgba(52,211,153,0.7)' },
+                    { value: stats.draws, label: i18n.t("common:share.statDraws"), background: 'rgba(148,163,184,0.06)', border: 'rgba(148,163,184,0.18)', valueColor: '#94A3B8', labelColor: '#64748B' },
+                    { value: stats.losses, label: i18n.t("common:share.statLosses"), background: 'rgba(248,113,113,0.07)', border: 'rgba(248,113,113,0.22)', valueColor: '#F87171', labelColor: 'rgba(248,113,113,0.7)' },
                 ]);
 
                 return y - top;
@@ -146,6 +148,7 @@ function playerPoster(
 }
 
 export function SharePlayerCardModal({ visible, onClose, playerId, name, avatarUrl, stats }: SharePlayerCardModalProps) {
+    useTranslation();
     // No memoization: the shell reads this through a ref and only calls it when the modal opens,
     // so a fresh closure per render costs nothing and always sees the current props.
     const buildPoster = async () => {
@@ -159,9 +162,9 @@ export function SharePlayerCardModal({ visible, onClose, playerId, name, avatarU
         <ShareCardShell
             visible={visible}
             onClose={onClose}
-            headerTitle="Player Card"
-            dialogTitle={`${name} — GameHubz player card`}
-            fileName={name || 'player'}
+            headerTitle={i18n.t("common:app.playerCard")}
+            dialogTitle={i18n.t("common:app.playerDialogTitle", { name: name })}
+            fileName={name || i18n.t("common:player")}
             onShareLink={() => shareUser(playerId, name)}
             buildPoster={buildPoster}
         />

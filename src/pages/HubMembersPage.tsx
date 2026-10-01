@@ -1,3 +1,5 @@
+import i18n from '../i18n';
+import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
@@ -67,7 +69,8 @@ const sameUser = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b
  *    returning the same GUID in different casings, which the mobile dedupe already works around.
  */
 export default function HubMembersPage() {
-    useDocumentTitle('Hub Members');
+    const { t } = useTranslation('hub');
+    useDocumentTitle(t('members.title'));
     const { id = '' } = useParams();
     const { user: currentUser } = useAuth();
     const { refresh: refreshBadges } = useBadges();
@@ -126,7 +129,7 @@ export default function HubMembersPage() {
                 queryClient.invalidateQueries({ queryKey: ['hub-members', id] });
             } else {
                 const text = await response.text();
-                setErrorModal(getErrorMessage(text) || 'Failed to update role.');
+                setErrorModal(getErrorMessage(text) || i18n.t("hub:members.updateRoleFailed"));
             }
         } catch (error) {
             setErrorModal(getErrorMessage(error));
@@ -137,9 +140,9 @@ export default function HubMembersPage() {
 
     const removeMember = (member: HubMemberRow) =>
         setConfirm({
-            title: 'Remove Member',
-            message: `Remove ${member.username} from the hub? They will be able to join again.`,
-            confirmText: 'Remove',
+            title: i18n.t("hub:members.removeTitle"),
+            message: i18n.t("hub:members.removeMessage", { username: member.username }),
+            confirmText: i18n.t("common:remove"),
             isDestructive: true,
             run: async () => {
                 markProcessing(member.userId, true);
@@ -152,7 +155,7 @@ export default function HubMembersPage() {
                         invalidateHub();
                     } else {
                         const text = await response.text();
-                        setErrorModal(getErrorMessage(text) || 'Failed to remove member.');
+                        setErrorModal(getErrorMessage(text) || i18n.t("hub:members.removeFailed"));
                     }
                 } catch (error) {
                     setErrorModal(getErrorMessage(error));
@@ -164,9 +167,9 @@ export default function HubMembersPage() {
 
     const banMember = (member: HubMemberRow) =>
         setConfirm({
-            title: 'Ban Member',
-            message: `Ban ${member.username} from the hub? They will no longer be able to join or send requests.`,
-            confirmText: 'Ban',
+            title: i18n.t("hub:members.banTitle"),
+            message: i18n.t("hub:members.banMessage", { username: member.username }),
+            confirmText: i18n.t("hub:members.ban"),
             isDestructive: true,
             run: async () => {
                 markProcessing(member.userId, true);
@@ -180,7 +183,7 @@ export default function HubMembersPage() {
                         invalidateHub();
                     } else {
                         const text = await response.text();
-                        setErrorModal(getErrorMessage(text) || 'Failed to ban member.');
+                        setErrorModal(getErrorMessage(text) || i18n.t("hub:members.banFailed"));
                     }
                 } catch (error) {
                     setErrorModal(getErrorMessage(error));
@@ -192,9 +195,9 @@ export default function HubMembersPage() {
 
     const unbanMember = (ban: HubBanRow) =>
         setConfirm({
-            title: 'Unban Member',
-            message: `Lift the ban on ${ban.username}? They will be able to join the hub again.`,
-            confirmText: 'Unban',
+            title: i18n.t("hub:members.unbanTitle"),
+            message: i18n.t("hub:members.unbanMessage", { username: ban.username }),
+            confirmText: i18n.t("hub:members.unban"),
             isDestructive: false,
             run: async () => {
                 markProcessing(ban.userId, true);
@@ -206,7 +209,7 @@ export default function HubMembersPage() {
                         setBans(prev => prev.filter(b => !sameUser(b.userId, ban.userId)));
                     } else {
                         const text = await response.text();
-                        setErrorModal(getErrorMessage(text) || 'Failed to unban user.');
+                        setErrorModal(getErrorMessage(text) || i18n.t("hub:members.unbanFailed"));
                     }
                 } catch (error) {
                     setErrorModal(getErrorMessage(error));
@@ -228,10 +231,10 @@ export default function HubMembersPage() {
                 invalidateHub();
                 refreshBadges();
             } else {
-                setErrorModal(`Failed to approve request from ${request.username}.`);
+                setErrorModal(i18n.t("hub:members.approveFailed", { username: request.username }));
             }
         } catch {
-            setErrorModal('An unexpected error occurred.');
+            setErrorModal(i18n.t("common:unexpectedError"));
         } finally {
             markProcessing(request.requestId, false);
         }
@@ -239,9 +242,9 @@ export default function HubMembersPage() {
 
     const handleReject = (request: HubJoinRequestRow) =>
         setConfirm({
-            title: 'Reject Request',
-            message: `Reject join request from ${request.username}?`,
-            confirmText: 'Reject',
+            title: i18n.t("hub:members.rejectTitle"),
+            message: i18n.t("hub:members.rejectMessage", { username: request.username }),
+            confirmText: i18n.t("hub:members.reject"),
             isDestructive: true,
             run: async () => {
                 markProcessing(request.requestId, true);
@@ -253,10 +256,10 @@ export default function HubMembersPage() {
                         setRequests(prev => prev.filter(r => r.requestId !== request.requestId));
                         refreshBadges();
                     } else {
-                        setErrorModal('Failed to reject request.');
+                        setErrorModal(i18n.t("hub:members.rejectFailed"));
                     }
                 } catch {
-                    setErrorModal('An unexpected error occurred.');
+                    setErrorModal(i18n.t("common:unexpectedError"));
                 } finally {
                     markProcessing(request.requestId, false);
                 }
@@ -280,20 +283,33 @@ export default function HubMembersPage() {
 
         // Only the Owner can grant/revoke elevated roles (admin / exclusive).
         if (isOwner) {
+            actions.push({ label: t('members.transfer'), icon: <Star size={17} />, destructive: true, onClick: () => setConfirm({
+                title: t('members.transferTitle'), message: t('members.transferMessage', { username: member.username }), confirmText: t('members.transfer'), isDestructive: true,
+                run: async () => {
+                    markProcessing(member.userId, true);
+                    try {
+                        const response = await authenticatedFetch(ENDPOINTS.TRANSFER_HUB_OWNERSHIP(id), { method: 'POST', body: JSON.stringify({ userId: member.userId }) });
+                        if (!response.ok) throw new Error(await response.text());
+                        await Promise.all([queryClient.invalidateQueries({ queryKey: hubKeys.detail(id) }), queryClient.invalidateQueries({ queryKey: hubKeys.roster(id) })]);
+                        refreshBadges();
+                    } catch (err) { setErrorModal(getErrorMessage(err)); }
+                    finally { markProcessing(member.userId, false); }
+                },
+            }) });
             if (member.hubRole === HubRole.HubMember) {
-                actions.push({ label: 'Promote to admin', icon: <Star size={17} />, onClick: () => changeRole(member, HubRole.HubAdmin) });
-                actions.push({ label: 'Promote to exclusive', icon: <Sparkles size={17} />, onClick: () => changeRole(member, HubRole.HubExclusive) });
+                actions.push({ label: i18n.t("hub:members.promoteToAdmin"), icon: <Star size={17} />, onClick: () => changeRole(member, HubRole.HubAdmin) });
+                actions.push({ label: i18n.t("hub:members.promoteToExclusive"), icon: <Sparkles size={17} />, onClick: () => changeRole(member, HubRole.HubExclusive) });
             } else if (member.hubRole === HubRole.HubExclusive) {
-                actions.push({ label: 'Promote to admin', icon: <Star size={17} />, onClick: () => changeRole(member, HubRole.HubAdmin) });
-                actions.push({ label: 'Demote to member', icon: <UserIcon size={17} />, onClick: () => changeRole(member, HubRole.HubMember) });
+                actions.push({ label: i18n.t("hub:members.promoteToAdmin"), icon: <Star size={17} />, onClick: () => changeRole(member, HubRole.HubAdmin) });
+                actions.push({ label: i18n.t("hub:members.demoteToMember"), icon: <UserIcon size={17} />, onClick: () => changeRole(member, HubRole.HubMember) });
             } else if (member.hubRole === HubRole.HubAdmin) {
-                actions.push({ label: 'Demote to exclusive', icon: <Sparkles size={17} />, onClick: () => changeRole(member, HubRole.HubExclusive) });
-                actions.push({ label: 'Demote to member', icon: <UserIcon size={17} />, onClick: () => changeRole(member, HubRole.HubMember) });
+                actions.push({ label: i18n.t("hub:members.demoteToExclusive"), icon: <Sparkles size={17} />, onClick: () => changeRole(member, HubRole.HubExclusive) });
+                actions.push({ label: i18n.t("hub:members.demoteToMember"), icon: <UserIcon size={17} />, onClick: () => changeRole(member, HubRole.HubMember) });
             }
         }
 
-        actions.push({ label: 'Remove from hub', icon: <UserMinus size={17} />, destructive: true, onClick: () => removeMember(member) });
-        actions.push({ label: 'Ban from hub', icon: <Ban size={17} />, destructive: true, onClick: () => banMember(member) });
+        actions.push({ label: i18n.t("hub:members.removeFromHub"), icon: <UserMinus size={17} />, destructive: true, onClick: () => removeMember(member) });
+        actions.push({ label: i18n.t("hub:members.banFromHub"), icon: <Ban size={17} />, destructive: true, onClick: () => banMember(member) });
 
         return actions;
     };
@@ -331,19 +347,19 @@ export default function HubMembersPage() {
     };
 
     const tabs: PremiumTabItem[] = [
-        { value: 'members', label: 'Members', icon: <Users size={12} />, badge: members.length || undefined },
-        { value: 'requests', label: 'Requests', icon: <Mail size={12} />, badge: requests.length || undefined, badgeTone: 'alert' },
-        { value: 'blacklisted', label: 'Banned', icon: <Ban size={12} />, badge: bans.length || undefined },
+        { value: 'members', label: i18n.t("hub:members.tabMembers"), icon: <Users size={12} />, badge: members.length || undefined },
+        { value: 'requests', label: i18n.t("hub:members.tabRequests"), icon: <Mail size={12} />, badge: requests.length || undefined, badgeTone: 'alert' },
+        { value: 'blacklisted', label: i18n.t("hub:members.tabBanned"), icon: <Ban size={12} />, badge: bans.length || undefined },
     ];
 
     const searchPlaceholder =
-        activeTab === 'members' ? 'Search members...'
-            : activeTab === 'requests' ? 'Search requests...'
-                : 'Search blacklisted...';
+        activeTab === 'members' ? i18n.t("hub:members.searchMembers")
+            : activeTab === 'requests' ? i18n.t("hub:members.searchRequests")
+                : i18n.t("hub:members.searchBanned");
 
     return (
         <div className="pb-12">
-            <PageHeader title="Hub Members" showBack backTo={`/hub/${id}/manage`} />
+            <PageHeader title={i18n.t("hub:members.title")} showBack backTo={`/hub/${id}/manage`} />
 
             <div className="px-4 max-w-6xl mx-auto">
                 <div className="pt-2 pb-1 lg:max-w-xl">
@@ -352,7 +368,7 @@ export default function HubMembersPage() {
 
                 {activeTab === 'members' && adminCount > 0 && (
                     <p className="pt-2 text-[11px] text-slate-500">
-                        {adminCount} {adminCount === 1 ? 'admin' : 'admins'} · {members.length} total
+                        {i18n.t('hub:members.adminSummary', { count: adminCount, total: members.length })}
                     </p>
                 )}
 
@@ -368,8 +384,8 @@ export default function HubMembersPage() {
                             <EmptyState
                                 variant="plain"
                                 icon={<Users size={26} />}
-                                title="No members found"
-                                description={searchQuery ? 'Try a different search term' : undefined}
+                                title={i18n.t("hub:members.noMembersFound")}
+                                description={searchQuery ? i18n.t("social:tryDifferentSearch") : undefined}
                             />
                         }
                     >
@@ -385,7 +401,7 @@ export default function HubMembersPage() {
                                                 <div className="flex flex-row items-center gap-2">
                                                     <span className="text-white font-semibold text-[15px] truncate">{member.username}</span>
                                                     {isSelf && (
-                                                        <span className="text-[10px] font-black uppercase text-slate-500 shrink-0">You</span>
+                                                        <span className="text-[10px] font-semibold uppercase text-slate-500 shrink-0">{i18n.t("hub:members.you")}</span>
                                                     )}
                                                 </div>
                                                 <div className="flex flex-row items-center gap-1.5 mt-1">
@@ -406,7 +422,7 @@ export default function HubMembersPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => setActionMember(member)}
-                                                    aria-label={`Actions for ${member.username}`}
+                                                    aria-label={i18n.t("web:copy.actionsFor", { name: member.username })}
                                                     className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.03] border border-white/[0.06] text-slate-400 hover:text-foreground transition-colors"
                                                 >
                                                     <MoreHorizontal size={18} />
@@ -429,8 +445,8 @@ export default function HubMembersPage() {
                                 variant="plain"
                                 color="#818CF8"
                                 icon={<Mail size={26} />}
-                                title="No pending requests"
-                                description="New join requests will appear here"
+                                title={i18n.t("hub:members.noPendingRequests")}
+                                description={i18n.t("hub:members.noPendingRequestsHint")}
                             />
                         }
                     >
@@ -444,7 +460,7 @@ export default function HubMembersPage() {
                                             <div className="flex-1 min-w-0">
                                                 <p className="text-white font-medium text-[15px] truncate">{request.username}</p>
                                                 <p className="text-slate-500 text-xs">
-                                                    Requested {formatDateSafe(request.requestedAt, 'recently')}
+                                                    {i18n.t("web:copy.requested")}{' '}{formatDateSafe(request.requestedAt, 'recently')}
                                                 </p>
                                             </div>
                                         </div>
@@ -454,7 +470,7 @@ export default function HubMembersPage() {
                                                 type="button"
                                                 onClick={() => handleApprove(request)}
                                                 disabled={isProcessing}
-                                                aria-label={`Approve ${request.username}`}
+                                                aria-label={i18n.t("web:copy.approveNamed", { name: request.username })}
                                                 className="bg-emerald-500/15 border border-emerald-500/30 w-10 h-10 rounded-xl flex items-center justify-center text-primary disabled:opacity-60 hover:opacity-80 transition-opacity"
                                             >
                                                 {isProcessing ? <Loader2 size={18} className="animate-spin" /> : <Check size={20} />}
@@ -463,7 +479,7 @@ export default function HubMembersPage() {
                                                 type="button"
                                                 onClick={() => handleReject(request)}
                                                 disabled={isProcessing}
-                                                aria-label={`Reject ${request.username}`}
+                                                aria-label={i18n.t("web:copy.rejectNamed", { name: request.username })}
                                                 className="bg-red-500/15 border border-red-500/30 w-10 h-10 rounded-xl flex items-center justify-center text-destructive disabled:opacity-60 hover:opacity-80 transition-opacity"
                                             >
                                                 <X size={20} />
@@ -485,8 +501,8 @@ export default function HubMembersPage() {
                                 variant="plain"
                                 color="#EF4444"
                                 icon={<Ban size={26} />}
-                                title="No banned users"
-                                description="Banned users will appear here"
+                                title={i18n.t("hub:members.noBannedUsers")}
+                                description={i18n.t("hub:members.noBannedUsersHint")}
                             />
                         }
                     >
@@ -501,7 +517,7 @@ export default function HubMembersPage() {
                                                 <p className="text-white font-semibold text-sm truncate">{ban.username}</p>
                                                 <p className="flex flex-row items-center gap-1.5 mt-1 text-[11px] text-red-400">
                                                     <Ban size={11} />
-                                                    Banned{ban.bannedAt ? ` ${formatDateSafe(ban.bannedAt, '')}` : ''}
+                                                    {i18n.t("hub:members.tabBanned")}{ban.bannedAt ? ` ${formatDateSafe(ban.bannedAt, '')}` : ''}
                                                 </p>
                                             </div>
                                         </div>
@@ -517,7 +533,7 @@ export default function HubMembersPage() {
                                                 className="bg-emerald-500/15 border border-emerald-500/30 px-4 h-10 rounded-xl flex flex-row items-center justify-center gap-1.5 shrink-0 hover:opacity-80 transition-opacity"
                                             >
                                                 <CheckCircle2 size={15} className="text-primary" />
-                                                <span className="text-[11px] font-black uppercase tracking-wide text-emerald-300">Unban</span>
+                                                <span className="text-[11px] font-semibold uppercase tracking-wide text-emerald-300">{i18n.t("hub:members.unban")}</span>
                                             </button>
                                         )}
                                     </div>
@@ -532,7 +548,7 @@ export default function HubMembersPage() {
                 visible={!!actionMember}
                 onClose={() => setActionMember(null)}
                 title={actionMember?.username ?? ''}
-                subtitle="Choose an action"
+                subtitle={i18n.t("hub:members.chooseAnAction")}
                 header={
                     actionMember ? <RingAvatar src={actionMember.avatarUrl} name={actionMember.username} /> : undefined
                 }
@@ -554,9 +570,9 @@ export default function HubMembersPage() {
                 visible={!!errorModal}
                 onClose={() => setErrorModal(null)}
                 type="error"
-                title="Error"
+                title={i18n.t("common:error")}
                 message={errorModal ?? ''}
-                buttonText="Got It"
+                buttonText={i18n.t("hub:list.gotIt")}
             />
         </div>
     );
@@ -577,14 +593,15 @@ function ListFrame({
     empty: ReactNode;
     children: ReactNode;
 }) {
+    useTranslation();
     if (query.fetchStatus === 'paused' && isEmpty) {
         return (
             <div className="flex flex-col items-center justify-center py-20 px-6">
-                <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center mb-4">
+                <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
                     <WifiOff size={28} className="text-warning" />
                 </div>
-                <p className="text-sm text-amber-400 text-center font-semibold mb-1">You appear to be offline</p>
-                <p className="text-xs text-slate-600 text-center">This will load as soon as the connection is back.</p>
+                <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
             </div>
         );
     }

@@ -1,3 +1,6 @@
+import i18n from '../../i18n';
+import { isRejectedTournamentJoinCode } from '../../lib/tournamentJoinCode';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Flag, Lock, X } from 'lucide-react';
@@ -9,6 +12,10 @@ import { getErrorMessage } from '../../lib/api';
 import type { TeamDto } from '../../types/team';
 
 interface TeamRegistrationModalProps {
+    joinCode?: string | null;
+    onCodeAccepted?: (code: string) => void;
+    onCodeRejected?: () => void;
+    isPrivate?: boolean;
     visible: boolean;
     onClose: () => void;
     tournamentId: string;
@@ -21,7 +28,9 @@ interface TeamRegistrationModalProps {
  * Same as mobile: this sheet only *creates* a team. Joining an existing one happens from the
  * Teams tab's Open list, which is why the modal has no team picker despite its title.
  */
-export function TeamRegistrationModal({ visible, onClose, tournamentId, onTeamJoined }: TeamRegistrationModalProps) {
+export function TeamRegistrationModal({ visible, onClose, tournamentId, onTeamJoined, joinCode, isPrivate, onCodeAccepted, onCodeRejected }: TeamRegistrationModalProps) {
+    const { t } = useTranslation('tournament');
+    const [code, setCode] = useState(joinCode ?? '');
     const [teamName, setTeamName] = useState('');
     const [isCreating, setIsCreating] = useState(false);
     const [createError, setCreateError] = useState<string | null>(null);
@@ -29,11 +38,12 @@ export function TeamRegistrationModal({ visible, onClose, tournamentId, onTeamJo
 
     useEffect(() => {
         if (visible) {
+            setCode(joinCode ?? '');
             setTeamName('');
             setCreateError(null);
             setRequiresApproval(false);
         }
-    }, [visible]);
+    }, [visible, joinCode]);
 
     useEffect(() => {
         if (!visible) return;
@@ -47,16 +57,18 @@ export function TeamRegistrationModal({ visible, onClose, tournamentId, onTeamJo
     const handleCreateTeam = async (e: FormEvent) => {
         e.preventDefault();
         if (!teamName.trim()) {
-            setCreateError('Team name is required');
+            setCreateError(i18n.t("team:teamNameRequired"));
             return;
         }
         setIsCreating(true);
         setCreateError(null);
         try {
-            const team = await createTeam(tournamentId, teamName.trim(), requiresApproval);
+            const team = await createTeam(tournamentId, teamName.trim(), requiresApproval, code || undefined);
+            if (code) onCodeAccepted?.(code);
             onTeamJoined(team);
             onClose();
         } catch (err: unknown) {
+            if (isRejectedTournamentJoinCode(err)) { setCode(''); onCodeRejected?.(); }
             setCreateError(getErrorMessage(err));
         } finally {
             setIsCreating(false);
@@ -74,21 +86,21 @@ export function TeamRegistrationModal({ visible, onClose, tournamentId, onTeamJo
         >
             <button
                 type="button"
-                aria-label="Close"
+                aria-label={i18n.t("common:close")}
                 className="absolute inset-0 cursor-default"
                 onClick={isCreating ? undefined : onClose}
             />
 
             <form
                 onSubmit={handleCreateTeam}
-                className="relative bg-background rounded-3xl border border-white/10 shadow-2xl w-full max-w-md max-h-[85vh] overflow-y-auto animate-scale-in"
+                className="relative bg-background rounded-2xl border border-white/10 shadow-2xl w-full max-w-md max-h-[85vh] overflow-y-auto animate-scale-in"
             >
                 <div className="flex flex-row justify-between items-center p-6 border-b border-white/5">
                     <h2 className="text-xl font-bold text-white">{TEAM_LABELS.REGISTRATION_MODAL_TITLE}</h2>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={i18n.t("common:close")}
                         className="bg-white/5 p-2 rounded-full text-slate-400 hover:text-foreground transition-colors"
                     >
                         <X size={20} />
@@ -96,6 +108,7 @@ export function TeamRegistrationModal({ visible, onClose, tournamentId, onTeamJo
                 </div>
 
                 <div className="px-6 py-6 flex flex-col gap-5">
+                    {isPrivate && <label className="text-sm text-slate-300">{t('joinCode.teamCodeLabel')}<input required pattern="[0-9]{6}" inputMode="numeric" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} className="w-full mt-2 bg-white/5 border border-white/10 rounded-xl p-3 text-white" /><span className="block text-xs text-slate-500 mt-2">{t('joinCode.teamCodeHint')}</span></label>}
                     <div>
                         <label htmlFor="team-name" className="flex flex-row items-center mb-3 text-sm font-bold text-white">
                             <Flag size={16} className="mr-1.5" style={{ color: '#00E5A0' }} />
@@ -115,16 +128,16 @@ export function TeamRegistrationModal({ visible, onClose, tournamentId, onTeamJo
                         <div className="flex-1 min-w-0 flex flex-col gap-1">
                             <div className="flex flex-row items-center gap-2">
                                 <Lock size={16} className="text-blue-500 shrink-0" />
-                                <span className="text-sm font-bold text-white">Private Team</span>
+                                <span className="text-sm font-bold text-white">{i18n.t("team:privateTeam")}</span>
                             </div>
-                            <span className="text-xs text-slate-400">Require approval for new members to join</span>
+                            <span className="text-xs text-slate-400">{i18n.t("team:privateTeamHint")}</span>
                         </div>
                         <Toggle
                             value={requiresApproval}
                             onValueChange={setRequiresApproval}
                             activeColor="#00E5A0"
                             inactiveColor="#334155"
-                            label="Private team"
+                            label={i18n.t("team:privateTeam")}
                         />
                     </div>
 
@@ -137,7 +150,7 @@ export function TeamRegistrationModal({ visible, onClose, tournamentId, onTeamJo
                         className="w-full py-4 rounded-2xl"
                         style={{ backgroundColor: '#00E5A0', color: '#06251D' }}
                     >
-                        <span className="font-black">{TEAM_LABELS.CREATE_TEAM_BUTTON}</span>
+                        <span className="font-semibold">{TEAM_LABELS.CREATE_TEAM_BUTTON}</span>
                     </Button>
                 </div>
             </form>

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { HelpCircle, TriangleAlert } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { TEAM_LABELS } from '../../lib/teamConstants';
 
 /** Web port of gamehubz-mobile/src/components/modals/ConfirmationModal.tsx. */
 export interface ConfirmationModalProps {
@@ -27,12 +27,15 @@ export function ConfirmationModal({
     onConfirm,
     title,
     message,
-    confirmText = TEAM_LABELS.CONFIRM_BUTTON,
-    cancelText = TEAM_LABELS.CANCEL_BUTTON,
+    confirmText,
+    cancelText,
     isDestructive = true,
     isLoading = false,
     stacked = false,
 }: ConfirmationModalProps) {
+    const { t } = useTranslation('common');
+    const confirmLabel = confirmText ?? t('confirm');
+    const cancelLabel = cancelText ?? t('cancel');
     // Escape closes, matching the modal's hardware-back behaviour on mobile. Ignored while the
     // confirmed action is in flight, same as the backdrop below.
     useEffect(() => {
@@ -58,12 +61,12 @@ export function ConfirmationModal({
         >
             <button
                 type="button"
-                aria-label="Close"
+                aria-label={t('close')}
                 className="absolute inset-0 cursor-default"
                 onClick={isLoading ? undefined : onClose}
             />
 
-            <div className="relative bg-card w-full max-w-sm rounded-[32px] overflow-hidden border border-border/10 shadow-2xl animate-scale-in">
+            <div className="relative bg-card w-full max-w-sm rounded-2xl overflow-hidden border border-border/10 shadow-2xl animate-scale-in">
                 <div className="p-8 flex flex-col items-center">
                     <div
                         className="w-20 h-20 rounded-full flex items-center justify-center mb-6"
@@ -88,16 +91,16 @@ export function ConfirmationModal({
                                 loading={isLoading}
                                 className="w-full h-14 rounded-2xl"
                             >
-                                {confirmText}
+                                {confirmLabel}
                             </Button>
                             <Button variant="outline" onClick={onClose} disabled={isLoading} className="w-full h-14 rounded-2xl">
-                                {cancelText}
+                                {cancelLabel}
                             </Button>
                         </div>
                     ) : (
                         <div className="flex flex-row gap-3 w-full">
                             <Button variant="outline" onClick={onClose} disabled={isLoading} className="flex-1 h-14 rounded-2xl">
-                                {cancelText}
+                                {cancelLabel}
                             </Button>
                             <Button
                                 variant={isDestructive ? 'destructive' : 'default'}
@@ -105,7 +108,7 @@ export function ConfirmationModal({
                                 loading={isLoading}
                                 className="flex-1 h-14 rounded-2xl"
                             >
-                                {confirmText}
+                                {confirmLabel}
                             </Button>
                         </div>
                     )}

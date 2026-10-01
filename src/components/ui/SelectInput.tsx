@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
@@ -26,7 +28,7 @@ interface SelectInputProps {
  */
 export function SelectInput({
     label,
-    placeholder = 'Select an option',
+    placeholder = i18n.t("common:ui.selectAnOption"),
     value,
     options,
     onSelect,
@@ -34,6 +36,7 @@ export function SelectInput({
     leftIcon,
     className,
 }: SelectInputProps) {
+    useTranslation();
     const [open, setOpen] = useState(false);
     const wrapperRef = useRef<HTMLDivElement>(null);
     const labelId = useId();
@@ -65,7 +68,7 @@ export function SelectInput({
     return (
         <div className={cn('w-full relative', className)} ref={wrapperRef}>
             {label && (
-                <span id={labelId} className="block text-[11px] font-black text-muted-foreground mb-2 ml-1 uppercase tracking-widest">
+                <span id={labelId} className="block text-[11px] font-semibold text-muted-foreground mb-2 ml-1 uppercase tracking-widest">
                     {label}
                 </span>
             )}

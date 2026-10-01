@@ -4,7 +4,7 @@ import { getOptimizedCloudinaryUrl } from '../../lib/image';
 interface PlayerAvatarProps {
     src?: string | null;
     name: string;
-    size?: 'sm' | 'md' | 'lg' | 'xl';
+    size?: 'sm' | 'md' | 'lg' | 'xl' | 'profile';
     className?: string;
 }
 
@@ -13,6 +13,7 @@ const sizes = {
     md: 40,
     lg: 56,
     xl: 80,
+    profile: 96,
 };
 
 const textSizes = {
@@ -20,6 +21,7 @@ const textSizes = {
     md: 'text-xs',
     lg: 'text-base',
     xl: 'text-xl',
+    profile: 'text-2xl',
 };
 
 /** Web port of gamehubz-mobile/src/components/ui/PlayerAvatar.tsx. */

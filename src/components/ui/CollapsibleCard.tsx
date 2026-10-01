@@ -21,7 +21,7 @@ export function CollapsibleCard({ icon, iconColor, title, isOpen, onToggle, chil
     return (
         <div
             className="relative rounded-2xl overflow-hidden mb-3 border border-white/5"
-            style={{ backgroundColor: '#131B2E', boxShadow: '0 2px 1px rgba(0,0,0,0.5)' }}
+            style={{ backgroundColor: '#181B1F', boxShadow: '0 2px 1px rgba(0,0,0,0.5)' }}
         >
             <span
                 aria-hidden
@@ -46,7 +46,7 @@ export function CollapsibleCard({ icon, iconColor, title, isOpen, onToggle, chil
                     >
                         {icon}
                     </span>
-                    <span className="text-[12px] lg:text-[13px] font-black text-white uppercase tracking-[2px] truncate">{title}</span>
+                    <span className="text-[12px] lg:text-[13px] font-semibold text-white uppercase tracking-[2px] truncate">{title}</span>
                 </span>
                 <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-white/[0.04] border border-white/[0.07] text-slate-400">
                     {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -90,7 +90,7 @@ export function InfoRow({ icon, iconColor, label, value, onClick }: InfoRowProps
             </div>
             <div className="flex flex-row items-center gap-1.5 max-w-[64%]">
                 {typeof value === 'string' ? (
-                    <span className="text-[14px] lg:text-[15px] font-black text-white text-right line-clamp-2">{value}</span>
+                    <span className="text-[14px] lg:text-[15px] font-semibold text-white text-right line-clamp-2">{value}</span>
                 ) : (
                     value
                 )}

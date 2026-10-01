@@ -1,0 +1,16 @@
+# Web design
+
+The web uses its own desktop layout and semantic palette. Mobile remains the reference for backend contracts and feature behavior, not component geometry.
+
+- Graphite surfaces and a restrained emerald accent live in `src/lib/theme.js`; shared surface, toolbar, heading and interaction styles live in `src/index.css`.
+- A persistent workspace header provides language selection, notifications and real route navigation via Ctrl/Cmd + K. The native command dialog supports filtering, Enter, arrow keys and Escape.
+- Desktop navigation groups competition/community pages and account/support pages. My Matches is directly accessible. Small screens retain bottom navigation.
+- Home uses a desktop overview with an unboxed summary strip, deadline-sorted scheduling tasks and chronological match tables beside a hub activity column. The next match prioritizes an active participant ready check. Match details, unread messages, BO formats, deadlines and all-activity pagination remain connected. Pending, failed and offline requests stay distinct from loaded empty results; summary counts use actual data and unavailable data displays a dash.
+- The tournament catalogue uses semantic table rows with aligned status, date, region and prize columns. The same layout works for a single tournament and longer lists. Search, invitation codes, approval counts, private/scheduled states and infinite paging remain connected. Native links support opening records in another tab.
+- Own and public profiles share a horizontal identity masthead, compact underline tabs, an unboxed metric strip and two analytical columns. Results use actual totals; recent form plots the ten supplied outcomes from oldest to newest on explicit win/draw/loss levels. Tournament and match history use tables, including zero scores and drawn results. Pending, failed and offline requests have explicit states.
+- Settings use persistent local navigation beside editable content. The default section contains the actual profile form and photo upload. Social connections and password editing retain the same navigation; language selection and moderation notifications are inline controls. Account actions retain confirmation dialogs. Login uses a split desktop composition.
+- Match details are a bounded desktop dialog and remain full width on small screens. Chat height accounts for the persistent header and mobile navigation.
+- Shared dialogs keep keyboard focus within the topmost layer, restore focus on close and prevent background page scrolling. Tabs support arrow keys/Home/End and scrolling for long labels. Focus rings, a skip link and reduced-motion support are included.
+- New interface copy is translated in all seven web resources. Push and biometrics remain deferred under the decision in `mobile-parity.md`.
+
+Validation: automated parity/locale and record-rendering tests and production build; browser checks with isolated in-memory fixtures for desktop profiles, tournament search, settings navigation, language switching and moderation preferences, plus Home match/detail navigation, activity links, request states and responsive layouts. Test fixtures are temporary and never included in the production application. Authenticated backend end-to-end validation remains separate.

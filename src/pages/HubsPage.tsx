@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -30,7 +32,8 @@ interface HubsPage {
 
 /** Web port of gamehubz-mobile/src/screens/HubsScreen.tsx. */
 export default function HubsPage() {
-    useDocumentTitle('Hubs');
+    useTranslation();
+    useDocumentTitle(i18n.t("common:nav.hubs"));
     const navigate = useNavigate();
     const { user } = useAuth();
     const { hubApprovals } = useBadges();
@@ -73,7 +76,7 @@ export default function HubsPage() {
             const data = await response.json();
             const resultData = data.result || data;
             const list: HubListItem[] = Array.isArray(resultData) ? resultData : (resultData.items || []);
-            if (!Array.isArray(list)) throw new Error('Invalid items format received from server');
+            if (!Array.isArray(list)) throw new Error(i18n.t("hub:list.invalidFormat"));
             return {
                 items: list,
                 nextPage: list.length === PAGE_SIZE ? page + 1 : undefined,
@@ -120,7 +123,7 @@ export default function HubsPage() {
         e.preventDefault();
 
         if (!hubName.trim()) {
-            setCreateHubError('Hub name is required');
+            setCreateHubError(i18n.t("hub:list.nameRequired"));
             return;
         }
 
@@ -141,7 +144,7 @@ export default function HubsPage() {
                 const text = await response.text();
 
                 // Try to extract a meaningful message from the response
-                let errorMessage = 'Failed to create hub';
+                let errorMessage = i18n.t("hub:list.createFailed");
                 try {
                     const parsed = JSON.parse(text);
                     if (typeof parsed === 'string') {
@@ -168,8 +171,8 @@ export default function HubsPage() {
                 if (isAlreadyOwns) {
                     setIsModalOpen(false);
                     setErrorModal({
-                        title: 'Hub Limit Reached',
-                        message: 'You already own a hub. Each player can only manage one hub at a time.',
+                        title: i18n.t("hub:list.limitTitle"),
+                        message: i18n.t("hub:list.limitMessage"),
                     });
                 } else {
                     setCreateHubError(errorMessage);
@@ -185,43 +188,43 @@ export default function HubsPage() {
             queryClient.invalidateQueries({ queryKey: ['hubs'] });
         } catch (err: any) {
             console.error('Create hub error:', err);
-            setCreateHubError(err.message || 'Failed to create hub');
+            setCreateHubError(err.message || i18n.t("hub:list.createFailed"));
         } finally {
             setIsCreating(false);
         }
     };
 
     const tabs: PremiumTabItem[] = [
-        { label: 'Joined', value: 'joined', icon: <CheckCircle2 size={12} /> },
-        { label: 'Discovery', value: 'discovery', icon: <Compass size={12} /> },
+        { label: i18n.t("hub:list.tabJoined"), value: 'joined', icon: <CheckCircle2 size={12} /> },
+        { label: i18n.t("hub:list.tabDiscovery"), value: 'discovery', icon: <Compass size={12} /> },
     ];
 
     return (
-        <div className="pb-8">
+        <div className="web-page">
             {/* Header */}
-            <div className="px-6 pt-4 pb-2">
-                <div className="flex flex-row items-center justify-between gap-3">
+            <div className="web-page-heading">
+                <div className="flex w-full flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-black text-white tracking-tight">Hubs</h1>
-                        <p className="text-xs text-slate-600 font-medium mt-0.5">Your Communities</p>
+                        <h1 className="web-page-title">{i18n.t("common:nav.hubs")}</h1>
+                        <p className="web-page-description">{i18n.t("hub:list.yourCommunities")}</p>
                     </div>
                     <button
                         type="button"
                         onClick={() => setIsModalOpen(true)}
-                        className="flex flex-row items-center px-4 py-2.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 transition-colors"
+                        className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 py-2.5 text-primary-foreground hover:bg-primary-bright transition-colors"
                     >
-                        <Plus size={16} className="text-indigo-400" />
-                        <span className="text-xs font-bold text-indigo-400 ml-1.5">Create</span>
+                        <Plus size={16} className="text-primary-foreground" />
+                        <span className="text-xs font-bold text-primary-foreground ml-1.5">{i18n.t("hub:list.create")}</span>
                     </button>
                 </div>
             </div>
 
             {/* Search + tabs. On wide screens they sit on one row instead of stacking. */}
-            <div className="px-5 pb-3 pt-1 flex flex-col lg:flex-row lg:items-center gap-3">
+            <div className="web-toolbar">
                 <SearchInput
                     value={searchQuery}
                     onChange={setSearchQuery}
-                    placeholder="Search hubs..."
+                    placeholder={i18n.t("hub:list.searchHubs")}
                     className="flex-1 min-w-0"
                 />
                 <PremiumTabs
@@ -233,41 +236,40 @@ export default function HubsPage() {
             </div>
 
             {/* Content */}
-            <div className="px-5">
+            <div className="px-5 sm:px-8">
                 {/* react-query's default networkMode parks a query in fetchStatus 'paused' — not
                     'error' — when it can't reach the network at all, and resumes it once the
                     connection is back. Without this branch that state renders as a spinner that
                     never resolves, so say what's actually happening instead. */}
                 {isOffline ? (
                     <div className="flex flex-col items-center justify-center py-24 px-6">
-                        <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center mb-4">
+                        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
                             <WifiOff size={28} className="text-warning" />
                         </div>
-                        <p className="text-sm text-amber-400 text-center font-semibold mb-1">You appear to be offline</p>
-                        <p className="text-xs text-slate-600 text-center">Hubs will load as soon as the connection is back.</p>
+                        <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                        <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
                     </div>
                 ) : hubsQuery.isPending && hubs.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-24">
                         <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 flex items-center justify-center mb-4">
-                            <Loader2 size={20} className="animate-spin text-indigo-400" />
+                            <Loader2 size={20} className="animate-spin text-primary-foreground" />
                         </div>
-                        <p className="text-sm font-semibold text-slate-500 tracking-wide">Loading hubs...</p>
+                        <p className="text-sm font-semibold text-slate-500 tracking-wide">{i18n.t("hub:list.loadingHubs")}</p>
                     </div>
                 ) : hubsQuery.isError && hubs.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-24 px-6">
-                        <div className="w-16 h-16 rounded-3xl bg-red-500/10 flex items-center justify-center mb-4">
+                        <div className="w-16 h-16 rounded-2xl bg-red-500/10 flex items-center justify-center mb-4">
                             <AlertCircle size={28} className="text-destructive" />
                         </div>
-                        <p className="text-sm text-red-400 text-center font-semibold mb-1">Something went wrong</p>
+                        <p className="text-sm text-red-400 text-center font-semibold mb-1">{i18n.t("hub:list.somethingWentWrong")}</p>
                         <p className="text-xs text-slate-600 text-center mb-5">
-                            Failed to load hubs. Please check your connection.
-                        </p>
+                            {i18n.t("hub:list.loadFailed")}{' '}</p>
                         <button
                             type="button"
                             onClick={() => hubsQuery.refetch()}
                             className="px-5 py-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 transition-colors"
                         >
-                            <span className="text-xs font-bold text-indigo-400 tracking-wide">Try Again</span>
+                            <span className="text-xs font-bold text-primary-foreground tracking-wide">{i18n.t("hub:list.tryAgain")}</span>
                         </button>
                     </div>
                 ) : hubs.length === 0 ? (
@@ -275,8 +277,8 @@ export default function HubsPage() {
                         variant="plain"
                         icon={<Users size={26} />}
                         color={COLORS.info}
-                        title={activeTab === 'joined' ? "You haven't joined any hubs yet" : 'No hubs found'}
-                        description={activeTab === 'joined' ? 'Discover communities to join' : 'Try a different search'}
+                        title={activeTab === 'joined' ? i18n.t("hub:list.noneJoined") : i18n.t("hub:list.noHubsFound")}
+                        description={activeTab === 'joined' ? i18n.t("hub:list.discoverHint") : i18n.t("hub:profile.tryDifferentSearch")}
                         action={
                             activeTab === 'joined' ? (
                                 <button
@@ -284,7 +286,7 @@ export default function HubsPage() {
                                     onClick={() => setActiveTab('discovery')}
                                     className="px-5 py-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 transition-colors"
                                 >
-                                    <span className="text-xs font-bold text-indigo-400 tracking-wide">Browse Hubs</span>
+                                    <span className="text-xs font-bold text-primary-foreground tracking-wide">{i18n.t("hub:list.browseHubs")}</span>
                                 </button>
                             ) : undefined
                         }
@@ -292,7 +294,7 @@ export default function HubsPage() {
                 ) : (
                     <>
                         {/* Desktop gets a card grid; the mobile single column is the sm-and-below case. */}
-                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                             {hubs.map((item, index) => (
                                 <HubCard
                                     key={`${item.id}-${index}`}
@@ -314,7 +316,7 @@ export default function HubsPage() {
 
                         {hubsQuery.isFetchingNextPage && (
                             <div className="py-6 flex items-center justify-center">
-                                <Loader2 size={20} className="animate-spin text-indigo-400" />
+                                <Loader2 size={20} className="animate-spin text-primary-foreground" />
                             </div>
                         )}
                     </>
@@ -327,20 +329,20 @@ export default function HubsPage() {
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-5 animate-fade-in"
                     role="dialog"
                     aria-modal="true"
-                    aria-label="Create New Hub"
+                    aria-label={i18n.t("hub:list.createNewHub")}
                 >
-                    <button type="button" aria-label="Close" className="absolute inset-0 cursor-default" onClick={() => setIsModalOpen(false)} />
+                    <button type="button" aria-label={i18n.t("common:close")} className="absolute inset-0 cursor-default" onClick={() => setIsModalOpen(false)} />
 
                     <form
                         onSubmit={handleCreateHub}
-                        className="relative bg-[#0D1525] rounded-3xl p-6 w-full max-w-md border border-white/[0.06] animate-scale-in max-h-[90vh] overflow-y-auto"
+                        className="relative bg-[#0D1525] rounded-2xl p-6 w-full max-w-md border border-white/[0.06] animate-scale-in max-h-[90vh] overflow-y-auto"
                     >
                         <div className="flex flex-row justify-between items-center mb-5">
-                            <h2 className="text-xl font-black text-white">Create New Hub</h2>
+                            <h2 className="text-xl font-semibold text-white">{i18n.t("hub:list.createNewHub")}</h2>
                             <button
                                 type="button"
                                 onClick={() => setIsModalOpen(false)}
-                                aria-label="Close"
+                                aria-label={i18n.t("common:close")}
                                 className="w-8 h-8 rounded-xl bg-white/[0.05] flex items-center justify-center text-slate-500 hover:text-foreground transition-colors"
                             >
                                 <X size={18} />
@@ -351,12 +353,11 @@ export default function HubsPage() {
 
                         <div className="mb-4">
                             <label htmlFor="hub-name" className="block text-xs font-semibold text-slate-500 uppercase tracking-widest mb-2">
-                                Hub Name
-                            </label>
+                                {i18n.t("hub:list.hubName")}{' '}</label>
                             <input
                                 id="hub-name"
                                 className="w-full bg-white/[0.03] p-3.5 rounded-2xl text-white border border-white/[0.06] text-sm outline-none placeholder:text-[#334155] focus:border-primary/40 transition-colors"
-                                placeholder="e.g. Pro Players Guild"
+                                placeholder={i18n.t("hub:list.hubNamePlaceholder")}
                                 value={hubName}
                                 onChange={e => setHubName(e.target.value)}
                             />
@@ -364,12 +365,11 @@ export default function HubsPage() {
 
                         <div className="mb-5">
                             <label htmlFor="hub-description" className="block text-xs font-semibold text-slate-500 uppercase tracking-widest mb-2">
-                                Description
-                            </label>
+                                {i18n.t("hub:list.description")}{' '}</label>
                             <textarea
                                 id="hub-description"
                                 className="w-full bg-white/[0.03] p-3.5 rounded-2xl text-white border border-white/[0.06] text-sm h-24 resize-none outline-none placeholder:text-[#334155] focus:border-primary/40 transition-colors"
-                                placeholder="Describe your community..."
+                                placeholder={i18n.t("hub:list.descriptionPlaceholder")}
                                 value={hubDescription}
                                 onChange={e => setHubDescription(e.target.value)}
                             />
@@ -377,7 +377,7 @@ export default function HubsPage() {
 
                         <div className="h-px bg-white/5 mb-5" />
 
-                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-2">Privacy</p>
+                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-2">{i18n.t("hub:list.privacy")}</p>
                         <div className="bg-white/[0.03] p-4 rounded-2xl border border-white/[0.06]">
                             <div className="flex flex-row items-center justify-between gap-3">
                                 <div className="flex flex-row items-center gap-3 flex-1 min-w-0">
@@ -390,9 +390,9 @@ export default function HubsPage() {
                                         {hubIsPublic ? <Globe size={18} /> : <Lock size={18} />}
                                     </span>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-white font-bold text-sm">{hubIsPublic ? 'Public Hub' : 'Private Hub'}</p>
+                                        <p className="text-white font-bold text-sm">{hubIsPublic ? i18n.t("hub:list.publicHub") : i18n.t("hub:list.privateHub")}</p>
                                         <p className="text-slate-500 text-xs mt-0.5">
-                                            {hubIsPublic ? 'Anyone can follow this hub' : 'Members need approval to join'}
+                                            {hubIsPublic ? i18n.t("hub:list.publicHint") : i18n.t("hub:list.privateHint")}
                                         </p>
                                     </div>
                                 </div>
@@ -401,13 +401,13 @@ export default function HubsPage() {
                                     onValueChange={setHubIsPublic}
                                     activeColor="#10B981"
                                     inactiveColor="#F59E0B"
-                                    label="Public hub"
+                                    label={i18n.t("hub:list.publicHub")}
                                 />
                             </div>
                         </div>
 
                         <Button type="submit" className="mt-6 w-full" loading={isCreating} disabled={!hubName.trim()}>
-                            <span className="text-white font-bold">Create Hub</span>
+                            <span className="text-white font-bold">{i18n.t("hub:list.createHub")}</span>
                         </Button>
                     </form>
                 </div>
@@ -420,7 +420,7 @@ export default function HubsPage() {
                 type="error"
                 title={errorModal?.title ?? ''}
                 message={errorModal?.message ?? ''}
-                buttonText="Got It"
+                buttonText={i18n.t("hub:list.gotIt")}
             />
         </div>
     );

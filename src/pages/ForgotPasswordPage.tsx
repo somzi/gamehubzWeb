@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -13,18 +15,19 @@ const friendlyForgotError = (raw: string): string => {
     const msg = raw.toLowerCase();
 
     if (msg.includes('userentity') || msg.includes('not found') || msg.includes('does not exist')) {
-        return 'We could not find an account with that email address.';
+        return i18n.t('auth:forgot.accountNotFound');
     }
     if (msg.includes('email') && msg.includes('empty')) {
-        return 'Please enter your email address.';
+        return i18n.t('auth:forgot.emailEmpty');
     }
 
-    return 'Could not send the reset code. Please check the email and try again.';
+    return i18n.t('auth:forgot.sendFailed');
 };
 
 /** Web port of gamehubz-mobile/src/screens/ForgotPasswordScreen.tsx. */
 export default function ForgotPasswordPage() {
-    useDocumentTitle('Forgot Password');
+    useTranslation('auth');
+    useDocumentTitle(i18n.t("auth:forgot.title"));
     const navigate = useNavigate();
     const [email, setEmail] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -40,13 +43,13 @@ export default function ForgotPasswordPage() {
         e.preventDefault();
 
         if (!email.trim()) {
-            setError('Please enter your email address');
+            setError(i18n.t('auth:forgot.enterEmail'));
             return;
         }
 
         // Basic email regex
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            setError('Please enter a valid email address');
+            setError(i18n.t('auth:forgot.enterValidEmail'));
             return;
         }
 
@@ -70,7 +73,7 @@ export default function ForgotPasswordPage() {
                 const parsed = getErrorMessage(text);
                 setStatusModalConfig({
                     type: 'error',
-                    title: 'Request Failed',
+                    title: i18n.t('auth:forgot.requestFailed'),
                     message: friendlyForgotError(parsed),
                 });
                 setShowStatusModal(true);
@@ -78,8 +81,8 @@ export default function ForgotPasswordPage() {
         } catch {
             setStatusModalConfig({
                 type: 'error',
-                title: 'Network Error',
-                message: 'Failed to connect to the server. Please try again later.',
+                title: i18n.t('auth:networkError'),
+                message: i18n.t('auth:networkErrorMessage'),
             });
             setShowStatusModal(true);
         } finally {
@@ -94,20 +97,19 @@ export default function ForgotPasswordPage() {
                     <MailOpen size={30} />
                 </div>
 
-                <h1 className="text-3xl font-black text-white mb-2 text-center tracking-tight">Reset password</h1>
-                <p className="text-slate-400 text-center px-6 text-[13px] leading-5 max-w-sm">
-                    Enter your email address and we'll send you a 6-digit code to reset your password.
-                </p>
+                <h1 className="text-3xl font-semibold text-white mb-2 text-center tracking-tight">{i18n.t('auth:forgot.title')} </h1>
+                <p className="text-slate-400 text-center px-6 text-[13px] leading-5 max-w-xl">
+                    {i18n.t('auth:forgot.subtitle')} </p>
             </div>
 
             <form
                 onSubmit={handleSendCode}
                 noValidate
-                className="w-full max-w-sm flex flex-col gap-4 bg-white/[0.02] border border-white/[0.05] rounded-3xl p-5"
+                className="w-full max-w-xl flex flex-col gap-4 bg-white/[0.02] border border-white/[0.05] rounded-2xl p-5"
             >
                 <Input
-                    label="EMAIL ADDRESS"
-                    placeholder="your@email.com"
+                    label={i18n.t('auth:emailAddress')}
+                    placeholder={i18n.t('auth:forgot.emailPlaceholder')}
                     value={email}
                     onChange={e => { setEmail(e.target.value); setError(undefined); }}
                     type="email"
@@ -119,7 +121,7 @@ export default function ForgotPasswordPage() {
 
                 <Button type="submit" loading={isLoading} size="lg" className="mt-1 h-14 rounded-2xl shadow-lg shadow-primary/30">
                     <span className="flex flex-row items-center justify-center gap-2">
-                        <span className="text-primary-foreground font-black text-base">Send Reset Code</span>
+                        <span className="text-primary-foreground font-semibold text-base">{i18n.t('auth:forgot.sendResetCode')} </span>
                         <ChevronRight size={16} />
                     </span>
                 </Button>

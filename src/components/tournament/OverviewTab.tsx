@@ -1,3 +1,6 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { PrivateInviteCard } from './PrivateInviteCard';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -25,6 +28,7 @@ import { CollapsibleCard, InfoRow, QuoteBlock } from '../ui/CollapsibleCard';
 import { CountryListModal } from '../modals/CountryListModal';
 import { getCurrencyLabel, parseUtcDate } from '../../lib/utils';
 import { TEAM_LABELS } from '../../lib/teamConstants';
+import { getCountryName } from '../../lib/countries';
 import {
     getBracketSeedingModeLabel,
     getTournamentFormatLabel,
@@ -60,6 +64,7 @@ export function OverviewTab({
     onOpenRegistration,
     onCloseRegistration,
 }: OverviewTabProps) {
+    useTranslation();
     const navigate = useNavigate();
 
     const [isGeneralInfoOpen, setIsGeneralInfoOpen] = useState(true);
@@ -72,6 +77,7 @@ export function OverviewTab({
 
     return (
         <div className="px-4 py-4 pb-12">
+            {tournament.isPrivate && canManage && status < 3 && <PrivateInviteCard tournamentId={tournament.id} tournamentName={tournament.name} />}
             {/* Manager: close registration while it's still open (status 0/1). */}
             {canManage && (status === 0 || status === 1) && (
                 <Button
@@ -80,8 +86,7 @@ export function OverviewTab({
                     onClick={onCloseRegistration}
                     loading={isRegistrationBusy}
                 >
-                    Close Registration
-                </Button>
+                    {i18n.t("tournament:details.closeRegistration")}{' '}</Button>
             )}
 
             {/* Manager: re-open it once closed (status 2). */}
@@ -91,8 +96,7 @@ export function OverviewTab({
                     onClick={onOpenRegistration}
                     loading={isRegistrationBusy}
                 >
-                    Open Registration
-                </Button>
+                    {i18n.t("tournament:details.openRegistration")}{' '}</Button>
             )}
 
             {/* Registration deadline alert */}
@@ -102,10 +106,9 @@ export function OverviewTab({
                         <Timer size={20} />
                     </span>
                     <div className="flex-1 flex flex-col gap-0.5 min-w-0">
-                        <span className="text-[9px] text-slate-500 font-black uppercase tracking-widest">
-                            Registration Deadline
-                        </span>
-                        <span className="text-base font-black text-white">
+                        <span className="text-[9px] text-slate-500 font-semibold uppercase tracking-widest">
+                            {i18n.t("tournament:form.registrationDeadline")}{' '}</span>
+                        <span className="text-base font-semibold text-white">
                             {(() => {
                                 // parseUtcDate, not new Date(): backend timestamps carry no Z suffix, so
                                 // raw parsing reads the UTC clock as local and shows a shifted deadline.
@@ -124,7 +127,7 @@ export function OverviewTab({
                     onClick={() => navigate(`/tournament/${tournament.id}/team`)}
                     className="w-full mb-4 rounded-[24px] overflow-hidden border text-left transition-transform active:scale-[0.99]"
                     style={{
-                        background: 'linear-gradient(to right, #1A233A, #131B2E)',
+                        background: 'linear-gradient(to right, #1A233A, #181B1F)',
                         borderColor: 'rgba(0,229,160,0.3)',
                     }}
                 >
@@ -142,12 +145,11 @@ export function OverviewTab({
                                 <ShieldHalf size={24} />
                             </span>
                             <div className="min-w-0">
-                                <p className="text-white font-black text-lg tracking-wide truncate">
+                                <p className="text-white font-semibold text-lg tracking-wide truncate">
                                     {TEAM_LABELS.MY_TEAM_BUTTON}
                                 </p>
                                 <p className="text-[11px] font-bold tracking-widest uppercase mt-0.5" style={{ color: 'rgba(0,229,160,0.8)' }}>
-                                    Manage Your Roster
-                                </p>
+                                    {i18n.t("tournament:details.manageYourRoster")}{' '}</p>
                             </div>
                         </div>
                         <span className="w-10 h-10 shrink-0 bg-white/5 border border-white/5 rounded-full flex items-center justify-center" style={{ color: '#00E5A0' }}>
@@ -162,14 +164,14 @@ export function OverviewTab({
                 <CollapsibleCard
                     icon={<Info size={17} />}
                     iconColor="#F59E0B"
-                    title="General Info"
+                    title={i18n.t("hub:profile.generalInfo")}
                     isOpen={isGeneralInfoOpen}
                     onToggle={() => setIsGeneralInfoOpen(!isGeneralInfoOpen)}
                 >
                     <InfoRow
                         icon={<Trophy size={15} />}
                         iconColor="#F59E0B"
-                        label="Prize Pool"
+                        label={i18n.t("tournament:form.sectionPrizePool")}
                         value={tournament.prize && Number(tournament.prize) > 0
                             ? `${tournament.prize} ${getCurrencyLabel(tournament.prizeCurrency)}`
                             : 'No Prize'}
@@ -177,13 +179,13 @@ export function OverviewTab({
                     <InfoRow
                         icon={<Users size={15} />}
                         iconColor="#818CF8"
-                        label="Max Players"
-                        value={String(tournament.maxPlayers || 'No Limit')}
+                        label={i18n.t("tournament:details.maxPlayersLabel")}
+                        value={String(tournament.maxPlayers || i18n.t("tournament:details.noLimit"))}
                     />
                     <InfoRow
                         icon={<ListOrdered size={15} />}
                         iconColor="#A78BFA"
-                        label="Format"
+                        label={i18n.t("common:share.statFormat")}
                         value={getTournamentFormatLabel(Number(tournament.format))}
                     />
                     {/* Only once the bracket exists (InProgress / Completed). A started tournament with
@@ -192,21 +194,21 @@ export function OverviewTab({
                         <InfoRow
                             icon={<Network size={15} />}
                             iconColor="#22D3EE"
-                            label="Bracket Draw"
+                            label={i18n.t("bracket:bracketDraw")}
                             value={getBracketSeedingModeLabel(tournament.bracketSeedingMode)}
                         />
                     )}
                     <InfoRow
                         icon={<Gamepad2 size={15} />}
                         iconColor="#34D399"
-                        label="Mode"
+                        label={i18n.t("common:share.statMode")}
                         value={tournament.isTeamTournament ? 'Team' : 'Solo'}
                     />
                     {tournament.isTeamTournament && (
                         <InfoRow
                             icon={<UsersRound size={15} />}
                             iconColor="#F472B6"
-                            label="Team Size"
+                            label={i18n.t("tournament:details.teamSizeLabel")}
                             value={`${tournament.teamSize || '?'}v${tournament.teamSize || '?'}`}
                         />
                     )}
@@ -214,7 +216,7 @@ export function OverviewTab({
                         <InfoRow
                             icon={<Medal size={15} />}
                             iconColor="#FBBF24"
-                            label="Win Condition"
+                            label={i18n.t("tournament:form.winCondition")}
                             value={(tournament.teamWinCondition === 1 || tournament.teamWinCondition === 'AggregateScore')
                                 ? 'Aggregate Score'
                                 : 'Match Wins'}
@@ -223,7 +225,7 @@ export function OverviewTab({
                     <InfoRow
                         icon={<Calendar size={15} />}
                         iconColor="#60A5FA"
-                        label="Start Date"
+                        label={i18n.t("tournament:form.startDatePlain")}
                         value={tournament.startDate
                             ? parseUtcDate(tournament.startDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
                             : 'TBD'}
@@ -233,15 +235,15 @@ export function OverviewTab({
                             <InfoRow
                                 icon={<Flag size={15} />}
                                 iconColor="#34D399"
-                                label="Country"
-                                value={`${tournament.countryFlags?.[0] ? tournament.countryFlags[0] + ' ' : ''}${tournament.countryNames?.[0] ?? countries[0]}`}
+                                label={i18n.t("profile:edit.countryLabel")}
+                                value={`${tournament.countryFlags?.[0] ? tournament.countryFlags[0] + ' ' : ''}${getCountryName(countries[0], tournament.countryNames?.[0])}`}
                             />
                         ) : (
                             <InfoRow
                                 icon={<Flag size={15} />}
                                 iconColor="#34D399"
-                                label="Countries"
-                                value={`${countries.length} countries`}
+                                label={i18n.t("tournament:details.countriesLabel")}
+                                value={i18n.t('tournament:form.summaryCountries', { count: countries.length })}
                                 onClick={() => setShowCountriesModal(true)}
                             />
                         )
@@ -249,7 +251,7 @@ export function OverviewTab({
                         <InfoRow
                             icon={<Globe size={15} />}
                             iconColor="#34D399"
-                            label="Region"
+                            label={i18n.t("auth:register.regionLabel")}
                             value={getTournamentRegionShort(tournament.region)}
                         />
                     )}
@@ -257,16 +259,16 @@ export function OverviewTab({
                         <InfoRow
                             icon={<Sparkles size={15} />}
                             iconColor="#E879F9"
-                            label="Access"
-                            value={<span className="text-[14px] font-black text-fuchsia-300 truncate">Exclusive members</span>}
+                            label={i18n.t("common:share.statAccess")}
+                            value={<span className="text-[14px] font-semibold text-fuchsia-300 truncate">Exclusive members</span>}
                         />
                     )}
                     {tournament.hubName && tournament.hubId && (
                         <InfoRow
                             icon={<House size={15} />}
                             iconColor="#A5B4FC"
-                            label="Hub"
-                            value={<span className="text-[14px] font-black text-emerald-300 text-right line-clamp-2">{tournament.hubName}</span>}
+                            label={i18n.t("common:shareLinks.hub")}
+                            value={<span className="text-[14px] font-semibold text-emerald-300 text-right line-clamp-2">{tournament.hubName}</span>}
                             onClick={() => navigate(`/hub/${tournament.hubId}`)}
                         />
                     )}
@@ -277,12 +279,12 @@ export function OverviewTab({
                     <CollapsibleCard
                         icon={<ScrollText size={17} />}
                         iconColor="#FBBF24"
-                        title="Description"
+                        title={i18n.t("hub:list.description")}
                         isOpen={isDescriptionOpen}
                         onToggle={() => setIsDescriptionOpen(!isDescriptionOpen)}
                     >
                         <QuoteBlock accentColor="#FBBF24">
-                            {tournament.description || 'Join this competitive tournament and prove your skills to climb the leaderboard.'}
+                            {tournament.description || i18n.t("tournament:details.descriptionFallback")}
                         </QuoteBlock>
                     </CollapsibleCard>
 
@@ -290,12 +292,12 @@ export function OverviewTab({
                     <CollapsibleCard
                         icon={<ShieldCheck size={17} />}
                         iconColor="#A78BFA"
-                        title="Rules & Regulations"
+                        title={i18n.t("tournament:details.rulesTitle")}
                         isOpen={isRulesOpen}
                         onToggle={() => setIsRulesOpen(!isRulesOpen)}
                     >
                         <QuoteBlock accentColor="#A78BFA">
-                            {tournament.rules || '• Fair play is mandatory\n• No toxic behavior\n• Tournament organizers\' decisions are final.'}
+                            {tournament.rules || i18n.t("tournament:details.rulesFallback")}
                         </QuoteBlock>
                     </CollapsibleCard>
                 </div>
@@ -306,7 +308,7 @@ export function OverviewTab({
                 visible={showCountriesModal}
                 onClose={() => setShowCountriesModal(false)}
                 codes={countries}
-                title="Eligible Countries"
+                title={i18n.t("common:ui.eligibleCountries")}
             />
         </div>
     );

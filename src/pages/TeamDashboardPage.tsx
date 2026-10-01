@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -78,6 +80,7 @@ type ConfirmConfig = {
  *    on a deep-linked page would have nowhere to go.
  */
 export default function TeamDashboardPage() {
+    useTranslation();
     const { id: tournamentId = '' } = useParams();
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -104,7 +107,7 @@ export default function TeamDashboardPage() {
     const [isSwappingLineup, setIsSwappingLineup] = useState(false);
     const [lineupSwapError, setLineupSwapError] = useState<string | null>(null);
 
-    useDocumentTitle(team?.teamName || 'Team Dashboard');
+    useDocumentTitle(team?.teamName || i18n.t("team:dashboardTitle"));
 
     // Stands in for mobile's `tournamentStatus` / `teamSize` route params.
     const overviewQuery = useTournamentOverview(tournamentId);
@@ -184,7 +187,7 @@ export default function TeamDashboardPage() {
             setConfirm(null);
         } catch (err) {
             setConfirm(null);
-            setStatusModal({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+            setStatusModal({ type: 'error', title: i18n.t("common:error"), message: getErrorMessage(err) });
         } finally {
             setIsConfirmBusy(false);
         }
@@ -197,7 +200,7 @@ export default function TeamDashboardPage() {
             setTeam(await renameTeam(team.teamId, editedName.trim()));
             setIsEditingName(false);
         } catch (err) {
-            setStatusModal({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+            setStatusModal({ type: 'error', title: i18n.t("common:error"), message: getErrorMessage(err) });
         } finally {
             setIsSavingName(false);
         }
@@ -227,7 +230,7 @@ export default function TeamDashboardPage() {
 
     const handleKickMember = (userId: string, username: string) => setConfirm({
         title: TEAM_LABELS.CONFIRM_KICK_TITLE,
-        message: `${TEAM_LABELS.CONFIRM_KICK_MESSAGE}\n\nPlayer: ${username}`,
+        message: i18n.t("web:copy.playerDetails", { details: TEAM_LABELS.CONFIRM_KICK_MESSAGE, name: username }),
         isDestructive: true,
         onConfirm: () => runConfirmed(async () => {
             if (!team) return;
@@ -241,14 +244,12 @@ export default function TeamDashboardPage() {
     const handleApproveRequest = (requestId: string, username: string) => {
         const landsOnBench = allowReserves && isLineupFull;
         setConfirm({
-            title: 'Add this player?',
-            message: `${username} joins the team${allowReserves
-                ? landsOnBench ? ' on the bench — the lineup is already full.' : ' in the lineup.'
-                : '.'}`,
+            title: i18n.t("team:dashboard.approveTitle"),
+            message: i18n.t(allowReserves ? landsOnBench ? 'team:dashboard.approveMessageBench' : 'team:dashboard.approveMessageLineup' : 'team:dashboard.approveMessagePlain', { username }),
             isDestructive: false,
             onConfirm: () => runConfirmed(async () => {
                 await approveJoinRequest(requestId);
-                setStatusModal({ type: 'success', title: 'Success', message: 'Player approved and added to the team!' });
+                setStatusModal({ type: 'success', title: i18n.t("common:success"), message: i18n.t("team:dashboard.approveSuccess") });
                 await fetchTeam();
                 if (team?.teamId) fetchRequests(team.teamId);
             }),
@@ -256,8 +257,8 @@ export default function TeamDashboardPage() {
     };
 
     const handleRejectRequest = (requestId: string, username: string) => setConfirm({
-        title: 'Decline this request?',
-        message: `${username} won't join the team. They can ask again later.`,
+        title: i18n.t("team:dashboard.declineTitle"),
+        message: i18n.t("team:dashboard.declineMessage", { username: username }),
         isDestructive: true,
         onConfirm: () => runConfirmed(async () => {
             await rejectJoinRequest(requestId);
@@ -298,12 +299,12 @@ export default function TeamDashboardPage() {
             await fetchTeam();
             setStatusModal({
                 type: 'success',
-                title: 'Team Registered!',
-                message: 'Your team has been successfully registered for the tournament.',
+                title: i18n.t("team:dashboard.teamRegisteredTitle"),
+                message: i18n.t("team:dashboard.teamRegisteredMessage"),
                 onDismiss: () => navigate(`/tournament/${tournamentId}`),
             });
         } catch (err) {
-            setStatusModal({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+            setStatusModal({ type: 'error', title: i18n.t("common:error"), message: getErrorMessage(err) });
         } finally {
             setIsRegistering(false);
         }
@@ -314,7 +315,7 @@ export default function TeamDashboardPage() {
         // 'dismissed' is the user closing the share sheet, and 'shared' needs no announcement.
         const result = await shareTeam(team.teamId, team.teamName);
         if (result === 'copied') {
-            setStatusModal({ type: 'success', title: 'Link copied', message: 'The team link is on your clipboard.' });
+            setStatusModal({ type: 'success', title: i18n.t("web:copy.linkCopied"), message: i18n.t("web:copy.clipboardHint") });
         }
     };
 
@@ -325,7 +326,7 @@ export default function TeamDashboardPage() {
                 <PageHeader title={TEAM_LABELS.TEAM_DASHBOARD_TITLE} showBack backTo={`/tournament/${tournamentId}`} />
                 <div className="flex flex-col items-center justify-center py-24">
                     <Loader2 size={32} className="animate-spin" style={{ color: COLORS.team }} />
-                    <p className="text-slate-400 mt-4">Loading team...</p>
+                    <p className="text-slate-400 mt-4">{i18n.t("team:dashboard.loadingTeam")}</p>
                 </div>
             </div>
         );
@@ -337,8 +338,8 @@ export default function TeamDashboardPage() {
                 <PageHeader title={TEAM_LABELS.TEAM_DASHBOARD_TITLE} showBack backTo={`/tournament/${tournamentId}`} />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
                     <AlertCircle size={48} className="text-destructive" />
-                    <p className="text-red-400 mt-4 text-center font-medium">{error || 'Team not found'}</p>
-                    <Button onClick={fetchTeam} className="mt-6">Retry</Button>
+                    <p className="text-red-400 mt-4 text-center font-medium">{error || i18n.t("team:dashboard.teamNotFound")}</p>
+                    <Button onClick={fetchTeam} className="mt-6">{i18n.t("common:retry")}</Button>
                 </div>
             </div>
         );
@@ -352,10 +353,10 @@ export default function TeamDashboardPage() {
     })();
 
     const tabs: PremiumTabItem[] = [
-        { value: 'members', label: 'Members', icon: <Users size={12} /> },
+        { value: 'members', label: i18n.t("team:membersLabel"), icon: <Users size={12} /> },
         ...(showRequestsTab ? [{
             value: 'requests',
-            label: 'Requests',
+            label: i18n.t("team:dashboard.requests"),
             icon: <Hourglass size={12} />,
             badge: joinRequests.length || undefined,
         } as PremiumTabItem] : []),
@@ -393,31 +394,29 @@ export default function TeamDashboardPage() {
                     <div className="flex flex-row items-center gap-2 flex-wrap">
                         <span className="font-bold text-[15px] text-white truncate">{memberUsername}</span>
                         {isCurrentUser && (
-                            <span className="bg-white/10 px-2 py-0.5 rounded-full text-[9px] text-slate-300 font-black uppercase tracking-wider">
-                                You
-                            </span>
+                            <span className="bg-white/10 px-2 py-0.5 rounded-full text-[9px] text-slate-300 font-semibold uppercase tracking-wider">
+                                {i18n.t("team:dashboard.you")}{' '}</span>
                         )}
                         {onBench && (
                             <span
-                                className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider"
+                                className="px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-wider"
                                 style={{
                                     backgroundColor: 'rgba(129,140,248,0.14)',
                                     border: '1px solid rgba(129,140,248,0.28)',
                                     color: '#A5B4FC',
                                 }}
                             >
-                                Reserve
-                            </span>
+                                {i18n.t("team:dashboard.reserve")}{' '}</span>
                         )}
                     </div>
                     {memIsCaptain ? (
                         <span className="flex flex-row items-center gap-1 mt-1 text-warning">
                             <ShieldCheck size={11} />
-                            <span className="text-[10px] font-black uppercase tracking-wider">{TEAM_LABELS.CAPTAIN_BADGE}</span>
+                            <span className="text-[10px] font-semibold uppercase tracking-wider">{TEAM_LABELS.CAPTAIN_BADGE}</span>
                         </span>
                     ) : (
                         <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                            {onBench ? 'Not playing' : allowReserves ? 'In the lineup' : 'Player'}
+                            {onBench ? i18n.t("team:dashboard.notPlaying") : allowReserves ? i18n.t("team:dashboard.inTheLineup") : i18n.t("team:dashboard.player")}
                         </p>
                     )}
                 </div>
@@ -435,7 +434,7 @@ export default function TeamDashboardPage() {
                         }}
                     >
                         <Repeat size={15} />
-                        <span className="text-[11px] font-black uppercase tracking-wider">Sub in</span>
+                        <span className="text-[11px] font-semibold uppercase tracking-wider">{i18n.t("team:dashboard.subIn")}</span>
                     </button>
                 )}
 
@@ -444,7 +443,7 @@ export default function TeamDashboardPage() {
                     <button
                         type="button"
                         onClick={() => handleKickMember(memberId, memberUsername)}
-                        aria-label={`Remove ${memberUsername}`}
+                        aria-label={i18n.t("web:copy.removeNamed", { name: memberUsername })}
                         className="w-9 h-9 shrink-0 rounded-xl bg-red-500/10 flex items-center justify-center border border-red-500/20 text-destructive hover:opacity-80 transition-opacity"
                     >
                         <X size={18} />
@@ -470,7 +469,7 @@ export default function TeamDashboardPage() {
     const sectionHeader = (icon: React.ReactNode, title: string, accent: string, note?: string) => (
         <div key={`hdr-${title}`} className="flex flex-row items-center gap-2 mt-1 mb-0.5" style={{ color: accent }}>
             {icon}
-            <span className="text-[11px] font-black uppercase tracking-widest">{title}</span>
+            <span className="text-[11px] font-semibold uppercase tracking-widest">{title}</span>
             {note ? <span className="text-[10px] font-semibold text-slate-600">{note}</span> : null}
         </div>
     );
@@ -494,7 +493,7 @@ export default function TeamDashboardPage() {
                     <button
                         type="button"
                         onClick={handleShare}
-                        aria-label="Share team"
+                        aria-label={i18n.t("team:dashboard.shareTeam")}
                         className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-foreground hover:bg-white/10 transition-colors"
                     >
                         <Share2 size={18} />
@@ -507,7 +506,7 @@ export default function TeamDashboardPage() {
                 <div className="lg:w-96 shrink-0 lg:sticky lg:top-5 flex flex-col gap-4">
                     {/* ── Hero ── */}
                     <div
-                        className="rounded-[28px] border border-white/[0.06] p-5"
+                        className="rounded-2xl border border-white/[0.06] p-5"
                         style={{ background: 'linear-gradient(to bottom right, #18273F, #0F1A2E)' }}
                     >
                         {isEditingName ? (
@@ -523,7 +522,7 @@ export default function TeamDashboardPage() {
                                     type="button"
                                     onClick={handleSaveName}
                                     disabled={isSavingName}
-                                    aria-label="Save team name"
+                                    aria-label={i18n.t("web:copy.saveTeamName")}
                                     className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center"
                                     style={{ backgroundColor: COLORS.team, color: COLORS.teamForeground }}
                                 >
@@ -532,7 +531,7 @@ export default function TeamDashboardPage() {
                                 <button
                                     type="button"
                                     onClick={() => setIsEditingName(false)}
-                                    aria-label="Cancel rename"
+                                    aria-label={i18n.t("web:copy.cancelRename")}
                                     className="w-11 h-11 shrink-0 rounded-2xl bg-white/5 flex items-center justify-center border border-white/10 text-slate-400"
                                 >
                                     <X size={22} />
@@ -542,7 +541,7 @@ export default function TeamDashboardPage() {
                             <>
                                 <div className="flex flex-row items-center gap-4">
                                     <span
-                                        className="w-[60px] h-[60px] shrink-0 rounded-[20px] flex items-center justify-center text-2xl font-black"
+                                        className="w-[60px] h-[60px] shrink-0 rounded-[20px] flex items-center justify-center text-2xl font-semibold"
                                         style={{
                                             background: 'linear-gradient(to bottom right, #00E5A0, #0AA6C9)',
                                             color: COLORS.teamForeground,
@@ -552,14 +551,14 @@ export default function TeamDashboardPage() {
                                     </span>
 
                                     <div className="flex-1 min-w-0">
-                                        <h2 className="text-2xl font-black text-white line-clamp-2">{team.teamName}</h2>
+                                        <h2 className="text-2xl font-semibold text-white line-clamp-2">{team.teamName}</h2>
                                         <div
                                             className="flex flex-row items-center gap-1.5 mt-1.5"
                                             style={{ color: isCaptain ? COLORS.warning : '#64748B' }}
                                         >
                                             {isCaptain ? <ShieldCheck size={12} /> : <UserIcon size={12} />}
-                                            <span className="text-[11px] font-black uppercase tracking-widest">
-                                                {isCaptain ? 'Captain' : 'Member'}
+                                            <span className="text-[11px] font-semibold uppercase tracking-widest">
+                                                {isCaptain ? i18n.t("team:captainBadge") : i18n.t("team:dashboard.member")}
                                             </span>
                                         </div>
                                     </div>
@@ -568,7 +567,7 @@ export default function TeamDashboardPage() {
                                         <button
                                             type="button"
                                             onClick={() => { setEditedName(team.teamName || ''); setIsEditingName(true); }}
-                                            aria-label="Rename team"
+                                            aria-label={i18n.t("web:copy.renameTeam")}
                                             className="w-10 h-10 shrink-0 rounded-2xl bg-white/[0.06] flex items-center justify-center border border-white/10 text-slate-400 hover:opacity-80 transition-opacity"
                                         >
                                             <Pencil size={16} />
@@ -581,11 +580,11 @@ export default function TeamDashboardPage() {
                                     <div className="flex flex-row items-center justify-between mb-2.5">
                                         <span className="flex flex-row items-center gap-1.5 text-slate-500">
                                             <Users size={13} />
-                                            <span className="text-[11px] font-black uppercase tracking-widest">
-                                                {allowReserves ? 'Lineup' : 'Roster'}
+                                            <span className="text-[11px] font-semibold uppercase tracking-widest">
+                                                {allowReserves ? i18n.t("team:dashboard.lineup") : i18n.t("team:dashboard.roster")}
                                             </span>
                                         </span>
-                                        <span className="text-[13px] font-black">
+                                        <span className="text-[13px] font-semibold">
                                             <span style={{ color: isLineupFull ? COLORS.team : COLORS.warning }}>{starterCount}</span>
                                             <span className="text-slate-500"> / {actualTeamSize}</span>
                                         </span>
@@ -610,12 +609,11 @@ export default function TeamDashboardPage() {
                                             <div className="flex flex-row items-center justify-between mb-2">
                                                 <span className="flex flex-row items-center gap-1.5 text-slate-500">
                                                     <Users size={13} />
-                                                    <span className="text-[11px] font-black uppercase tracking-widest">Bench</span>
-                                                    <span className="px-1.5 py-[1px] rounded-full bg-white/[0.06] text-[8px] font-black uppercase tracking-wider text-slate-400">
-                                                        Optional
-                                                    </span>
+                                                    <span className="text-[11px] font-semibold uppercase tracking-widest">{i18n.t("team:dashboard.bench")}</span>
+                                                    <span className="px-1.5 py-[1px] rounded-full bg-white/[0.06] text-[8px] font-semibold uppercase tracking-wider text-slate-400">
+                                                        {i18n.t("team:dashboard.optional")}{' '}</span>
                                                 </span>
-                                                <span className="text-[13px] font-black">
+                                                <span className="text-[13px] font-semibold">
                                                     <span style={{ color: '#818CF8' }}>{reserveMembers.length}</span>
                                                     <span className="text-slate-500"> / {maxReserves}</span>
                                                 </span>
@@ -647,12 +645,12 @@ export default function TeamDashboardPage() {
                         isRegistrationAccepted ? (
                             <div className="w-full bg-primary/10 p-4 rounded-2xl border border-primary/20 flex flex-row justify-center gap-2 items-center text-primary">
                                 <ShieldCheck size={20} />
-                                <span className="font-black uppercase tracking-widest text-sm">Accepted</span>
+                                <span className="font-semibold uppercase tracking-widest text-sm">{i18n.t("team:dashboard.accepted")}</span>
                             </div>
                         ) : isAlreadyRegistered ? (
                             <div className="w-full bg-warning/10 p-4 rounded-2xl border border-warning/20 flex flex-row justify-center gap-2 items-center text-warning">
                                 <Hourglass size={20} />
-                                <span className="font-black uppercase tracking-widest text-sm">Registered – Pending Approval</span>
+                                <span className="font-semibold uppercase tracking-widest text-sm">{i18n.t("team:dashboard.registeredPending")}</span>
                             </div>
                         ) : (
                             <button
@@ -667,7 +665,7 @@ export default function TeamDashboardPage() {
                                 }}
                             >
                                 {isRegistering ? <Loader2 size={18} className="animate-spin" /> : <Rocket size={18} />}
-                                <span className="font-black text-[15px]">{TEAM_LABELS.REGISTER_TEAM_BUTTON}</span>
+                                <span className="font-semibold text-[15px]">{TEAM_LABELS.REGISTER_TEAM_BUTTON}</span>
                             </button>
                         )
                     )}
@@ -675,7 +673,7 @@ export default function TeamDashboardPage() {
                     {/* ── Danger Zone ── */}
                     {isRegistrationPhase && (
                         <div className="mt-3">
-                            <p className="text-[10px] font-black uppercase tracking-[2px] text-slate-600 mb-3 ml-1">Danger Zone</p>
+                            <p className="text-[10px] font-semibold uppercase tracking-[2px] text-slate-600 mb-3 ml-1">{i18n.t("team:dashboard.dangerZone")}</p>
                             <div className="flex flex-col gap-2.5">
                                 <button
                                     type="button"
@@ -717,26 +715,26 @@ export default function TeamDashboardPage() {
                     {activeTab === 'members' && (
                         <div className="flex flex-col gap-2">
                             {allMembers.length === 0 ? (
-                                <div className="bg-card/50 p-8 rounded-3xl border border-white/5 flex flex-col items-center justify-center text-[#71717A]">
+                                <div className="bg-card/50 p-8 rounded-2xl border border-white/5 flex flex-col items-center justify-center text-[#71717A]">
                                     <Users size={40} />
-                                    <p className="text-slate-400 mt-3 text-center">No members yet</p>
+                                    <p className="text-slate-400 mt-3 text-center">{i18n.t("team:dashboard.noMembers")}</p>
                                 </div>
                             ) : !allowReserves ? (
                                 // Without reserves the roster IS the lineup, so keep the flat list
                                 // rather than adding an empty second section.
                                 <>
                                     {captainFirst(allMembers).map(m => renderMemberCard(m, false))}
-                                    {renderOpenSlots(actualTeamSize - allMembers.length, 'empty', 'Open slot')}
+                                    {renderOpenSlots(actualTeamSize - allMembers.length, 'empty', i18n.t("team:dashboard.openSlot"))}
                                 </>
                             ) : (
                                 <>
                                     {sectionHeader(<Shield size={13} />, 'Lineup', COLORS.team, `${starterCount}/${actualTeamSize}`)}
                                     {captainFirst(starterMembers).map(m => renderMemberCard(m, false))}
-                                    {renderOpenSlots(actualTeamSize - starterCount, 'empty-starter', 'Open lineup slot')}
+                                    {renderOpenSlots(actualTeamSize - starterCount, 'empty-starter', i18n.t("team:dashboard.openLineupSlot"))}
 
                                     {sectionHeader(<Users size={13} />, 'Bench', '#818CF8', maxReserves > 0 ? `${reserveMembers.length}/${maxReserves}` : undefined)}
                                     {captainFirst(reserveMembers).map(m => renderMemberCard(m, true))}
-                                    {renderOpenSlots(maxReserves - reserveMembers.length, 'empty-bench', 'Open bench slot')}
+                                    {renderOpenSlots(maxReserves - reserveMembers.length, 'empty-bench', i18n.t("team:dashboard.openBenchSlot"))}
                                 </>
                             )}
                         </div>
@@ -749,9 +747,9 @@ export default function TeamDashboardPage() {
                                     <Loader2 size={20} className="animate-spin text-warning" />
                                 </div>
                             ) : joinRequests.length === 0 ? (
-                                <div className="bg-card/50 p-8 rounded-3xl border border-white/5 flex flex-col items-center justify-center text-[#71717A]">
+                                <div className="bg-card/50 p-8 rounded-2xl border border-white/5 flex flex-col items-center justify-center text-[#71717A]">
                                     <Mail size={40} />
-                                    <p className="text-slate-400 mt-3 text-center">No join requests yet</p>
+                                    <p className="text-slate-400 mt-3 text-center">{i18n.t("team:dashboard.noJoinRequests")}</p>
                                 </div>
                             ) : (
                                 joinRequests.map((req, idx) => {
@@ -767,14 +765,14 @@ export default function TeamDashboardPage() {
                                                 <p className="font-bold text-base text-white truncate">{reqUsername}</p>
                                                 <span className="flex flex-row items-center gap-1 mt-0.5 text-warning">
                                                     <UserPlus size={11} />
-                                                    <span className="text-[10px] font-bold">Wants to join</span>
+                                                    <span className="text-[10px] font-bold">{i18n.t("team:dashboard.wantsToJoin")}</span>
                                                 </span>
                                             </div>
                                             <div className="flex flex-row items-center gap-2 shrink-0">
                                                 <button
                                                     type="button"
                                                     onClick={() => handleRejectRequest(requestId, reqUsername)}
-                                                    aria-label={`Decline ${reqUsername}`}
+                                                    aria-label={i18n.t("web:copy.declineNamed", { name: reqUsername })}
                                                     className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center border border-red-500/20 text-destructive hover:opacity-80 transition-opacity"
                                                 >
                                                     <X size={18} />
@@ -782,7 +780,7 @@ export default function TeamDashboardPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => handleApproveRequest(requestId, reqUsername)}
-                                                    aria-label={`Approve ${reqUsername}`}
+                                                    aria-label={i18n.t("web:copy.approveNamed", { name: reqUsername })}
                                                     className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20 text-primary hover:opacity-80 transition-opacity"
                                                 >
                                                     <Check size={18} />

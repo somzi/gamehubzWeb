@@ -1,11 +1,16 @@
+import i18n, { dateLocale } from '../../i18n';
 import { Fragment, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CalendarDays, Clock } from 'lucide-react';
 import { BracketMatch, teamProgressFrom } from './BracketMatch';
 import { BracketZoomControls } from './BracketZoomControls';
+import { SeriesFormatChip, roundSeriesFormat } from './SeriesFormatChip';
 import {
     BASE_GAP,
+    CARD_OVERHANG,
     CONNECTOR_W,
+    FORMAT_ROW_H,
     HEADER_H,
     LINE_DEFAULT,
     LINE_MY_PATH,
@@ -49,9 +54,9 @@ interface LosersBracketProps {
 // of the structure (a 5-player bracket has no LB R1 to show), and we don't want a collapse
 // to push every later round's label up by one.
 function getLbRoundLabel(roundNumber: number, maxRoundNumber: number): string {
-    if (roundNumber === maxRoundNumber) return 'LB Final';
-    if (roundNumber === maxRoundNumber - 1) return 'LB Semifinal';
-    return `LB Round ${roundNumber}`;
+    if (roundNumber === maxRoundNumber) return i18n.t('bracket:card.lbFinal');
+    if (roundNumber === maxRoundNumber - 1) return i18n.t('bracket:card.lbSemifinal');
+    return i18n.t('bracket:card.lbRound', { n: roundNumber });
 }
 
 /** Web port of gamehubz-mobile/src/components/bracket/LosersBracket.tsx. */
@@ -66,11 +71,18 @@ export function LosersBracket({
     isTeamTournament,
     headerLeft,
 }: LosersBracketProps) {
+    const { t } = useTranslation('bracket');
     const roundCount = rounds?.length ?? 0;
     const maxRoundNumber = roundCount ? Math.max(...rounds.map(r => r.roundNumber)) : 0;
     const contentWidth = roundCount * MATCH_W + Math.max(0, roundCount - 1) * CONNECTOR_W;
 
     const { containerRef, scale, zoomIn, zoomOut } = useBracketZoom(contentWidth, 0.85);
+
+    // Best-of caption per round. It belongs in the header rather than on the cards, which sit in
+    // fixed MATCH_H slots and would collide with each other if they grew.
+    const roundFormats = useMemo(() => (rounds ?? []).map(r => roundSeriesFormat(r.matches)), [rounds]);
+    // One height for every column, so cards across rounds stay on the same baseline.
+    const headerH = HEADER_H + (roundFormats.some(Boolean) ? FORMAT_ROW_H : 0);
 
     // Match lookup, used by the path tracer.
     const matchById = useMemo(() => {
@@ -113,7 +125,7 @@ export function LosersBracket({
                 pos[m.id] = {
                     roundIdx,
                     top,
-                    centerY: HEADER_H + top + MATCH_H / 2,
+                    centerY: headerH + top + MATCH_H / 2,
                     rightX: roundIdx * P + MATCH_W,
                     leftX: roundIdx * P,
                 };
@@ -123,10 +135,10 @@ export function LosersBracket({
         });
 
         return { pos, areaH };
-    }, [rounds]);
+    }, [rounds, headerH]);
 
-    const totalH = layout.areaH;
-    const contentHeight = HEADER_H + totalH;
+    const totalH = layout.areaH + CARD_OVERHANG;
+    const contentHeight = headerH + totalH;
 
     const myPathIds = useMemo(
         () => traceMyPath(rounds ?? [], matchById, currentUserId, currentUsername),
@@ -198,7 +210,7 @@ export function LosersBracket({
                     return (
                         <Fragment key={round.roundNumber}>
                             <div style={{ width: MATCH_W }}>
-                                <div className="flex flex-col items-center justify-end pb-2.5" style={{ height: HEADER_H }}>
+                                <div className="flex flex-col items-center justify-end pb-2.5" style={{ height: headerH }}>
                                     <div className="flex flex-row items-center gap-1.5">
                                         <span
                                             className="flex flex-row items-center gap-1.5 px-3 py-1.5 rounded-full border"
@@ -233,7 +245,7 @@ export function LosersBracket({
                                             <button
                                                 type="button"
                                                 onClick={() => onEditDeadline?.(round)}
-                                                aria-label={`Edit ${label} schedule`}
+                                                aria-label={`${t('card.editSchedule')} · ${label}`}
                                                 className="w-7 h-7 rounded-full flex items-center justify-center"
                                                 style={{
                                                     backgroundColor: 'rgba(244,63,94,0.1)',
@@ -249,11 +261,18 @@ export function LosersBracket({
                                         <div className="flex flex-row items-center gap-1 mt-1">
                                             <Clock size={9} style={{ color: '#F87171' }} />
                                             <span className="text-[9px] font-semibold" style={{ color: '#F87171' }}>
-                                                {parseUtcDate(round.roundDeadline).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                                                {parseUtcDate(round.roundDeadline).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })}
                                                 {' '}
-                                                {parseUtcDate(round.roundDeadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
+                                                {parseUtcDate(round.roundDeadline).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', hour12: false })}
                                             </span>
                                         </div>
+                                    )}
+                                    {roundFormats[roundIdx] && (
+                                        <SeriesFormatChip
+                                            format={roundFormats[roundIdx]!}
+                                            isTeamTournament={isTeamTournament}
+                                            style={{ marginTop: 4 }}
+                                        />
                                     )}
                                 </div>
 

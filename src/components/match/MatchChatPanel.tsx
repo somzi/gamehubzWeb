@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import type { HubConnection } from '@microsoft/signalr';
@@ -44,6 +46,7 @@ export function MatchChatPanel({
     avatarsByUserId = {},
     readOnly = false,
 }: MatchChatPanelProps) {
+    useTranslation();
     const { user } = useAuth();
     const { refresh: refreshBadges } = useBadges();
     const [comments, setComments] = useState<MatchComment[]>([]);
@@ -281,8 +284,7 @@ export function MatchChatPanel({
                                 <Loader2 size={16} className="animate-spin text-primary" />
                             ) : (
                                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest hover:text-slate-300 transition-colors">
-                                    Load earlier messages
-                                </span>
+                                    {i18n.t("match:chat.loadEarlier")}{' '}</span>
                             )}
                         </button>
                     )}
@@ -308,14 +310,13 @@ export function MatchChatPanel({
                                 <div className={cn('flex flex-col min-w-0', isMyComment ? 'items-end' : 'items-start')}>
                                     <div className="flex flex-row items-center gap-2 mb-1 px-1">
                                         {!isMyComment && (
-                                            <span className="font-black text-[10px] uppercase tracking-tighter text-primary">
+                                            <span className="font-semibold text-[10px] uppercase tracking-tighter text-primary">
                                                 {comment.userNickname}
                                             </span>
                                         )}
                                         {isAdminMessage && !isMyComment && (
-                                            <span className="bg-warning/15 px-1.5 py-0.5 rounded-full border border-warning/25 text-[8px] font-black text-warning uppercase tracking-widest">
-                                                Admin
-                                            </span>
+                                            <span className="bg-warning/15 px-1.5 py-0.5 rounded-full border border-warning/25 text-[8px] font-semibold text-warning uppercase tracking-widest">
+                                                {i18n.t("match:card.admin")}{' '}</span>
                                         )}
                                         <span className="text-[9px] font-bold text-slate-500">{formatCommentTime(comment.sentAt)}</span>
                                     </div>
@@ -325,7 +326,7 @@ export function MatchChatPanel({
                                 {isMyComment && (
                                     <PlayerAvatar
                                         src={user?.avatarUrl}
-                                        name={user?.username || 'You'}
+                                        name={user?.username || i18n.t("match:insights.you")}
                                         size="sm"
                                         className="w-7 h-7 shrink-0"
                                     />
@@ -339,8 +340,8 @@ export function MatchChatPanel({
                     <span className="w-14 h-14 rounded-full bg-white/[0.03] border border-white/10 flex items-center justify-center mb-3 text-slate-600">
                         <MessageCircle size={24} />
                     </span>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">No messages yet</p>
-                    <p className="text-[11px] text-slate-600 mt-1">Say hi to get the conversation going.</p>
+                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{i18n.t("match:card.noMessagesYet")}</p>
+                    <p className="text-[11px] text-slate-600 mt-1">{i18n.t("match:chatPanel.sayHi")}</p>
                 </div>
             )}
 
@@ -350,8 +351,7 @@ export function MatchChatPanel({
                     <span className="flex flex-row items-center gap-2 px-4 py-2.5 rounded-full bg-white/[0.03] border border-white/10">
                         <Lock size={13} className="text-slate-500" />
                         <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-                            Match completed — chat is read-only
-                        </span>
+                            {i18n.t("match:card.chatReadOnly")}{' '}</span>
                     </span>
                 </div>
             ) : (
@@ -360,7 +360,7 @@ export function MatchChatPanel({
                         <textarea
                             ref={inputRef}
                             className="flex-1 min-w-0 bg-transparent px-4 py-3 text-white font-medium outline-none resize-none placeholder:text-slate-500"
-                            placeholder="Type a message..."
+                            placeholder={i18n.t("match:card.typeAMessage")}
                             value={newComment}
                             onChange={e => setNewComment(e.target.value)}
                             onKeyDown={e => {
@@ -379,7 +379,7 @@ export function MatchChatPanel({
                             type="button"
                             onClick={handleSend}
                             disabled={!newComment.trim() || isSending}
-                            aria-label="Send message"
+                            aria-label={i18n.t("web:copy.sendMessage")}
                             className={cn(
                                 'w-12 h-12 shrink-0 rounded-full flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-100',
                                 newComment.trim() && !isSending ? 'bg-emerald-500' : 'bg-white/5',

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -37,12 +39,12 @@ const DEFAULT_DISCORD_SETTINGS: DiscordNotificationSettings = {
 };
 
 const DISCORD_EVENTS: { key: keyof DiscordNotificationSettings; label: string; description: string }[] = [
-    { key: 'registrationOpened', label: 'Registration Opened', description: 'A new tournament opens registration' },
-    { key: 'registrationClosed', label: 'Registration Closed', description: 'Registration closes, participants locked in' },
-    { key: 'tournamentStarted', label: 'Tournament Started', description: 'The bracket is drawn and play begins' },
-    { key: 'matchApproved', label: 'Match Approved', description: 'A match result is confirmed' },
-    { key: 'matchReverted', label: 'Match Reverted', description: 'A result is removed or a walkover applied' },
-    { key: 'tournamentFinished', label: 'Tournament Finished', description: 'The champion is decided' },
+    { key: 'registrationOpened', get label() { return i18n.t("hub:discord.eventRegistrationOpened"); }, get description() { return i18n.t("hub:discord.eventRegistrationOpenedDesc"); } },
+    { key: 'registrationClosed', get label() { return i18n.t("hub:discord.eventRegistrationClosed"); }, get description() { return i18n.t("hub:discord.eventRegistrationClosedDesc"); } },
+    { key: 'tournamentStarted', get label() { return i18n.t("hub:discord.eventTournamentStarted"); }, get description() { return i18n.t("hub:discord.eventTournamentStartedDesc"); } },
+    { key: 'matchApproved', get label() { return i18n.t("hub:discord.eventMatchApproved"); }, get description() { return i18n.t("hub:discord.eventMatchApprovedDesc"); } },
+    { key: 'matchReverted', get label() { return i18n.t("hub:discord.eventMatchReverted"); }, get description() { return i18n.t("hub:discord.eventMatchRevertedDesc"); } },
+    { key: 'tournamentFinished', get label() { return i18n.t("hub:discord.eventTournamentFinished"); }, get description() { return i18n.t("hub:discord.eventTournamentFinishedDesc"); } },
 ];
 
 const DISCORD_WEBHOOK_URL_PATTERN = /^https:\/\/(ptb\.|canary\.)?discord(app)?\.com\/api\/webhooks\//i;
@@ -65,7 +67,8 @@ function parseDiscordSettings(json?: string | null): DiscordNotificationSettings
  *  - Webhook and events sit side by side from lg instead of stacking.
  */
 export default function ManageHubDiscordPage() {
-    useDocumentTitle('Discord Integration');
+    useTranslation();
+    useDocumentTitle(i18n.t("hub:discord.title"));
     const { id = '' } = useParams();
     const queryClient = useQueryClient();
 
@@ -95,7 +98,7 @@ export default function ManageHubDiscordPage() {
 
         const trimmed = webhookUrl.trim();
         if (trimmed && !DISCORD_WEBHOOK_URL_PATTERN.test(trimmed)) {
-            setWebhookUrlError('Must start with https://discord.com/api/webhooks/');
+            setWebhookUrlError(i18n.t("hub:discord.webhookMustStartWith"));
             return;
         }
         setWebhookUrlError(null);
@@ -121,20 +124,20 @@ export default function ManageHubDiscordPage() {
                 queryClient.invalidateQueries({ queryKey: hubKeys.detail(id) });
                 setStatusModal({
                     type: 'success',
-                    title: 'Settings Saved',
+                    title: i18n.t("hub:discord.settingsSaved"),
                     message: trimmed
-                        ? 'Tournament announcements will be posted to your Discord channel.'
-                        : 'Discord integration is turned off.',
+                        ? i18n.t("hub:discord.savedOn")
+                        : i18n.t("hub:discord.savedOff"),
                 });
             } else {
                 setStatusModal({
                     type: 'error',
-                    title: 'Save Failed',
-                    message: 'Failed to save Discord settings. Please try again.',
+                    title: i18n.t("hub:discord.saveFailed"),
+                    message: i18n.t("hub:discord.saveFailedMessage"),
                 });
             }
         } catch (error) {
-            setStatusModal({ type: 'error', title: 'Error', message: getErrorMessage(error) });
+            setStatusModal({ type: 'error', title: i18n.t("common:error"), message: getErrorMessage(error) });
         } finally {
             setIsSaving(false);
         }
@@ -143,13 +146,13 @@ export default function ManageHubDiscordPage() {
     if (hubQuery.fetchStatus === 'paused' && !hub) {
         return (
             <div>
-                <PageHeader title="Discord Integration" showBack backTo={`/hub/${id}/manage`} />
+                <PageHeader title={i18n.t("hub:discord.title")} showBack backTo={`/hub/${id}/manage`} />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
-                    <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center mb-4">
+                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
                         <WifiOff size={28} className="text-warning" />
                     </div>
-                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">You appear to be offline</p>
-                    <p className="text-xs text-slate-600 text-center">These settings will load as soon as the connection is back.</p>
+                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                    <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
                 </div>
             </div>
         );
@@ -158,7 +161,7 @@ export default function ManageHubDiscordPage() {
     if (hubQuery.isPending) {
         return (
             <div>
-                <PageHeader title="Discord Integration" showBack backTo={`/hub/${id}/manage`} />
+                <PageHeader title={i18n.t("hub:discord.title")} showBack backTo={`/hub/${id}/manage`} />
                 <div className="flex items-center justify-center py-24">
                     <Loader2 size={32} className="animate-spin" style={{ color: DISCORD_BLURPLE }} />
                 </div>
@@ -169,13 +172,13 @@ export default function ManageHubDiscordPage() {
     if (hubQuery.isError || !hub) {
         return (
             <div>
-                <PageHeader title="Discord Integration" showBack backTo={`/hub/${id}/manage`} />
+                <PageHeader title={i18n.t("hub:discord.title")} showBack backTo={`/hub/${id}/manage`} />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
                     <AlertCircle size={48} className="text-destructive" />
                     <p className="text-destructive mt-4 text-center font-medium">
-                        {hubQuery.error ? getErrorMessage(hubQuery.error) : 'Hub not found'}
+                        {hubQuery.error ? getErrorMessage(hubQuery.error) : i18n.t("hub:profile.hubNotFound")}
                     </p>
-                    <Button onClick={() => hubQuery.refetch()} className="mt-6">Retry</Button>
+                    <Button onClick={() => hubQuery.refetch()} className="mt-6">{i18n.t("common:retry")}</Button>
                 </div>
             </div>
         );
@@ -183,10 +186,10 @@ export default function ManageHubDiscordPage() {
 
     return (
         <div className="pb-12">
-            <PageHeader title="Discord Integration" showBack backTo={`/hub/${id}/manage`} />
+            <PageHeader title={i18n.t("hub:discord.title")} showBack backTo={`/hub/${id}/manage`} />
 
             <div className="px-6 pt-4 max-w-5xl mx-auto">
-                <div className="bg-indigo-500/[0.06] border border-indigo-500/15 rounded-3xl p-5 mb-6">
+                <div className="bg-indigo-500/[0.06] border border-indigo-500/15 rounded-2xl p-5 mb-6">
                     <div className="flex flex-row items-center gap-3">
                         <span
                             className="w-12 h-12 rounded-2xl flex items-center justify-center bg-indigo-500/15 shrink-0"
@@ -195,24 +198,21 @@ export default function ManageHubDiscordPage() {
                             <MessageCircle size={24} />
                         </span>
                         <div className="flex-1 min-w-0">
-                            <p className="text-white font-black text-base">Hub Announcements</p>
+                            <p className="text-white font-semibold text-base">{i18n.t("hub:discord.hubAnnouncements")}</p>
                             <p className="text-slate-400 text-xs mt-0.5 leading-4">
-                                Post tournament updates from this hub straight into your Discord server.
-                            </p>
+                                {i18n.t("hub:discord.hubAnnouncementsHint")}{' '}</p>
                         </div>
                     </div>
                 </div>
 
                 <div className="grid gap-6 lg:grid-cols-2 items-start">
                     <section>
-                        <SectionLabel icon={<Link2 size={15} />} title="Webhook" color={DISCORD_BLURPLE} />
-                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl p-4">
+                        <SectionLabel icon={<Link2 size={15} />} title={i18n.t("hub:discord.sectionWebhook")} color={DISCORD_BLURPLE} />
+                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl p-4">
                             <label htmlFor="discord-webhook" className="block text-white font-bold text-sm mb-1">
-                                Webhook URL
-                            </label>
+                                {i18n.t("hub:discord.webhookUrl")}{' '}</label>
                             <p className="text-slate-500 text-xs mb-3 leading-4">
-                                In Discord: Server Settings → Integrations → Webhooks → New Webhook → Copy URL.
-                            </p>
+                                {i18n.t("web:copy.discordWebhookHelp")}{' '}</p>
                             <input
                                 id="discord-webhook"
                                 type="url"
@@ -232,15 +232,14 @@ export default function ManageHubDiscordPage() {
                             />
                             {webhookUrlError && <p className="text-red-400 text-xs mt-1.5">{webhookUrlError}</p>}
                             <p className="text-slate-600 text-[11px] mt-2.5">
-                                Clear the field and save to turn the integration off.
-                            </p>
+                                {i18n.t("hub:discord.clearToDisable")}{' '}</p>
                         </div>
                     </section>
 
                     {webhookUrl.trim().length > 0 && (
                         <section>
-                            <SectionLabel icon={<Bell size={15} />} title="Events" color={DISCORD_BLURPLE} />
-                            <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl px-4 py-1">
+                            <SectionLabel icon={<Bell size={15} />} title={i18n.t("hub:discord.sectionEvents")} color={DISCORD_BLURPLE} />
+                            <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl px-4 py-1">
                                 {DISCORD_EVENTS.map((event, index) => (
                                     <div
                                         key={event.key}
@@ -268,8 +267,7 @@ export default function ManageHubDiscordPage() {
                 </div>
 
                 <Button onClick={handleSave} loading={isSaving} className="w-full h-14 rounded-2xl mt-6 lg:max-w-sm">
-                    Save Changes
-                </Button>
+                    {i18n.t("hub:discord.saveChanges")}{' '}</Button>
             </div>
 
             <StatusModal

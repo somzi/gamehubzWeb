@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Minus, Plus } from 'lucide-react';
 import { ZOOM_MAX, ZOOM_MIN } from './bracketShared';
 
@@ -17,14 +18,17 @@ export function BracketZoomControls({
     zoomOut: () => void;
     headerLeft?: ReactNode;
 }) {
+    const { t } = useTranslation('web');
     return (
         <div className="flex flex-row items-center justify-between px-4 pb-2 gap-2">
-            <div className="min-w-0">{headerLeft ?? null}</div>
+            {/* Grows so the admin strip can fill the row instead of sizing to its own text; the
+                zoom controls keep their intrinsic width on the right. */}
+            <div className="flex-1 min-w-0 flex flex-row">{headerLeft ?? null}</div>
             <div className="flex flex-row gap-2 shrink-0">
-                <ZoomButton label="Zoom out" onClick={zoomOut} disabled={scale <= ZOOM_MIN}>
+                <ZoomButton label={t('bracket.zoomOut')} onClick={zoomOut} disabled={scale <= ZOOM_MIN}>
                     <Minus size={14} />
                 </ZoomButton>
-                <ZoomButton label="Zoom in" onClick={zoomIn} disabled={scale >= ZOOM_MAX}>
+                <ZoomButton label={t('bracket.zoomIn')} onClick={zoomIn} disabled={scale >= ZOOM_MAX}>
                     <Plus size={14} />
                 </ZoomButton>
             </div>

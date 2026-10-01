@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "audit:translations": "node scripts/audit-translations.cjs",
+    "test": "node --test scripts/mobile-parity.test.cjs"
   },
   "dependencies": {
     "@microsoft/signalr": "^10.0.0",
@@ -15,9 +17,11 @@
     "axios": "^1.13.6",
     "clsx": "^2.1.1",
     "hls.js": "^1.6.16",
+    "i18next": "^26.4.2",
     "lucide-react": "^0.544.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "react-i18next": "^17.0.13",
     "react-router-dom": "^7.9.1",
     "tailwind-merge": "^3.4.0"
   },

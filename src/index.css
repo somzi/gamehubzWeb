@@ -25,6 +25,12 @@
     color-scheme: dark;
   }
 
+  ::selection { background: rgba(93, 228, 173, .25); color: #fff; }
+  :focus-visible { outline: 2px solid #5de4ad; outline-offset: 4px; }
+  button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+  button:disabled { cursor: not-allowed; }
+  * { scrollbar-width: thin; scrollbar-color: #353b42 transparent; }
+
   /* Chrome paints autofilled inputs with a hard-coded light background that
      overrides bg-*; the inset shadow trick is the only way to keep the dark
      card surface on the login form. */
@@ -32,9 +38,43 @@
   input:-webkit-autofill:hover,
   input:-webkit-autofill:focus {
     -webkit-text-fill-color: #f8fafc;
-    -webkit-box-shadow: 0 0 0 1000px #131b2e inset;
+    -webkit-box-shadow: 0 0 0 1000px #181b1f inset;
     transition: background-color 9999s ease-in-out 0s;
   }
+}
+
+@layer components {
+  .web-page { @apply pb-10; }
+  .web-page-heading { @apply flex flex-wrap items-center justify-between gap-4 px-5 py-7 sm:px-8; }
+  .web-page-title { @apply text-3xl font-semibold tracking-tight text-white sm:text-[34px]; }
+  .web-page-description { @apply mt-2 max-w-xl text-sm leading-6 text-slate-400; }
+  .web-toolbar { @apply mx-5 mb-6 flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-card p-3 sm:mx-8 lg:flex-row lg:items-center; }
+  .web-panel { @apply rounded-2xl border border-white/[0.08] bg-card; }
+  .web-icon-button { @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-400 transition-colors hover:border-white/20 hover:bg-white/[0.07] hover:text-white; }
+  .web-card { @apply relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-card text-left transition duration-200 hover:-translate-y-0.5 hover:border-white/20 hover:bg-card-elevated hover:shadow-xl hover:shadow-black/20; }
+  .auth-form input { @apply text-sm; }
+  .auth-form label { @apply text-xs font-medium normal-case tracking-normal text-slate-300; }
+  .desktop-content { @apply px-5 sm:px-8; }
+  .desktop-section-title { @apply text-lg font-medium tracking-tight text-white; }
+  .desktop-secondary-button { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-white/15 px-4 text-sm font-medium text-slate-200 transition-colors hover:border-white/30 hover:bg-white/5 disabled:opacity-50; }
+  .profile-masthead { @apply flex flex-col justify-between gap-6 py-10 lg:flex-row lg:items-center lg:gap-10; }
+  .profile-metrics { @apply grid grid-cols-2 gap-y-6 border-b border-white/10 py-8 sm:grid-cols-4; }
+  .profile-metrics > div { @apply border-l border-white/10 pl-6 first:border-0 first:pl-0 sm:pl-8; }
+  .profile-metrics dt { @apply text-sm text-slate-400; }
+  .profile-metrics dd { @apply mt-3 text-4xl font-medium tracking-tight text-white tabular-nums; }
+  .profile-analytics { @apply grid gap-10 py-9 xl:grid-cols-2 xl:gap-12; }
+  .profile-analytics > section + section { @apply border-t border-white/10 pt-8 xl:border-l xl:border-t-0 xl:pl-12 xl:pt-0; }
+  .desktop-table { @apply w-full border-collapse text-left text-sm; }
+  .desktop-table th { @apply border-b border-white/10 bg-white/[0.02] px-5 py-3 text-xs font-medium text-slate-500; }
+  .desktop-table td { @apply border-b border-white/[0.07] px-5 py-5; }
+  .desktop-table tbody tr { @apply transition-colors hover:bg-white/[0.025]; }
+  .home-match-table th { @apply px-4; }
+  .home-match-table td { @apply px-4 py-4; }
+  .settings-form label { @apply normal-case tracking-normal text-slate-300; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
 @layer utilities {

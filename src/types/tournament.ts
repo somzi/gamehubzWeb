@@ -1,3 +1,5 @@
+import i18n from '../i18n';
+
 /**
  * Ported verbatim from gamehubz-mobile/src/types/tournament.ts. These enums mirror
  * backend enums (GameHubz.DataModels.Enums.*), so re-sync rather than re-derive.
@@ -20,43 +22,48 @@ export const TEAM_TOURNAMENT_FORMATS = [
     TournamentFormat.GroupStageWithKnockout,
 ] as const;
 
+// Values live here; labels are i18n keys (tournament namespace) resolved by the consuming
+// component so a language switch re-renders them — same shape as the mobile file.
 export const TOURNAMENT_FORMAT_OPTIONS = [
-    { value: String(TournamentFormat.League), label: 'League' },
-    { value: String(TournamentFormat.SingleElimination), label: 'Single Bracket' },
-    { value: String(TournamentFormat.DoubleElimination), label: 'Double Bracket' },
-    { value: String(TournamentFormat.GroupStageWithKnockout), label: 'Groups + Bracket' },
-    { value: String(TournamentFormat.Swiss), label: 'Swiss' },
+    { value: String(TournamentFormat.League), labelKey: 'format.league' },
+    { value: String(TournamentFormat.SingleElimination), labelKey: 'format.singleBracket' },
+    { value: String(TournamentFormat.DoubleElimination), labelKey: 'format.doubleBracket' },
+    { value: String(TournamentFormat.GroupStageWithKnockout), labelKey: 'format.groupsBracket' },
+    { value: String(TournamentFormat.Swiss), labelKey: 'format.swiss' },
 ] as const;
 
 // Knockout bracket sizes selectable after the Swiss rounds. 'None' = pure Swiss
 // (the standings leader wins the tournament outright).
 export const SWISS_KNOCKOUT_OPTIONS = [
-    { value: '0', label: 'None (winner by standings)' },
-    { value: '2', label: 'Top 2 (final)' },
-    { value: '4', label: 'Top 4' },
-    { value: '8', label: 'Top 8' },
-    { value: '16', label: 'Top 16' },
-    { value: '32', label: 'Top 32' },
+    { value: '0', labelKey: 'swissKnockout.none' },
+    { value: '2', labelKey: 'swissKnockout.top2' },
+    { value: '4', labelKey: 'swissKnockout.top4' },
+    { value: '8', labelKey: 'swissKnockout.top8' },
+    { value: '16', labelKey: 'swissKnockout.top16' },
+    { value: '32', labelKey: 'swissKnockout.top32' },
 ] as const;
+
+/** Resolves a `tournament:` label key from the option tables above. */
+const tt = (key: string) => i18n.t(`tournament:${key}`);
 
 export function getTournamentFormatLabel(format?: number | null) {
     switch (format) {
         case TournamentFormat.League:
-            return 'League';
+            return tt('format.league');
         case TournamentFormat.GroupsThenSingleElimination:
-            return 'Groups + Single Elimination';
+            return tt('format.groupsSingleElim');
         case TournamentFormat.GroupsThenDoubleElimination:
-            return 'Groups + Double Elimination';
+            return tt('format.groupsDoubleElim');
         case TournamentFormat.SingleElimination:
-            return 'Single Bracket';
+            return tt('format.singleBracket');
         case TournamentFormat.DoubleElimination:
-            return 'Double Elimination';
+            return tt('format.doubleElimination');
         case TournamentFormat.GroupStageWithKnockout:
-            return 'Groups + Bracket';
+            return tt('format.groupsBracket');
         case TournamentFormat.Swiss:
-            return 'Swiss';
+            return tt('format.swiss');
         default:
-            return 'Unknown';
+            return tt('format.unknown');
     }
 }
 
@@ -72,14 +79,14 @@ export enum BracketSeedingMode {
 export function getBracketSeedingModeLabel(mode?: number | null) {
     switch (mode) {
         case BracketSeedingMode.Manual:
-            return 'Manual draw';
+            return tt('seedingMode.manual');
         case BracketSeedingMode.Seeded:
-            return 'Seeded draw';
+            return tt('seedingMode.seeded');
         case BracketSeedingMode.Pots:
-            return 'Pot draw';
+            return tt('seedingMode.pots');
         case BracketSeedingMode.Random:
         default:
-            return 'Random draw';
+            return tt('seedingMode.random');
     }
 }
 
@@ -183,14 +190,14 @@ export enum TournamentRegion {
  */
 export function getTournamentRegionName(region?: number | null): string {
     switch (region) {
-        case TournamentRegion.NorthAmerica: return 'North America';
-        case TournamentRegion.Europe: return 'Europe';
-        case TournamentRegion.Asia: return 'Asia';
-        case TournamentRegion.SouthAmerica: return 'South America';
-        case TournamentRegion.Africa: return 'Africa';
-        case TournamentRegion.Oceania: return 'Oceania';
+        case TournamentRegion.NorthAmerica: return i18n.t('auth:region.northAmerica');
+        case TournamentRegion.Europe: return i18n.t('auth:region.europe');
+        case TournamentRegion.Asia: return i18n.t('auth:region.asia');
+        case TournamentRegion.SouthAmerica: return i18n.t('auth:region.southAmerica');
+        case TournamentRegion.Africa: return i18n.t('auth:region.africa');
+        case TournamentRegion.Oceania: return i18n.t('auth:region.oceania');
         case TournamentRegion.Global:
-        default: return 'Global';
+        default: return tt('details.regionGlobal');
     }
 }
 
@@ -202,11 +209,11 @@ export function getTournamentRegionShort(region?: number | null): string {
     switch (region) {
         case TournamentRegion.Europe: return 'EU';
         case TournamentRegion.NorthAmerica: return 'NA';
-        case TournamentRegion.Asia: return 'Asia';
+        case TournamentRegion.Asia: return i18n.t("auth:region.asia");
         case TournamentRegion.SouthAmerica: return 'SA';
         case TournamentRegion.Africa: return 'AFR';
         case TournamentRegion.Oceania: return 'OCE';
-        default: return 'Global';
+        default: return tt('details.regionGlobal');
     }
 }
 
@@ -214,11 +221,18 @@ export function getTournamentRegionShort(region?: number | null): string {
  * Card status derived from the raw TournamentStatus int: 3 = Live, 4 = Completed,
  * everything else (0 Draft / 1 RegistrationOpen / 2 RegistrationClosed) reads as Upcoming.
  * Same switch as the mobile tournaments list — do not "improve" it here.
+ *
+ * `opensAt`: a tournament the v2 feed returns as Draft (0) with a registration opening time is one
+ * waiting for its scheduled registration — the card then shows that time instead of the start date.
  */
-export function getTournamentStatus(status?: number | null): 'live' | 'upcoming' | 'completed' {
+export function getTournamentStatus(
+    status?: number | null,
+    opensAt?: string | null,
+): 'live' | 'upcoming' | 'completed' | 'scheduled' {
     switch (status) {
         case 3: return 'live';
         case 4: return 'completed';
+        case 0: return opensAt ? 'scheduled' : 'upcoming';
         default: return 'upcoming';
     }
 }
@@ -254,6 +268,11 @@ export interface TournamentListItem {
     HubName?: string;
     hubAvatarUrl?: string;
     HubAvatarUrl?: string;
+    /** v2 feed: set while registration waits for a scheduled opening (status 0). */
+    isPrivate?: boolean;
+    IsPrivate?: boolean;
+    registrationOpensAt?: string | null;
+    RegistrationOpensAt?: string | null;
 }
 
 // ─── Tournament details (GET /api/tournament/{id}/overview/v3) ───────────────
@@ -264,12 +283,12 @@ export interface TournamentListItem {
  */
 export function getTournamentStatusText(status?: number | null): string {
     switch (Number(status)) {
-        case 0: return 'Open';
-        case 1: return 'Upcoming';
-        case 2: return 'Reg. Closed';
-        case 3: return 'Live';
-        case 4: return 'Completed';
-        default: return 'IDLE';
+        case 0: return tt('details.statusOpen');
+        case 1: return tt('details.statusUpcoming');
+        case 2: return tt('details.statusRegClosed');
+        case 3: return tt('details.statusLive');
+        case 4: return tt('details.statusCompleted');
+        default: return tt('details.statusIdle');
     }
 }
 
@@ -293,6 +312,7 @@ export interface TournamentOverview {
     bracketSeedingMode: number | null;
     prize?: number;
     prizeCurrency?: number;
+    registrationOpensAt?: string | null;
     startDate?: string;
     region?: number;
     countries: string[] | null;
@@ -309,6 +329,10 @@ export interface TournamentOverview {
     maxReserves: number | null;
     /** TeamWinCondition enum: MatchWins=0, AggregateScore=1 (null when omitted). */
     teamWinCondition: number | string | null;
+    isPrivate: boolean;
+    requireMatchCheckIn: boolean;
+    checkInGraceMinutes: number | null;
+    requireResultVerification: boolean;
     isExclusive: boolean;
     hasExclusiveAccess: boolean;
     hasUserRegistered: boolean;
@@ -354,6 +378,10 @@ export function normalizeTournamentOverview(rawData: any): TournamentOverview {
         allowReserves: rawData.allowReserves ?? rawData.AllowReserves ?? false,
         maxReserves: rawData.maxReserves ?? rawData.MaxReserves ?? null,
         teamWinCondition: rawData.teamWinCondition ?? rawData.TeamWinCondition ?? null,
+        isPrivate: rawData.isPrivate ?? rawData.IsPrivate ?? false,
+        requireMatchCheckIn: rawData.requireMatchCheckIn ?? rawData.RequireMatchCheckIn ?? false,
+        checkInGraceMinutes: rawData.checkInGraceMinutes ?? rawData.CheckInGraceMinutes ?? null,
+        requireResultVerification: rawData.requireResultVerification ?? rawData.RequireResultVerification ?? false,
         isExclusive: rawData.isExclusive ?? rawData.IsExclusive ?? false,
         hasExclusiveAccess: rawData.hasExclusiveAccess ?? rawData.HasExclusiveAccess ?? false,
         hasUserRegistered: rawData.hasUserRegistered ?? rawData.HasUserRegistered ?? false,

@@ -1,48 +1,98 @@
-import { useEffect, useRef, useState } from 'react';
+import { dateLocale } from '../../i18n';
+import { useQuery } from '@tanstack/react-query';
+import { MatchCheckInPanel, type MatchCheckInState } from '../match/MatchCheckInPanel';
+import { MatchInsightsPanel } from '../match/MatchInsightsPanel';
+import { ResultVerificationCard } from '../match/ResultVerificationCard';
+import { fetchVerificationPanel } from '../../lib/resultVerification';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
     AlertCircle,
+    Bell,
+    BellOff,
     CloudUpload,
     Images,
     Loader2,
     MessagesSquare,
     Pencil,
+    Plus,
     SkipForward,
     Trash2,
     X,
+    Zap,
 } from 'lucide-react';
 import { HourlyAvailabilityPicker } from '../match/HourlyAvailabilityPicker';
 import { MatchTimingStrip } from '../match/MatchTimingStrip';
+import { PlayerIdentity, hasNickname } from '../match/PlayerIdentity';
 import { EvidenceSection } from '../match/EvidenceSection';
+import { EvidenceThumb } from '../match/EvidenceThumb';
+import { EvidencePreviewModal } from '../match/EvidencePreviewModal';
+import { PendingEvidenceStrip } from '../match/PendingEvidenceStrip';
 import { MatchChatPanel } from '../match/MatchChatPanel';
 import { MatchStreamPanel } from '../match/MatchStreamPanel';
 import { AdminHelpSection } from '../match/AdminHelpSection';
+import { AdminAvailabilityPanel } from '../match/AdminAvailabilityPanel';
+import type { AdminAvailability } from '../match/AdminAvailabilityPanel';
+import { SeriesScoreEntry } from '../match/SeriesScoreEntry';
+import { SeriesBreakdown } from '../match/SeriesBreakdown';
 import { ConfirmationModal } from './ConfirmationModal';
 import { MatchStreamStatus } from '../../types/stream';
 import type { MatchStream } from '../../types/stream';
 import { PlayerAvatar } from '../ui/PlayerAvatar';
 import { API_BASE_URL, ENDPOINTS, authenticatedFetch } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
-import { MAX_FILE_SIZE, formatFileSize, getOptimizedCloudinaryUrl, isFileSizeValid } from '../../lib/image';
-import { cn, parseUtcDate } from '../../lib/utils';
+import { useMatchChatMute } from '../../hooks/useMatchChatMute';
+import { MAX_FILE_SIZE, formatFileSize } from '../../lib/image';
+import {
+    EVIDENCE_ACCEPT,
+    MAX_VIDEO_DURATION_SECONDS,
+    MAX_VIDEO_SIZE,
+    chunkEvidenceForUpload,
+    evidenceItemsFrom,
+    isImageWithinLimit,
+    normalizeEvidenceItems,
+    prepareEvidenceForUpload,
+    releasePreparedEvidence,
+} from '../../lib/evidence';
+import type { EvidenceItem, PreparedEvidence } from '../../lib/evidence';
+import { cn, formatDateTimeShort, parseUtcDate } from '../../lib/utils';
 import { MatchStage } from '../../types/tournament';
+import { normalizeBestOf, normalizeCondition, seriesGamesFrom } from '../../lib/series';
+import type { SeriesFormat, SeriesGame, SeriesOutcome } from '../../lib/series';
 
 export type MatchStatus = 'pending_availability' | 'scheduled' | 'ready_phase' | 'completed';
 
-export interface MatchResultDetailDto {
+export interface MatchResultDetailDto extends MatchCheckInState {
+    requireMatchCheckIn?: boolean;
+    checkInGraceMinutes?: number | null;
+    requireResultVerification?: boolean;
+    hasVerificationRecords?: boolean;
     /**
-     * Backend MatchStatus (1 Pending / 2 Scheduled / 3 Live / 4 Completed / 5 NoShow). Optional —
-     * older backends don't send it; used to detect a settled match (Completed or NoShow) when the
-     * modal was opened from a deep link with no bracket context.
+     * Backend MatchStatus (1 Pending / 2 Scheduled / 3 Live / 4 Completed / 5 NoShow /
+     * 6 TieBreakRequired). Optional — older backends don't send it; used to detect a settled match
+     * (Completed or NoShow) when the modal was opened from a deep link with no bracket context.
      */
     status?: number;
+    /** Collapsed display name (nickname when set, username otherwise) — what older backends send. */
     homeUser: string;
     homeUserId: string;
     awayUser: string;
     awayUserId: string;
+    /**
+     * Username and in-game nickname kept apart so both can be shown and told apart. Absent on older
+     * backends — the render falls back to homeUser/awayUser.
+     */
+    homeUsername?: string;
+    awayUsername?: string;
+    homeNickname?: string | null;
+    awayNickname?: string | null;
     homeUserScore: number;
     awayUserScore: number;
     evidences: string[];
+    /** Typed evidence. Absent on an older API, in which case `evidences` is read as images. */
+    evidenceItems?: EvidenceItem[];
     hubOwnerId?: string;
     scheduledTime?: string;
     homeUserAvatarUrl?: string;
@@ -55,6 +105,15 @@ export interface MatchResultDetailDto {
     proposedByUserId?: string | null;
     adminHelpRequested?: boolean;
     adminHelpRequestedByUserId?: string | null;
+    /** Series format for this match, already resolved server-side against the tournament default. */
+    bestOf?: number;
+    tiebreakBestOf?: number | null;
+    seriesWinCondition?: number | string | null;
+    /** Games played, main series first then any tiebreak replay. */
+    games?: SeriesGame[] | null;
+    proposedGames?: SeriesGame[] | null;
+    /** True only for solo knockout, where a level series is replayed rather than standing as a draw. */
+    allowsTieBreak?: boolean;
     /**
      * True when this match is one game of a team tie (resolved out of the parent team-match DTO).
      * Drives the team-aware double-walkover copy.
@@ -62,11 +121,9 @@ export interface MatchResultDetailDto {
     isTeamSub?: boolean;
 }
 
-/** A screenshot the user picked but hasn't uploaded yet, plus its preview object URL. */
-interface PendingImage {
-    file: File;
-    url: string;
-}
+/** Whether one side of a fixture submitted availability, for the Schedule tab's alert dot. */
+const sideAnswered = (side?: { slots?: string[] | null; hasSubmitted?: boolean }) =>
+    side?.hasSubmitted ?? (side?.slots?.length ?? 0) > 0;
 
 interface MatchDetailsModalProps {
     visible: boolean;
@@ -109,17 +166,21 @@ interface MatchDetailsModalProps {
     defaultTab?: 'match' | 'chat';
 }
 
+type ActiveTab = 'match' | 'chat' | 'stream' | 'schedule' | 'insights';
+
 /**
  * Web port of gamehubz-mobile/src/components/modals/MatchDetailsModal.tsx.
  *
- * Everything the mobile modal does is here: availability picker, result reporting, the
- * approval-proposal flow, edit/delete with the cascade-reopen confirmation, double walkover,
- * evidence upload, admin-help escalation, chat and streams.
+ * Everything the mobile modal does is here: availability picker, result reporting (single game or
+ * game-by-game best-of series with tiebreaks), the approval-proposal flow, edit/delete with the
+ * cascade-reopen confirmation, double walkover, evidence (screenshots and clips), admin-help
+ * escalation, the organizer's scheduling view, chat (with per-thread mute) and streams.
  *
  * The interaction shape differs where RN and the web genuinely differ: every `Alert.alert`
  * confirmation becomes a `ConfirmationModal` (so the cascade listing is readable rather than
- * squeezed into an alert body), the expo-image-picker becomes a hidden `<input type="file">`, and
- * the keyboard-avoidance machinery is dropped — the browser handles that.
+ * squeezed into an alert body), the expo-image-picker becomes a hidden `<input type="file">`, clips
+ * are size/duration-checked instead of transcoded (see lib/evidence), and the keyboard-avoidance
+ * machinery is dropped — the browser handles that.
  */
 export function MatchDetailsModal({
     visible,
@@ -150,13 +211,21 @@ export function MatchDetailsModal({
     defaultTab = 'match',
 }: MatchDetailsModalProps) {
     const { user } = useAuth();
+    const { t } = useTranslation('match');
+    const { t: tCommon } = useTranslation('common');
+    const { t: tw } = useTranslation('web');
     const navigate = useNavigate();
+    const fetchSequence = useRef(0);
+    useEffect(() => { fetchSequence.current++; setMatchDetails(null); }, [matchId]);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     // Availability state
     const [mySlots, setMySlots] = useState<string[]>(myAvailability);
     const [opponentSlots, setOpponentSlots] = useState<string[]>(opponentAvailability);
+    // Both sides named, sent only to a caller who can manage the tournament. Distinct from the pair
+    // above, which is relative to whoever is asking and says nothing to a non-participant.
+    const [adminAvailability, setAdminAvailability] = useState<AdminAvailability | null>(null);
     const [confirmedTime, setConfirmedTime] = useState<string | undefined>(scheduledTime);
     // Raw backend timestamp behind confirmedTime — the timing strip formats it itself (clock + date
     // on separate lines), which a pre-localized string can't be split back into.
@@ -167,19 +236,49 @@ export function MatchDetailsModal({
     // Reporting state
     const [homeScore, setHomeScore] = useState('');
     const [awayScore, setAwayScore] = useState('');
-    const [error, setError] = useState<string | null>(null);
-    const [selectedImages, setSelectedImages] = useState<PendingImage[]>([]);
 
-    // Details for completed matches
+    // Series entry state. This modal renders in DB home/away order, so no side-flipping is needed.
+    const [seriesGames, setSeriesGames] = useState<SeriesGame[]>([]);
+    const [seriesOutcome, setSeriesOutcome] = useState<SeriesOutcome | null>(null);
+    const [isSeriesComplete, setIsSeriesComplete] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    // Files already validated and ready to send (images, and clips that passed the size and length
+    // checks), so the pending strip shows exactly what will be uploaded.
+    const [selectedImages, setSelectedImages] = useState<PreparedEvidence[]>([]);
+    const [isPreparingMedia, setIsPreparingMedia] = useState(false);
+
+    // Details for completed matches. Starts true: the details fetch is kicked off by an effect, which
+    // runs after the first render. Defaulting to false let that first frame draw with no details at
+    // all — which for a best-of match meant the single-score form appeared and was then replaced.
     const [matchDetails, setMatchDetails] = useState<MatchResultDetailDto | null>(null);
-    const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+    const [isLoadingDetails, setIsLoadingDetails] = useState(true);
 
     // Backend MatchStatus.NoShow (5): a fixture an admin closed as a double walkover. Terminal like
     // Completed — and reversible — so it shares the completed rendering path, with its own framing
     // (no score, no winner) and relabelled actions.
     const isNoShow = matchDetails?.status === 5;
 
-    const [previewImage, setPreviewImage] = useState<string | null>(null);
+    // MatchStatus.TieBreakRequired (6): the series was reported but finished level, so the match is
+    // played-but-undecided and still owes a tiebreak. Not terminal — it stays reportable.
+    const isTieBreakPending = matchDetails?.status === 6;
+
+    // Series format for this match, resolved server-side. A backend without the feature (or a plain
+    // single-game match) reports Bo1 with no games, which keeps the original two-input form.
+    // Memoised because it is handed straight to SeriesScoreEntry.
+    const seriesFormat: SeriesFormat = useMemo(() => ({
+        bestOf: normalizeBestOf(matchDetails?.bestOf),
+        tiebreakBestOf: matchDetails?.tiebreakBestOf ?? null,
+        condition: normalizeCondition(matchDetails?.seriesWinCondition),
+    }), [matchDetails?.bestOf, matchDetails?.tiebreakBestOf, matchDetails?.seriesWinCondition]);
+    const reportedGames = useMemo(() => matchDetails?.games ?? [], [matchDetails?.games]);
+    // Games behind a result that is still awaiting approval. They live apart from `games` until the
+    // proposal is approved, so the proposal card and the edit form have to read them from here.
+    const proposedGames = useMemo(() => matchDetails?.proposedGames ?? [], [matchDetails?.proposedGames]);
+    const isSeriesMatch = seriesFormat.bestOf > 1 || reportedGames.length > 0 || proposedGames.length > 0;
+    // What the entry form opens with. Editing a pending proposal has nothing in `games` yet.
+    const entrySeedGames = reportedGames.length > 0 ? reportedGames : proposedGames;
+
+    const [previewItem, setPreviewItem] = useState<EvidenceItem | null>(null);
     const [isEditMode, setIsEditMode] = useState(false);
     const [isEvidenceOpen, setIsEvidenceOpen] = useState(false);
 
@@ -194,6 +293,10 @@ export function MatchDetailsModal({
     // Double-walkover state — admin closes an unplayed match with no winner so the opponent advances.
     const [isApplyingWalkover, setIsApplyingWalkover] = useState(false);
     const [showWalkoverConfirm, setShowWalkoverConfirm] = useState(false);
+
+    // Clear-schedule state — admin cancels a confirmed kick-off and sends the pair back to the scheduler.
+    const [isClearingSchedule, setIsClearingSchedule] = useState(false);
+    const [showClearScheduleConfirm, setShowClearScheduleConfirm] = useState(false);
 
     /**
      * The mobile Alert.alert confirmations become one ConfirmationModal driven by this descriptor.
@@ -213,14 +316,18 @@ export function MatchDetailsModal({
     const [showResolveHelpPrompt, setShowResolveHelpPrompt] = useState(false);
     const [isResolvingHelp, setIsResolvingHelp] = useState(false);
     // What the admin just did, so the prompt opens with an accurate confirmation of it.
-    const [settleSummary, setSettleSummary] = useState('Result saved');
+    const [settleSummary, setSettleSummary] = useState(() => t('details.resultSaved'));
 
-    const [activeTab, setActiveTab] = useState<'match' | 'chat' | 'stream'>(defaultTab);
+    const [activeTab, setActiveTab] = useState<ActiveTab>(defaultTab);
 
     // Streams for this match — drives the Stream tab (live POVs + replays) and its LIVE dot.
     const [streams, setStreams] = useState<MatchStream[]>([]);
 
     const [isUploadingEvidence, setIsUploadingEvidence] = useState(false);
+
+    // Mute lives in the header, opposite the close button: it is a property of the conversation,
+    // not a row inside it. Only fetched while the chat tab is actually open.
+    const chatMute = useMatchChatMute(matchId, visible && activeTab === 'chat');
 
     const formatAvatarUrl = (url?: string) => {
         if (!url) return '';
@@ -235,7 +342,7 @@ export function MatchDetailsModal({
     useEffect(() => {
         setHomeScore('');
         setAwayScore('');
-        setSelectedImages([]);
+        setSelectedImages(prev => { releasePreparedEvidence(prev); return []; });
         setError(null);
         setIsEditMode(false);
         setIsEditingProposal(false);
@@ -251,22 +358,24 @@ export function MatchDetailsModal({
         if (visible) setActiveTab(defaultTab);
     }, [matchId, visible, defaultTab]);
 
-    // Revoke the object URLs the file picker minted, so a long session doesn't leak blobs.
-    useEffect(() => () => { selectedImages.forEach(img => URL.revokeObjectURL(img.url)); },
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        []);
+    // Free the object URLs behind any pending previews when the modal goes away.
+    const selectedImagesRef = useRef(selectedImages);
+    selectedImagesRef.current = selectedImages;
+    useEffect(() => () => releasePreparedEvidence(selectedImagesRef.current), []);
 
-    // Escape closes the topmost layer: the image preview first, then the modal itself.
+    const anyConfirmOpen = !!actionConfirm || showResolveHelpPrompt || showWalkoverConfirm || showClearScheduleConfirm;
+
+    // Escape closes the topmost layer. The evidence preview and the confirmations handle their own
+    // Escape; the modal itself only closes when nothing is stacked on top of it.
     useEffect(() => {
         if (!visible) return;
         const onKey = (e: KeyboardEvent) => {
             if (e.key !== 'Escape') return;
-            if (previewImage) setPreviewImage(null);
-            else if (!actionConfirm && !showResolveHelpPrompt && !showWalkoverConfirm) onClose();
+            if (!previewItem && !anyConfirmOpen) onClose();
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [visible, previewImage, actionConfirm, showResolveHelpPrompt, showWalkoverConfirm, onClose]);
+    }, [visible, previewItem, anyConfirmOpen, onClose]);
 
     /**
      * Picks our sub-match out of a parent team-match DTO and reshapes it into the
@@ -284,10 +393,16 @@ export function MatchDetailsModal({
             homeUserId: hp?.userId || hp?.UserId || '',
             awayUser: ap?.username || ap?.Username || '',
             awayUserId: ap?.userId || ap?.UserId || '',
+            // TeamMemberDto already carries the username plainly; the nickname rides alongside it.
+            homeUsername: hp?.username || hp?.Username || '',
+            awayUsername: ap?.username || ap?.Username || '',
+            homeNickname: hp?.nickname ?? hp?.Nickname ?? null,
+            awayNickname: ap?.nickname ?? ap?.Nickname ?? null,
             homeUserScore: sub?.homeScore ?? sub?.HomeScore ?? 0,
             awayUserScore: sub?.awayScore ?? sub?.AwayScore ?? 0,
             evidences: sub?.evidences || sub?.Evidences || [],
-            scheduledTime: data.scheduledTime || data.ScheduledTime,
+            evidenceItems: normalizeEvidenceItems(evidenceItemsFrom(sub), sub?.evidences || sub?.Evidences),
+            scheduledTime: sub?.scheduledStartTime || sub?.ScheduledStartTime || data.scheduledTime || data.ScheduledTime,
             homeUserAvatarUrl: formatAvatarUrl(hp?.avatarUrl || hp?.AvatarUrl),
             awayUserAvatarUrl: formatAvatarUrl(ap?.avatarUrl || ap?.AvatarUrl),
             requireResultApproval: data.requireResultApproval ?? data.RequireResultApproval ?? false,
@@ -296,24 +411,44 @@ export function MatchDetailsModal({
             proposedByUserId: sub?.proposedByUserId ?? sub?.ProposedByUserId ?? null,
             adminHelpRequested: sub?.adminHelpRequested ?? sub?.AdminHelpRequested ?? false,
             adminHelpRequestedByUserId: sub?.adminHelpRequestedByUserId ?? sub?.AdminHelpRequestedByUserId ?? null,
+            // Series format lives on the sub-match; the criterion is tournament-wide and sits on the
+            // parent DTO. A level sub-match is never replayed — the tie decides it.
+            bestOf: normalizeBestOf(sub?.bestOf ?? sub?.BestOf),
+            tiebreakBestOf: sub?.tiebreakBestOf ?? sub?.TiebreakBestOf ?? null,
+            seriesWinCondition: data.seriesWinCondition ?? data.SeriesWinCondition ?? 0,
+            games: seriesGamesFrom(sub),
+            proposedGames: seriesGamesFrom({ games: sub?.proposedGames ?? sub?.ProposedGames }),
+            allowsTieBreak: false,
+            requireMatchCheckIn: data?.requireMatchCheckIn ?? data?.RequireMatchCheckIn,
+            checkInGraceMinutes: data?.checkInGraceMinutes ?? data?.CheckInGraceMinutes,
+            requireResultVerification: data?.requireResultVerification ?? data?.RequireResultVerification,
+            hasVerificationRecords: sub?.hasVerificationRecords ?? sub?.HasVerificationRecords,
+            homeCheckedInOn: sub?.homeCheckedInOn ?? sub?.HomeCheckedInOn,
+            awayCheckedInOn: sub?.awayCheckedInOn ?? sub?.AwayCheckedInOn,
+            checkInOpensAt: sub?.checkInOpensAt ?? sub?.CheckInOpensAt,
+            checkInDeadline: sub?.checkInDeadline ?? sub?.CheckInDeadline,
             isTeamSub: true,
         };
     };
 
-    const fetchMatchDetails = async () => {
+    const fetchMatchDetails = async (background = false) => {
         if (!matchId) return;
-        setIsLoadingDetails(true);
-        setError(null);
+        const sequence = ++fetchSequence.current;
+        if (!background) { setIsLoadingDetails(true); setError(null); }
         try {
             // Combo endpoint: details + streams + availability in one round-trip.
             const response = await authenticatedFetch(ENDPOINTS.GET_MATCH_DETAILS_FULL(matchId));
             if (response.ok) {
                 const envelope = await response.json();
-                // /details/full response shape: { details, streams, availability? }. Older /details
-                // returned the details DTO at the top level, so fall back to that.
+                if (sequence !== fetchSequence.current) return;
+                // /details/full response shape: { details, streams, availability?, adminAvailability? }.
+                // Older /details returned the details DTO at the top level, so fall back to that.
                 const data = envelope?.details ?? envelope?.Details ?? envelope;
                 const inlineStreams = envelope?.streams ?? envelope?.Streams;
                 if (Array.isArray(inlineStreams)) setStreams(inlineStreams);
+                // Assigned unconditionally: the modal is reused across matches, and a stale organizer
+                // panel from the previous fixture would be worse than none.
+                setAdminAvailability(envelope?.adminAvailability ?? envelope?.AdminAvailability ?? null);
                 const inlineAvailability = envelope?.availability ?? envelope?.Availability;
                 if (inlineAvailability) {
                     if (inlineAvailability.mySlots) setMySlots(inlineAvailability.mySlots);
@@ -321,7 +456,7 @@ export function MatchDetailsModal({
                     if (inlineAvailability.matchDeadline) setLocalDeadline(inlineAvailability.matchDeadline);
                     if (inlineAvailability.confirmedTime) {
                         const confirmedDate = parseUtcDate(inlineAvailability.confirmedTime);
-                        setConfirmedTime(confirmedDate.toLocaleString());
+                        setConfirmedTime(confirmedDate.toLocaleString(dateLocale()));
                         setConfirmedTimeIso(inlineAvailability.confirmedTime);
                         setCurrentStatus('scheduled');
                     }
@@ -339,9 +474,14 @@ export function MatchDetailsModal({
                         homeUserId: data.homeUserId || data.HomeUserId || '',
                         awayUser: data.awayUser || data.AwayUser || '',
                         awayUserId: data.awayUserId || data.AwayUserId || '',
+                        homeUsername: data.homeUsername || data.HomeUsername || '',
+                        awayUsername: data.awayUsername || data.AwayUsername || '',
+                        homeNickname: data.homeNickname ?? data.HomeNickname ?? null,
+                        awayNickname: data.awayNickname ?? data.AwayNickname ?? null,
                         homeUserScore: data.homeUserScore ?? data.HomeUserScore ?? 0,
                         awayUserScore: data.awayUserScore ?? data.AwayUserScore ?? 0,
                         evidences: data.evidences || data.Evidences || [],
+                        evidenceItems: normalizeEvidenceItems(evidenceItemsFrom(data), data.evidences || data.Evidences),
                         scheduledTime: data.scheduledTime || data.ScheduledTime,
                         homeUserAvatarUrl: formatAvatarUrl(data.homeUserAvatarUrl || data.HomeUserAvatarUrl),
                         awayUserAvatarUrl: formatAvatarUrl(data.awayUserAvatarUrl || data.AwayUserAvatarUrl),
@@ -351,24 +491,35 @@ export function MatchDetailsModal({
                         proposedByUserId: data.proposedByUserId ?? data.ProposedByUserId ?? null,
                         adminHelpRequested: data.adminHelpRequested ?? data.AdminHelpRequested ?? false,
                         adminHelpRequestedByUserId: data.adminHelpRequestedByUserId ?? data.AdminHelpRequestedByUserId ?? null,
+                        bestOf: normalizeBestOf(data.bestOf ?? data.BestOf),
+                        tiebreakBestOf: data.tiebreakBestOf ?? data.TiebreakBestOf ?? null,
+                        seriesWinCondition: data.seriesWinCondition ?? data.SeriesWinCondition ?? 0,
+                        games: seriesGamesFrom(data),
+                        proposedGames: seriesGamesFrom({ games: data.proposedGames ?? data.ProposedGames }),
+                        requireMatchCheckIn: data.requireMatchCheckIn ?? data.RequireMatchCheckIn,
+                        checkInGraceMinutes: data.checkInGraceMinutes ?? data.CheckInGraceMinutes,
+                        requireResultVerification: data.requireResultVerification ?? data.RequireResultVerification,
+                        hasVerificationRecords: data.hasVerificationRecords ?? data.HasVerificationRecords,
+                        homeCheckedInOn: data.homeCheckedInOn ?? data.HomeCheckedInOn,
+                        awayCheckedInOn: data.awayCheckedInOn ?? data.AwayCheckedInOn,
+                        checkInOpensAt: data.checkInOpensAt ?? data.CheckInOpensAt,
+                        checkInDeadline: data.checkInDeadline ?? data.CheckInDeadline,
+                        allowsTieBreak: Boolean(data.allowsTieBreak ?? data.AllowsTieBreak ?? false),
                     };
                 setMatchDetails(normalizedData);
                 if (normalizedData.scheduledTime) {
-                    const date = parseUtcDate(normalizedData.scheduledTime);
                     setConfirmedTimeIso(normalizedData.scheduledTime);
-                    setConfirmedTime(date.toLocaleString(undefined, {
-                        day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-                    }));
+                    // Clock stacked under the date — the tile is too narrow for one line.
+                    setConfirmedTime(formatDateTimeShort(normalizedData.scheduledTime, '\n'));
                 }
             } else {
-                setError('Failed to load match results');
+                setError(t('details.loadResultsFailed'));
             }
         } catch (err) {
             console.error('Error fetching match details:', err);
-            setError('An error occurred while loading results');
+            setError(t('details.loadResultsError'));
         } finally {
-            setIsLoadingDetails(false);
-            setIsEditMode(false);
+            if (!background && sequence === fetchSequence.current) { setIsLoadingDetails(false); setIsEditMode(false); }
         }
     };
 
@@ -376,6 +527,12 @@ export function MatchDetailsModal({
         if (visible && matchId) {
             // /details/full returns details + streams + the caller's availability in one round-trip.
             fetchMatchDetails();
+        } else {
+            // Closed: re-arm for the next open. matchDetails deliberately survives the close
+            // (reopening the same match is instant), but it must not be rendered as if it were
+            // already refreshed. Open with no matchId is the opposite case — nothing will ever
+            // arrive, so the form must not sit behind the loading gate forever.
+            setIsLoadingDetails(!visible);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [visible, status, matchId, evidences, home, away]);
@@ -383,30 +540,63 @@ export function MatchDetailsModal({
     // ─── Evidence picking ────────────────────────────────────────────────
     const pickImages = () => fileInputRef.current?.click();
 
-    const handleFilesPicked = (files: FileList | null) => {
+    const handleFilesPicked = async (files: FileList | null) => {
         if (!files || files.length === 0) return;
         const list = Array.from(files);
-        const oversized = list.filter(f => !isFileSizeValid(f));
-
-        if (oversized.length > 0) {
-            const oversizedNames = oversized.map(f => f.name || 'Image').join(', ');
-            setError(`Some images are too large: ${oversizedNames}. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
-        }
-
-        const valid = list.filter(f => isFileSizeValid(f));
-        if (valid.length > 0) {
-            setSelectedImages(prev => [...prev, ...valid.map(file => ({ file, url: URL.createObjectURL(file) }))]);
-        }
         // Reset the input so re-picking the same file fires change again.
         if (fileInputRef.current) fileInputRef.current.value = '';
+
+        try {
+            // Stills are gated on their own size; clips get their own checks below.
+            const oversized = list.filter(f => !isImageWithinLimit(f));
+            const usable = list.filter(f => isImageWithinLimit(f));
+
+            if (oversized.length > 0) {
+                const oversizedNames = oversized.map(f => f.name || t('details.imageFallbackName')).join(', ');
+                setError(t('details.imagesTooLarge', { names: oversizedNames, max: formatFileSize(MAX_FILE_SIZE) }));
+            }
+
+            if (usable.length === 0) return;
+
+            setIsPreparingMedia(true);
+            try {
+                const { prepared, rejected } = await prepareEvidenceForUpload(usable);
+
+                if (rejected.length > 0) {
+                    // One message covering the batch, ordered by how actionable the reason is.
+                    const names = (reason: string) => rejected.filter(r => r.reason === reason).map(r => r.name).join(', ');
+                    setError(
+                        rejected.some(r => r.reason === 'tooLong')
+                            ? t('details.videoTooLong', { names: names('tooLong'), seconds: MAX_VIDEO_DURATION_SECONDS })
+                            : rejected.some(r => r.reason === 'tooLarge')
+                                ? tw('evidence.videoTooLarge', { names: names('tooLarge'), max: formatFileSize(MAX_VIDEO_SIZE) })
+                                : rejected.some(r => r.reason === 'unsupported')
+                                    ? tw('evidence.videoUnsupported', { names: names('unsupported') })
+                                    : t('details.videoPrepareFailed', { names: rejected.map(r => r.name).join(', ') }),
+                    );
+                }
+
+                if (prepared.length > 0) {
+                    setSelectedImages(prev => [...prev, ...prepared]);
+                }
+            } finally {
+                setIsPreparingMedia(false);
+            }
+        } catch (err) {
+            console.error('Error picking evidence:', err);
+            setError(t('details.pickImagesFailed'));
+        }
     };
 
-    const removeImage = (url: string) => {
+    const removeImage = (uri: string) => {
         setSelectedImages(prev => {
-            const target = prev.find(img => img.url === url);
-            if (target) URL.revokeObjectURL(target.url);
-            return prev.filter(img => img.url !== url);
+            releasePreparedEvidence(prev.filter(img => img.uri === uri));
+            return prev.filter(img => img.uri !== uri);
         });
+    };
+
+    const clearSelectedImages = () => {
+        setSelectedImages(prev => { releasePreparedEvidence(prev); return []; });
     };
 
     const handleUploadOnly = async () => {
@@ -416,27 +606,31 @@ export function MatchDetailsModal({
         setError(null);
 
         try {
-            const formData = new FormData();
-            selectedImages.forEach((img, index) => {
-                formData.append('files', img.file, img.file.name || `evidence-${index}.jpg`);
-            });
+            // Uncompressed clips can add up past the server's request cap, so a large batch goes
+            // over in several requests, each within it.
+            for (const chunk of chunkEvidenceForUpload(selectedImages)) {
+                const formData = new FormData();
+                // The content type has to be honest: the server whitelists on it to tell a
+                // screenshot from a clip, and routes the upload accordingly.
+                chunk.forEach(file => formData.append('files', new File([file.file], file.name, { type: file.type })));
 
-            const response = await authenticatedFetch(ENDPOINTS.UPLOAD_MATCH_EVIDENCE(matchId), {
-                method: 'POST',
-                body: formData,
-            });
+                const response = await authenticatedFetch(ENDPOINTS.UPLOAD_MATCH_EVIDENCE(matchId), {
+                    method: 'POST',
+                    body: formData,
+                });
 
-            if (!response.ok) {
-                const text = await response.text();
-                throw new Error(text || 'Failed to upload images');
+                if (!response.ok) {
+                    const text = await response.text();
+                    throw new Error(text || t('details.uploadImagesFailed'));
+                }
             }
 
-            selectedImages.forEach(img => URL.revokeObjectURL(img.url));
-            setSelectedImages([]);
+            clearSelectedImages();
             if (onMatchUpdate) onMatchUpdate();
             fetchMatchDetails();
         } catch (err: any) {
-            setError(err.message || 'An error occurred while uploading evidence');
+            console.error('Upload evidence error:', err);
+            setError(err.message || t('details.uploadEvidenceError'));
         } finally {
             setIsUploadingEvidence(false);
         }
@@ -456,13 +650,28 @@ export function MatchDetailsModal({
      * Completed (4) or NoShow (5) so a settled match never renders the empty submit form, and fall
      * back to its pairing for the names the shell can't provide. Props win when present.
      */
-    const effectiveStatus: MatchStatus = matchDetails?.status === 4 || isNoShow ? 'completed' : status;
+    const effectiveStatus: MatchStatus = matchDetails?.status === 4 || isNoShow ? 'completed' : matchDetails?.status === 3 || matchDetails?.status === 6 ? 'ready_phase' : currentStatus;
     const effectiveHome = home ?? (matchDetails?.homeUser
         ? { userId: matchDetails.homeUserId, username: matchDetails.homeUser, score: null }
         : undefined);
     const effectiveAway = away ?? (matchDetails?.awayUser
         ? { userId: matchDetails.awayUserId, username: matchDetails.awayUser, score: null }
         : undefined);
+
+    // What PlayerIdentity prints for each side: the account username on the main line, the in-game
+    // nickname on the gamepad line below it. Older backends only send the collapsed `homeUser`
+    // (nickname-or-username) and no `homeNickname` — those fall back to a single line.
+    const homeIdentity = {
+        username: matchDetails?.homeUsername || matchDetails?.homeUser || '',
+        nickname: matchDetails?.homeNickname || null,
+    };
+    const awayIdentity = {
+        username: matchDetails?.awayUsername || matchDetails?.awayUser || '',
+        nickname: matchDetails?.awayNickname || null,
+    };
+    // One player having a nickname makes their column taller — reserve the line on both sides so
+    // the pairing (and the winner chip under it) stays level.
+    const pairingHasNickname = hasNickname(homeIdentity.nickname) || hasNickname(awayIdentity.nickname);
 
     // Participants only get Edit/Delete when the result is cleanly revertable (canRevert).
     // Owners/admins also get them when the bracket has progressed downstream — they can
@@ -478,13 +687,30 @@ export function MatchDetailsModal({
     const hasPendingProposal = approvalRequired && !!proposedByUserId && effectiveStatus !== 'completed';
     const isProposer = hasPendingProposal && !!user?.id && proposedByUserId?.toLowerCase() === user.id.toLowerCase();
     const isPrivileged = isHubOwner || canManage;
+    const checkInLive = !!matchDetails?.requireMatchCheckIn && !!matchDetails.checkInDeadline && effectiveStatus !== 'completed';
+    const bothCheckedIn = !!matchDetails?.homeCheckedInOn && !!matchDetails?.awayCheckedInOn;
+    const checkInBlocksReport = checkInLive && !bothCheckedIn && !isPrivileged;
+    const showVerification = !!(matchDetails?.requireResultVerification || matchDetails?.hasVerificationRecords);
+    const verification = useQuery({ queryKey: ['match-verification', matchId], queryFn: () => fetchVerificationPanel(matchId), enabled: visible && showVerification, staleTime: 0, refetchInterval: visible && showVerification ? 15_000 : false });
+    const verificationBlocksReport = !isPrivileged && !!matchDetails?.requireResultVerification && (verification.isPending || verification.isError || verification.fetchStatus === 'paused' || !verification.data || verification.data.reportBlocked);
+    const reportGated = checkInBlocksReport || verificationBlocksReport;
+    const showInsightsTab = !!(matchDetails?.homeUserId && matchDetails?.awayUserId);
+    useEffect(() => {
+        if (!visible || !checkInLive || bothCheckedIn || isEditMode || isSubmitting) return;
+        const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void fetchMatchDetails(true); }, 5000);
+        return () => window.clearInterval(timer);
+    }, [visible, matchId, checkInLive, bothCheckedIn, isEditMode, isSubmitting]);
+    useEffect(() => { if (activeTab === 'insights' && !showInsightsTab) setActiveTab('match'); }, [activeTab, showInsightsTab]);
+    const verificationCard = showVerification ? <ResultVerificationCard panel={verification.data} loading={verification.isPending && verification.fetchStatus !== 'paused'} failed={verification.isError || verification.fetchStatus === 'paused'} onRefresh={() => { void verification.refetch(); }} onPreview={setPreviewItem} /> : null;
+
     // Opponent (or any privileged user) can confirm; the proposer cannot self-approve.
     const canDecideOnProposal = hasPendingProposal && !isProposer && (isParticipant || isPrivileged);
 
     /**
      * Double walkover: admin/owner only, on an unplayed match with both players set. Elimination
      * matches additionally need somewhere to advance the surviving opponent into. Group/league/Swiss
-     * matches close as a NoShow double forfeit instead. Backend re-validates.
+     * matches close as a NoShow double forfeit instead. Team-tie games never need a downstream.
+     * Backend re-validates.
      */
     const isEliminationMatch = !matchDetails?.isTeamSub
         && stage !== undefined && stage !== null && Number(stage) !== MatchStage.GroupStage;
@@ -506,6 +732,28 @@ export function MatchDetailsModal({
     const showChatTab = !isTournamentCompleted && (isParticipant || isPrivileged);
     // Streaming is relevant once a match is scheduled (live POVs) or done (replay).
     const showStreamTab = effectiveStatus !== 'pending_availability';
+    // Organizer-only tab: who answered the scheduler. Nothing to referee once the match is played,
+    // and the payload itself only reaches a caller who can manage the tournament.
+    const showScheduleTab = isPrivileged && !!adminAvailability && effectiveStatus !== 'completed';
+    // Dot on the tab for the one case an organizer has to act on — one side answered and the other
+    // never did. "Both answered, no shared hour" is not an alert: nobody is at fault.
+    const scheduleNeedsAttention = !!adminAvailability
+        && !adminAvailability.confirmedTime
+        && sideAnswered(adminAvailability.home) !== sideAnswered(adminAvailability.away);
+
+    // Four tabs share the row an organizer sees; rather than let the widest label ellipsise (Spanish
+    // runs longer than English), the whole bar steps down a size once the fourth tab is in play.
+    const tabCount = 1 + (showInsightsTab ? 1 : 0) + (showChatTab ? 1 : 0) + (showStreamTab ? 1 : 0) + (showScheduleTab ? 1 : 0);
+    const tabLabelClass = tabCount >= 4
+        ? 'text-[10px] font-semibold uppercase tracking-wider'
+        : 'text-xs font-semibold uppercase tracking-widest';
+
+    // The Schedule tab is gated on a payload that arrives after the modal opens and can go away again
+    // (a refetch that settles the match). Leaving it selected would render nothing.
+    useEffect(() => {
+        if (activeTab === 'schedule' && !showScheduleTab) setActiveTab('match');
+    }, [activeTab, showScheduleTab]);
+
     const hasLiveStream = streams.some(s => s.status === MatchStreamStatus.Live);
     // Completed matches keep the conversation visible but block new messages. A no-show stays
     // writable: it's the state players contest and the admin can still reopen it.
@@ -556,17 +804,18 @@ export function MatchDetailsModal({
             const response = await authenticatedFetch(ENDPOINTS.RESOLVE_MATCH_ADMIN_HELP(matchId), { method: 'POST' });
             if (!response.ok) {
                 const text = await response.text().catch(() => '');
-                throw new Error(text || 'Failed to resolve the help request');
+                throw new Error(text || t('details.resolveHelpFailed'));
             }
             if (onMatchUpdate) onMatchUpdate();
             closeAfterPrompt();
-        } catch {
+        } catch (err) {
+            console.error('Resolve admin help error:', err);
             // The result itself is already saved, so don't lose it behind an error toast — keep the
             // modal open with the message and the AdminHelpSection's "Mark Resolved" for a retry.
             // Refetch first: fetchMatchDetails clears `error` on entry and would wipe the message.
             setShowResolveHelpPrompt(false);
             await fetchMatchDetails();
-            setError(`${settleSummary}, but the help request could not be closed — use "Mark Resolved" below to try again.`);
+            setError(t('details.helpNotClosed', { summary: settleSummary }));
         } finally {
             setIsResolvingHelp(false);
         }
@@ -575,8 +824,19 @@ export function MatchDetailsModal({
     // ─── Mutations ───────────────────────────────────────────────────────
     const handleSubmitResult = async (cascade: boolean = false) => {
         if (!matchId || !tournamentId) return;
-        if (homeScore === '' || awayScore === '') {
-            setError('Please enter scores for both players');
+        if (reportGated && !isEditMode) { setError(t(checkInBlocksReport ? 'checkIn.blockedShort' : 'verification.blockedShort')); return; }
+
+        if (isSeriesMatch) {
+            if (seriesGames.length === 0) {
+                setError(t('details.enterAtLeastOneGame'));
+                return;
+            }
+            if (!isSeriesComplete) {
+                setError(t('details.enterRemainingGames'));
+                return;
+            }
+        } else if (homeScore === '' || awayScore === '') {
+            setError(t('details.enterBothScores'));
             return;
         }
 
@@ -584,20 +844,37 @@ export function MatchDetailsModal({
         setError(null);
 
         try {
-            const response = await authenticatedFetch(ENDPOINTS.REPORT_MATCH_RESULT, {
-                method: 'POST',
-                body: JSON.stringify({
+            // A series goes through v2, which takes the games and derives the result; v1 can only
+            // carry one score line and cannot express a tiebreak-pending match.
+            const endpoint = isSeriesMatch ? ENDPOINTS.REPORT_MATCH_SERIES_RESULT : ENDPOINTS.REPORT_MATCH_RESULT;
+
+            const payload = isSeriesMatch
+                ? {
+                    MatchId: matchId,
+                    TournamentId: tournamentId,
+                    Cascade: cascade,
+                    Games: seriesGames.map(g => ({
+                        HomeScore: g.homeScore,
+                        AwayScore: g.awayScore,
+                        SeriesNumber: g.seriesNumber,
+                    })),
+                }
+                : {
                     MatchId: matchId,
                     HomeScore: parseInt(homeScore, 10),
                     AwayScore: parseInt(awayScore, 10),
                     TournamentId: tournamentId,
                     Cascade: cascade,
-                }),
+                };
+
+            const response = await authenticatedFetch(endpoint, {
+                method: 'POST',
+                body: JSON.stringify(payload),
             });
 
             if (!response.ok) {
                 const text = await response.text();
-                throw new Error(text || 'Failed to report result');
+                throw new Error(text || t('details.reportResultFailed'));
             }
 
             // Backend returns the freshly computed bracket structure inline so the parent can update
@@ -617,18 +894,26 @@ export function MatchDetailsModal({
             // "Awaiting approval" state instead of getting bounced back to the bracket.
             const willCreateProposal = approvalRequired && !(isHubOwner || canManage) && status !== 'completed';
 
+            // A level knockout series is recorded but undecided — stay put and refetch so the
+            // reporter lands on the tiebreak state instead of being bounced back to the bracket.
+            const awaitingTiebreak = isSeriesMatch
+                && !!matchDetails?.allowsTieBreak
+                && !!seriesOutcome?.isLevel;
+
             if (onMatchUpdate) onMatchUpdate(freshStructure);
 
-            if (willCreateProposal) {
+            if (willCreateProposal || awaitingTiebreak) {
                 setHomeScore('');
                 setAwayScore('');
-                setSelectedImages([]);
+                clearSelectedImages();
+                setIsEditMode(false);
                 await fetchMatchDetails();
             } else {
-                finishAfterSettle(isEditMode ? 'Result updated' : 'Result saved');
+                finishAfterSettle(isEditMode ? t('details.resultUpdated') : t('details.resultSaved'));
             }
         } catch (err: any) {
-            setError(err.message || 'An error occurred while reporting result');
+            console.error('Report result error:', err);
+            setError(err.message || t('details.reportResultError'));
         } finally {
             setIsSubmitting(false);
         }
@@ -645,12 +930,12 @@ export function MatchDetailsModal({
             });
             if (!response.ok) {
                 const text = await response.text();
-                throw new Error(text || 'Failed to approve result');
+                throw new Error(text || t('details.approveResultFailed'));
             }
             if (onMatchUpdate) onMatchUpdate();
-            finishAfterSettle('Result approved');
+            finishAfterSettle(t('details.resultApproved'));
         } catch (err: any) {
-            setError(err.message || 'An error occurred while approving the result');
+            setError(err.message || t('details.approveResultError'));
         } finally {
             setIsApproving(false);
         }
@@ -667,12 +952,12 @@ export function MatchDetailsModal({
             });
             if (!response.ok) {
                 const text = await response.text();
-                throw new Error(text || 'Failed to reject result');
+                throw new Error(text || t('details.rejectResultFailed'));
             }
             if (onMatchUpdate) onMatchUpdate();
             await fetchMatchDetails();
         } catch (err: any) {
-            setError(err.message || 'An error occurred while rejecting the result');
+            setError(err.message || t('details.rejectResultError'));
         } finally {
             setIsRejecting(false);
         }
@@ -705,12 +990,12 @@ export function MatchDetailsModal({
             });
             if (!response.ok) {
                 const text = await response.text();
-                throw new Error(text || 'Failed to delete result');
+                throw new Error(text || t('details.deleteResultFailed'));
             }
             if (onMatchUpdate) onMatchUpdate();
             onClose();
         } catch (err: any) {
-            setError(err.message || 'An error occurred while deleting the result');
+            setError(err.message || t('details.deleteResultError'));
         } finally {
             setIsDeletingResult(false);
         }
@@ -722,7 +1007,7 @@ export function MatchDetailsModal({
         const isUpper = a.isUpperBracket ?? a.IsUpperBracket ?? true;
         const hs = a.homeScore ?? a.HomeScore ?? 0;
         const as = a.awayScore ?? a.AwayScore ?? 0;
-        const side = isUpper ? `Round ${round}` : `Losers R${round}`;
+        const side = isUpper ? t('details.roundLabel', { round }) : t('details.losersRoundLabel', { round });
         return `${side}  ·  ${hs}–${as}`;
     };
 
@@ -758,21 +1043,17 @@ export function MatchDetailsModal({
                 // Undoing a no-show isn't deleting a played result — it just reopens a fixture
                 // nobody played, so it gets its own, non-alarming copy.
                 setActionConfirm({
-                    title: isNoShow ? 'Undo no-show?' : 'Delete result?',
-                    message: isNoShow
-                        ? 'This reopens the match so it can be played or reported normally. Standings are unaffected — a no-show never counted.'
-                        : 'This clears the score and winner and reopens the match. You can report the result again afterwards.',
-                    confirmText: isNoShow ? 'Undo' : 'Delete',
+                    title: isNoShow ? t('details.undoNoShowTitle') : t('details.deleteResultTitle'),
+                    message: isNoShow ? t('details.undoNoShowBody') : t('details.deleteResultBody'),
+                    confirmText: isNoShow ? t('details.undo') : tCommon('delete'),
                     destructive: true,
                     run: () => onConfirm(false),
                 });
             } else {
                 setActionConfirm({
-                    title: 'Save changes?',
-                    message: isNoShow
-                        ? 'This replaces the no-show with a real result and counts it towards the standings.'
-                        : 'This changes the winner and re-advances the bracket.',
-                    confirmText: 'Save',
+                    title: t('details.saveChangesTitle'),
+                    message: isNoShow ? t('details.replaceNoShowBody') : t('details.changeWinnerBody'),
+                    confirmText: tCommon('save'),
                     destructive: false,
                     run: () => onConfirm(false),
                 });
@@ -781,11 +1062,10 @@ export function MatchDetailsModal({
         }
 
         const list = affected.map(a => `•  ${describeAffected(a)}`).join('\n');
-        const verb = mode === 'delete' ? 'Deleting' : 'Changing';
         setActionConfirm({
-            title: `${count} linked result${count > 1 ? 's' : ''} will also be reopened`,
-            message: `${verb} this result first reopens ${count} already-played match${count > 1 ? 'es' : ''} below it — their scores will be cleared and they'll have to be played again:\n\n${list}\n\nThis cannot be undone. Continue?`,
-            confirmText: mode === 'delete' ? 'Delete all' : 'Change & reopen',
+            title: t('details.linkedReopenTitle', { count }),
+            message: t(mode === 'delete' ? 'details.linkedReopenBodyDelete' : 'details.linkedReopenBodyChange', { count, list }),
+            confirmText: mode === 'delete' ? t('details.deleteAll') : t('details.changeAndReopen'),
             destructive: true,
             run: () => onConfirm(true),
         });
@@ -801,12 +1081,20 @@ export function MatchDetailsModal({
      * downstream matches, so route through the cascade confirmation.
      */
     const handleSubmitEdit = () => {
-        if (homeScore === '' || awayScore === '') {
-            setError('Please enter scores for both players');
+        if (isSeriesMatch) {
+            if (!isSeriesComplete) {
+                setError(t('details.enterRemainingGames'));
+                return;
+            }
+        } else if (homeScore === '' || awayScore === '') {
+            setError(t('details.enterBothScores'));
             return;
         }
-        const newHome = parseInt(homeScore, 10);
-        const newAway = parseInt(awayScore, 10);
+
+        // For a series the headline score is the deciding series' tally, which is exactly what the
+        // outcome reports — so the winner-change check below reads the same numbers either way.
+        const newHome = isSeriesMatch ? (seriesOutcome?.homeHeadline ?? 0) : parseInt(homeScore, 10);
+        const newAway = isSeriesMatch ? (seriesOutcome?.awayHeadline ?? 0) : parseInt(awayScore, 10);
         const oldHome = matchDetails?.homeUserScore ?? 0;
         const oldAway = matchDetails?.awayUserScore ?? 0;
 
@@ -818,9 +1106,9 @@ export function MatchDetailsModal({
 
         if (winnerUnchanged) {
             setActionConfirm({
-                title: 'Save changes?',
-                message: 'This updates the result. The winner stays the same, so the rest of the bracket is unaffected.',
-                confirmText: 'Save',
+                title: t('details.saveChangesTitle'),
+                message: t('details.updatesResultBody'),
+                confirmText: tCommon('save'),
                 destructive: false,
                 run: () => { setActionConfirm(null); handleSubmitResult(false); },
             });
@@ -842,33 +1130,64 @@ export function MatchDetailsModal({
             });
             if (!response.ok) {
                 const text = await response.text();
-                throw new Error(text || 'Failed to apply double walkover');
+                throw new Error(text || t('details.doubleWalkoverFailed'));
             }
             if (onMatchUpdate) onMatchUpdate();
-            finishAfterSettle('Double walkover applied');
+            finishAfterSettle(t('details.doubleWalkoverApplied'));
         } catch (err: any) {
-            setError(err.message || 'An error occurred while applying the double walkover');
+            setError(err.message || t('details.doubleWalkoverError'));
         } finally {
             setIsApplyingWalkover(false);
         }
     };
 
+    const sideNames = () => ({
+        home: home?.username || matchDetails?.homeUser || t('details.player1'),
+        away: away?.username || matchDetails?.awayUser || t('details.player2'),
+    });
+
     const walkoverMessage = (() => {
-        const homeName = home?.username || matchDetails?.homeUser || 'Player 1';
-        const awayName = away?.username || matchDetails?.awayUser || 'Player 2';
-        if (matchDetails?.isTeamSub) {
-            return `Neither ${homeName} nor ${awayName} played this game, so it closes as a no-show and counts for neither team. The tie is decided by the games that were played — if none end up played, the whole tie is voided (both teams out, or zero points in a league). You can still enter a real result later. Continue?`;
-        }
-        return isEliminationMatch
-            ? `Neither ${homeName} nor ${awayName} played, so both are eliminated and their opponent advances by walkover. This usually can't be undone once the opponent moves on. Continue?`
-            : `Neither ${homeName} nor ${awayName} played, so the match closes as a no-show: no points for either player (not a draw) and the round can continue. You can still enter a real result later. Continue?`;
+        const names = sideNames();
+        if (matchDetails?.isTeamSub) return t('details.dwGameBody', names);
+        return isEliminationMatch ? t('details.dwEliminationBody', names) : t('details.dwDefaultBody', names);
     })();
+
+    const submitClearSchedule = async () => {
+        if (!matchId) return;
+        setShowClearScheduleConfirm(false);
+        setIsClearingSchedule(true);
+        setError(null);
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.CLEAR_MATCH_SCHEDULE(matchId), { method: 'POST' });
+            if (!response.ok) {
+                const text = await response.text();
+                throw new Error(text || t('adminAvailability.clearScheduleFailed'));
+            }
+
+            // Cleared locally first: fetchMatchDetails only ever SETS a confirmed time (it has no
+            // "and otherwise forget it" branch), so without this the hero would keep showing the
+            // kick-off that no longer exists.
+            setConfirmedTime(undefined);
+            setConfirmedTimeIso(undefined);
+            setCurrentStatus('pending_availability');
+            setMySlots([]);
+            setOpponentSlots([]);
+
+            await fetchMatchDetails();
+            if (onMatchUpdate) onMatchUpdate();
+        } catch (err: any) {
+            console.error('Clear schedule error:', err);
+            setError(err.message || t('adminAvailability.clearScheduleFailed'));
+        } finally {
+            setIsClearingSchedule(false);
+        }
+    };
 
     const handleCancelEdit = () => {
         setIsEditMode(false);
         setHomeScore('');
         setAwayScore('');
-        setSelectedImages([]);
+        clearSelectedImages();
         setError(null);
     };
 
@@ -886,12 +1205,13 @@ export function MatchDetailsModal({
     if (!visible) return null;
 
     // ─── Render pieces ───────────────────────────────────────────────────
-    const scoreInput = (value: string, onChange: (v: string) => void, disabled = false) => (
+    const scoreInput = (value: string, onChange: (v: string) => void, label: string, disabled = false) => (
         <input
             type="text"
             inputMode="numeric"
+            aria-label={label}
             className={cn(
-                'bg-white/5 w-20 h-14 rounded-2xl text-center text-2xl font-black text-white border border-white/10 outline-none focus:border-primary/40 transition-colors placeholder:text-[#334155]',
+                'bg-white/5 w-20 h-14 rounded-2xl text-center text-2xl font-semibold text-white border border-white/10 outline-none focus:border-primary/40 transition-colors placeholder:text-[#334155]',
                 disabled && 'opacity-40',
             )}
             placeholder="0"
@@ -901,41 +1221,30 @@ export function MatchDetailsModal({
         />
     );
 
-    const uploadedGallery = (urls: string[], width: number, height: number) => (
+    const errorBanner = (className = 'mb-4') => error ? (
+        <div className={cn('bg-red-500/10 p-3 rounded-2xl border border-red-500/20', className)}>
+            <p className="text-red-400 text-sm text-center font-medium whitespace-pre-line">{error}</p>
+        </div>
+    ) : null;
+
+    const uploadedGallery = (items: EvidenceItem[], width?: number, height?: number) => (
         <div className="flex flex-row gap-3 overflow-x-auto pb-1">
-            {urls.map((url, idx) => (
-                <button key={idx} type="button" onClick={() => setPreviewImage(url)} className="shrink-0">
-                    <span className="block rounded-2xl overflow-hidden border border-white/5">
-                        <img
-                            src={getOptimizedCloudinaryUrl(url, 400)}
-                            alt={`Evidence ${idx + 1}`}
-                            loading="lazy"
-                            style={{ width, height, backgroundColor: '#1E293B' }}
-                            className="object-cover"
-                        />
-                    </span>
-                </button>
+            {items.map((item, idx) => (
+                <EvidenceThumb
+                    key={`${item.url}-${idx}`}
+                    item={item}
+                    width={width}
+                    height={height}
+                    className="shrink-0"
+                    onClick={() => setPreviewItem(item)}
+                />
             ))}
         </div>
     );
 
-    const pendingGallery = () => (
-        <div className="flex flex-row gap-3 overflow-x-auto pb-1">
-            {selectedImages.map(img => (
-                <div key={img.url} className="relative shrink-0 mb-2">
-                    <span className="block rounded-2xl overflow-hidden border border-white/5">
-                        <img src={img.url} alt="" style={{ width: 80, height: 80 }} className="object-cover" />
-                    </span>
-                    <button
-                        type="button"
-                        onClick={() => removeImage(img.url)}
-                        aria-label="Remove image"
-                        className="absolute -top-1.5 -right-1.5 bg-red-500 w-5 h-5 rounded-full flex items-center justify-center border-2 border-background-deep text-white"
-                    >
-                        <X size={10} />
-                    </button>
-                </div>
-            ))}
+    const preparingTile = () => (
+        <div className="h-20 border border-dashed border-white/10 rounded-2xl flex flex-col items-center justify-center bg-white/[0.02]">
+            <Loader2 size={18} className="animate-spin text-indigo-400" />
         </div>
     );
 
@@ -950,12 +1259,86 @@ export function MatchDetailsModal({
         </button>
     );
 
+    const pendingOrDropzone = (emptyLabel: string) =>
+        isPreparingMedia
+            ? preparingTile()
+            : selectedImages.length > 0
+                ? <PendingEvidenceStrip files={selectedImages} onRemove={removeImage} />
+                : dropzone(emptyLabel);
+
+    /** Two-input single-game form: avatar + names + score box per side, VS chip in between. */
+    const singleGameForm = (sides: {
+        homeName: string;
+        awayName: string;
+        homeAvatar: string;
+        awayAvatar: string;
+        disabled?: boolean;
+    }) => (
+        <div className="flex flex-row items-center justify-center gap-4">
+            <div className="flex-1 flex flex-col items-center gap-3 min-w-0">
+                <PlayerAvatar src={sides.homeAvatar} name={sides.homeName} size="lg" className="rounded-2xl border-0" />
+                <PlayerIdentity
+                    username={sides.homeName}
+                    nickname={homeIdentity.nickname}
+                    tone="home"
+                    reserveNicknameSpace={pairingHasNickname}
+                />
+                {scoreInput(homeScore, setHomeScore, sides.homeName, sides.disabled)}
+            </div>
+            {/* Bottom-anchored so the chip centers on the score inputs (h-14), not on the whole column. */}
+            <div className="w-10 flex items-end justify-center self-stretch shrink-0">
+                <span className="h-14 flex items-center">
+                    <span className="bg-white/5 py-1 px-2.5 rounded-lg border border-white/10 text-[8px] text-slate-500 font-semibold uppercase tracking-widest">
+                        VS
+                    </span>
+                </span>
+            </div>
+            <div className="flex-1 flex flex-col items-center gap-3 min-w-0">
+                <PlayerAvatar src={sides.awayAvatar} name={sides.awayName} size="lg" className="rounded-2xl border-0" />
+                <PlayerIdentity
+                    username={sides.awayName}
+                    nickname={awayIdentity.nickname}
+                    tone="away"
+                    reserveNicknameSpace={pairingHasNickname}
+                />
+                {scoreInput(awayScore, setAwayScore, sides.awayName, sides.disabled)}
+            </div>
+        </div>
+    );
+
+    const seriesEntry = (key: string, sides: {
+        homeName: string;
+        awayName: string;
+        homeAvatar: string;
+        awayAvatar: string;
+        editable?: boolean;
+    }) => (
+        <SeriesScoreEntry
+            key={`${key}-${matchId}-${entrySeedGames.length}-${seriesFormat.bestOf}`}
+            leftName={sides.homeName}
+            leftNickname={homeIdentity.nickname}
+            leftAvatarUrl={sides.homeAvatar}
+            rightName={sides.awayName}
+            rightNickname={awayIdentity.nickname}
+            rightAvatarUrl={sides.awayAvatar}
+            format={seriesFormat}
+            allowTiebreak={!!matchDetails?.allowsTieBreak}
+            initialGames={entrySeedGames}
+            editable={sides.editable ?? true}
+            onChange={(games, outcome, complete) => {
+                setSeriesGames(games);
+                setSeriesOutcome(outcome);
+                setIsSeriesComplete(complete);
+            }}
+        />
+    );
+
     const renderCompletedMatch = () => {
         if (isLoadingDetails) {
             return (
                 <div className="flex flex-col items-center justify-center py-20">
                     <Loader2 size={32} className="animate-spin text-primary" />
-                    <p className="text-slate-500 mt-4 font-bold uppercase tracking-widest text-[10px]">Loading match data...</p>
+                    <p className="text-slate-500 mt-4 font-bold uppercase tracking-widest text-[10px]">{t('details.loadingMatchData')}</p>
                 </div>
             );
         }
@@ -964,7 +1347,7 @@ export function MatchDetailsModal({
             return (
                 <div className="py-20 flex flex-col items-center">
                     <AlertCircle size={48} className="text-[#71717A]" />
-                    <p className="text-muted-foreground mt-2">{error || 'No details available'}</p>
+                    <p className="text-muted-foreground mt-2">{error || t('details.noDetailsAvailable')}</p>
                 </div>
             );
         }
@@ -974,12 +1357,14 @@ export function MatchDetailsModal({
         const winner = getWinnerSide();
         const homeAvatar = matchDetails.homeUserAvatarUrl || matchDetails.HomeUserAvatarUrl || '';
         const awayAvatar = matchDetails.awayUserAvatarUrl || matchDetails.AwayUserAvatarUrl || '';
+        const evidenceItems = matchDetails.evidenceItems ?? [];
 
         return (
             <div>
+                <div className="mx-5 mt-4">{verificationCard}</div>
                 {/* Score card */}
                 <div className="mx-5 mt-4 mb-5">
-                    <div className="bg-[#111827]/60 rounded-[32px] border border-white/[0.06] p-6 overflow-hidden">
+                    <div className="bg-[#111827]/60 rounded-2xl border border-white/[0.06] p-6 overflow-hidden">
                         <div className="flex flex-col items-center mb-5">
                             <span
                                 className={cn(
@@ -987,63 +1372,73 @@ export function MatchDetailsModal({
                                     isNoShow ? 'bg-warning/10 border-warning/20' : 'bg-primary/10 border-primary/20',
                                 )}
                             >
-                                <span className={cn('text-[9px] font-black uppercase tracking-[3px]', isNoShow ? 'text-warning' : 'text-primary')}>
-                                    {isNoShow ? 'No-Show' : 'Final Score'}
+                                <span className={cn('text-[9px] font-semibold uppercase tracking-[3px]', isNoShow ? 'text-warning' : 'text-primary')}>
+                                    {isNoShow ? t('details.noShowHeading') : t('details.finalScore')}
                                 </span>
                             </span>
                             {isNoShow && (
                                 <p className="text-[10px] text-slate-500 mt-2 font-bold text-center px-6">
-                                    Nobody played — no points for either side
+                                    {t('details.nobodyPlayed')}
                                 </p>
                             )}
                         </div>
 
                         <div className="flex flex-row items-start justify-between">
                             <ScoreSide
-                                name={matchDetails.homeUser}
+                                name={homeIdentity.username}
+                                nickname={homeIdentity.nickname}
+                                tone="home"
+                                reserveNickname={pairingHasNickname}
                                 avatar={homeAvatar}
-                                isWinner={winner === 'home'}
+                                winnerLabel={winner === 'home' ? t('details.winner') : undefined}
                                 onClick={() => navigateToProfile(matchDetails.homeUserId)}
                             />
 
                             {/* A no-show has no score to show, so dashes stand in for the 0:0 the DTO reports. */}
                             <div className="flex flex-col items-center px-2 pt-1">
                                 <div className="flex flex-row items-baseline">
-                                    <span className={cn('text-5xl font-black', winner === 'home' ? 'text-primary' : 'text-white/20')}>
+                                    <span className={cn('text-5xl font-semibold', winner === 'home' ? 'text-primary' : 'text-white/20')}>
                                         {isNoShow ? '—' : matchDetails.homeUserScore}
                                     </span>
-                                    <span className="text-2xl font-black text-white/10 mx-2">:</span>
-                                    <span className={cn('text-5xl font-black', winner === 'away' ? 'text-primary' : 'text-white/20')}>
+                                    <span className="text-2xl font-semibold text-white/10 mx-2">:</span>
+                                    <span className={cn('text-5xl font-semibold', winner === 'away' ? 'text-primary' : 'text-white/20')}>
                                         {isNoShow ? '—' : matchDetails.awayUserScore}
                                     </span>
                                 </div>
                             </div>
 
                             <ScoreSide
-                                name={matchDetails.awayUser}
+                                name={awayIdentity.username}
+                                nickname={awayIdentity.nickname}
+                                tone="away"
+                                reserveNickname={pairingHasNickname}
                                 avatar={awayAvatar}
-                                isWinner={winner === 'away'}
+                                winnerLabel={winner === 'away' ? t('details.winner') : undefined}
                                 onClick={() => navigateToProfile(matchDetails.awayUserId)}
                             />
                         </div>
+
+                        {/* Series breakdown. The big number above is the deciding series' tally —
+                            without the games behind it, "2 : 1" says nothing about what was played. */}
+                        <SeriesBreakdown className="mt-5" games={reportedGames} format={seriesFormat} />
                     </div>
                 </div>
 
                 {/* Evidence gallery — same collapsed row as the reporting view. */}
                 <EvidenceSection
                     className="mx-5 mb-5"
-                    uploadedCount={matchDetails.evidences?.length ?? 0}
+                    uploadedCount={evidenceItems.length}
                     open={isEvidenceOpen}
                     onToggle={setIsEvidenceOpen}
                 >
-                    {matchDetails.evidences && matchDetails.evidences.length > 0 ? (
-                        uploadedGallery(matchDetails.evidences, 144, 192)
+                    {evidenceItems.length > 0 ? (
+                        uploadedGallery(evidenceItems, 144, 192)
                     ) : (
                         <div className="bg-white/5 rounded-2xl py-6 flex flex-col items-center justify-center border border-white/10 border-dashed">
                             <span className="w-10 h-10 rounded-full bg-indigo-500/10 flex items-center justify-center mb-2 text-indigo-400">
                                 <Images size={18} />
                             </span>
-                            <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">No Evidence Attached</span>
+                            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-widest">{t('details.noEvidenceAttached')}</span>
                         </div>
                     )}
                 </EvidenceSection>
@@ -1051,11 +1446,7 @@ export function MatchDetailsModal({
                 {/* Edit / delete result */}
                 {canEditResult && (
                     <div className="mx-5 mb-6 flex flex-col gap-3">
-                        {error && (
-                            <div className="bg-red-500/10 p-3 rounded-2xl border border-red-500/20">
-                                <p className="text-red-400 text-sm text-center font-medium whitespace-pre-line">{error}</p>
-                            </div>
-                        )}
+                        {errorBanner('')}
                         <button
                             type="button"
                             onClick={handleEditResult}
@@ -1064,8 +1455,8 @@ export function MatchDetailsModal({
                             <span className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
                                 <Pencil size={16} />
                             </span>
-                            <span className="text-sm font-black text-primary uppercase tracking-widest">
-                                {isNoShow ? 'Enter Result' : 'Edit Result'}
+                            <span className="text-sm font-semibold text-primary uppercase tracking-widest">
+                                {isNoShow ? t('details.enterResult') : t('details.editResult')}
                             </span>
                         </button>
                         <button
@@ -1081,8 +1472,8 @@ export function MatchDetailsModal({
                                     <span className="w-8 h-8 rounded-xl bg-red-500/10 flex items-center justify-center text-red-400">
                                         <Trash2 size={16} />
                                     </span>
-                                    <span className="text-sm font-black text-red-400 uppercase tracking-widest">
-                                        {isNoShow ? 'Undo No-Show' : 'Delete Result'}
+                                    <span className="text-sm font-semibold text-red-400 uppercase tracking-widest">
+                                        {isNoShow ? t('details.undoNoShow') : t('details.deleteResultBtn')}
                                     </span>
                                 </>
                             )}
@@ -1103,42 +1494,37 @@ export function MatchDetailsModal({
             <div className="mx-5 mt-4">
                 <div className="flex flex-col items-center mb-5">
                     <span className="bg-warning/10 px-4 py-1.5 rounded-full border border-warning/20">
-                        <span className="text-[9px] font-black text-warning uppercase tracking-[3px]">
-                            {isNoShow ? 'Entering Result' : 'Editing Result'}
+                        <span className="text-[9px] font-semibold text-warning uppercase tracking-[3px]">
+                            {isNoShow ? t('details.enteringResult') : t('details.editingResult')}
                         </span>
                     </span>
                     <p className="text-[10px] text-slate-500 mt-2 font-bold">
-                        {isNoShow ? 'Replaces The No-Show' : isHubOwner ? 'Hub Owner Privileges' : 'Fix Your Score'}
+                        {isNoShow ? t('details.replacesTheNoShow') : isHubOwner ? t('details.hubOwnerPrivileges') : t('details.fixYourScore')}
                     </p>
                 </div>
 
-                {error && (
-                    <div className="bg-red-500/10 p-4 rounded-2xl mb-4 border border-red-500/20">
-                        <p className="text-red-400 text-sm text-center font-medium whitespace-pre-line">{error}</p>
+                {errorBanner()}
+
+                {/* A series is entered game by game, a single game keeps the original two-input layout. */}
+                {isSeriesMatch ? (
+                    <div className="mb-5">
+                        {seriesEntry('edit', {
+                            homeName: homeIdentity.username,
+                            awayName: awayIdentity.username,
+                            homeAvatar,
+                            awayAvatar,
+                        })}
+                    </div>
+                ) : (
+                    <div className="bg-[#111827]/60 rounded-2xl border border-white/[0.06] p-5 mb-5">
+                        {singleGameForm({
+                            homeName: homeIdentity.username,
+                            awayName: awayIdentity.username,
+                            homeAvatar,
+                            awayAvatar,
+                        })}
                     </div>
                 )}
-
-                <div className="bg-[#111827]/60 rounded-[28px] border border-white/[0.06] p-5 mb-5">
-                    <div className="flex flex-row items-center justify-center gap-4">
-                        <div className="flex-1 flex flex-col items-center gap-3 min-w-0">
-                            <PlayerAvatar src={homeAvatar} name={matchDetails.homeUser} size="lg" className="rounded-2xl border-0" />
-                            <span className="text-xs font-bold text-slate-300 text-center truncate max-w-full">{matchDetails.homeUser}</span>
-                            {scoreInput(homeScore, setHomeScore)}
-                        </div>
-                        <div className="w-10 flex items-end justify-center self-stretch">
-                            <span className="h-14 flex items-center">
-                                <span className="bg-white/5 py-1 px-2.5 rounded-lg border border-white/10 text-[8px] text-slate-500 font-black uppercase tracking-widest">
-                                    VS
-                                </span>
-                            </span>
-                        </div>
-                        <div className="flex-1 flex flex-col items-center gap-3 min-w-0">
-                            <PlayerAvatar src={awayAvatar} name={matchDetails.awayUser} size="lg" className="rounded-2xl border-0" />
-                            <span className="text-xs font-bold text-slate-300 text-center truncate max-w-full">{matchDetails.awayUser}</span>
-                            {scoreInput(awayScore, setAwayScore)}
-                        </div>
-                    </div>
-                </div>
 
                 {/* Evidence */}
                 <div className="mb-5">
@@ -1147,18 +1533,18 @@ export function MatchDetailsModal({
                             <span className="w-7 h-7 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400">
                                 <Images size={14} />
                             </span>
-                            <span className="text-[11px] font-black text-white uppercase tracking-[2px]">Evidence</span>
+                            <span className="text-[11px] font-semibold text-white uppercase tracking-[2px]">{t('details.evidence')}</span>
                         </div>
                         <button
                             type="button"
                             onClick={pickImages}
                             className="flex flex-row items-center bg-primary/10 px-3 py-2 rounded-xl border border-primary/20 hover:bg-primary/20 transition-colors"
                         >
-                            <span className="text-primary text-lg leading-none">+</span>
-                            <span className="text-[10px] font-black text-primary ml-1.5 uppercase tracking-wider">Add</span>
+                            <Plus size={14} className="text-primary" />
+                            <span className="text-[10px] font-semibold text-primary ml-1.5 uppercase tracking-wider">{t('details.addEvidence')}</span>
                         </button>
                     </div>
-                    {selectedImages.length > 0 ? pendingGallery() : dropzone('No photos selected')}
+                    {pendingOrDropzone(t('details.noPhotosSelected'))}
                 </div>
 
                 <div className="flex flex-row gap-3 mb-6">
@@ -1167,7 +1553,7 @@ export function MatchDetailsModal({
                         onClick={handleCancelEdit}
                         className="flex-1 bg-white/5 rounded-2xl py-4 flex items-center justify-center border border-white/[0.06] hover:bg-white/[0.08] transition-colors"
                     >
-                        <span className="text-sm font-black text-slate-400 uppercase tracking-wider">Cancel</span>
+                        <span className="text-sm font-semibold text-slate-400 uppercase tracking-wider">{tCommon('cancel')}</span>
                     </button>
                     <button
                         type="button"
@@ -1177,7 +1563,7 @@ export function MatchDetailsModal({
                         {isSubmitting ? (
                             <Loader2 size={18} className="animate-spin text-primary-foreground" />
                         ) : (
-                            <span className="text-sm font-black text-primary-foreground uppercase tracking-wider">Save</span>
+                            <span className="text-sm font-semibold text-primary-foreground uppercase tracking-wider">{tCommon('save')}</span>
                         )}
                     </button>
                 </div>
@@ -1192,50 +1578,60 @@ export function MatchDetailsModal({
         const phs = matchDetails.proposedHomeScore ?? 0;
         const pas = matchDetails.proposedAwayScore ?? 0;
 
+        // Whose name to display as "reported by". Username, matching the primary line of the
+        // pairing right below this sentence.
         const proposerIsHome = proposedByUserId?.toLowerCase() === matchDetails.homeUserId?.toLowerCase();
-        const proposerName = proposerIsHome ? matchDetails.homeUser : matchDetails.awayUser;
+        const proposerName = proposerIsHome ? homeIdentity.username : awayIdentity.username;
 
         return (
             <div className="mb-3">
-                <div className="bg-[#111827]/60 rounded-[32px] border border-white/[0.06] p-6 overflow-hidden">
+                <div className="bg-[#111827]/60 rounded-2xl border border-white/[0.06] p-6 overflow-hidden">
                     <div className="flex flex-col items-center mb-5">
                         <span className="bg-warning/10 px-4 py-1.5 rounded-full">
-                            <span className="text-[9px] font-black text-warning uppercase tracking-[3px]">
-                                {isProposer ? 'Awaiting Approval' : 'Result Reported'}
+                            <span className="text-[9px] font-semibold text-warning uppercase tracking-[3px]">
+                                {isProposer ? t('details.awaitingApprovalHeading') : t('details.resultReported')}
                             </span>
                         </span>
                         <p className="text-[10px] text-slate-400 mt-2 font-bold text-center">
                             {isProposer
-                                ? 'Your opponent needs to confirm before this match is final.'
-                                : `${proposerName} reported the result. Confirm if it's correct.`}
+                                ? t('details.opponentMustConfirm')
+                                : t('details.proposerReported', { name: proposerName })}
                         </p>
                     </div>
 
-                    {error && (
-                        <div className="bg-red-500/10 p-3 rounded-2xl mb-4 border border-red-500/20">
-                            <p className="text-red-400 text-sm text-center font-medium whitespace-pre-line">{error}</p>
-                        </div>
-                    )}
+                    {errorBanner()}
 
                     <div className="flex flex-row items-start justify-between">
                         <ScoreSide
-                            name={matchDetails.homeUser}
+                            name={homeIdentity.username}
+                            nickname={homeIdentity.nickname}
+                            tone="home"
+                            reserveNickname={pairingHasNickname}
                             avatar={homeAvatar}
                             onClick={() => navigateToProfile(matchDetails.homeUserId)}
+                            hideWinnerSlot
                         />
                         <div className="flex flex-col items-center px-2 pt-1">
                             <div className="flex flex-row items-baseline">
-                                <span className="text-5xl font-black text-warning">{phs}</span>
-                                <span className="text-2xl font-black text-white/10 mx-2">:</span>
-                                <span className="text-5xl font-black text-warning">{pas}</span>
+                                <span className="text-5xl font-semibold text-warning">{phs}</span>
+                                <span className="text-2xl font-semibold text-white/10 mx-2">:</span>
+                                <span className="text-5xl font-semibold text-warning">{pas}</span>
                             </div>
                         </div>
                         <ScoreSide
-                            name={matchDetails.awayUser}
+                            name={awayIdentity.username}
+                            nickname={awayIdentity.nickname}
+                            tone="away"
+                            reserveNickname={pairingHasNickname}
                             avatar={awayAvatar}
                             onClick={() => navigateToProfile(matchDetails.awayUserId)}
+                            hideWinnerSlot
                         />
                     </div>
+
+                    {/* The games behind the proposed headline. Approving is a judgement on what was
+                        played, so the same breakdown the settled result gets belongs here too. */}
+                    <SeriesBreakdown className="mt-5" games={proposedGames} format={seriesFormat} tone="proposed" />
 
                     {(canDecideOnProposal || ((isProposer || isPrivileged) && !isEditingProposal)) && (
                         <div className="flex flex-row gap-2.5 mt-6">
@@ -1249,7 +1645,7 @@ export function MatchDetailsModal({
                                     {isRejecting ? (
                                         <Loader2 size={16} className="animate-spin text-red-400" />
                                     ) : (
-                                        <span className="text-xs font-black text-red-400 uppercase tracking-wider">Reject</span>
+                                        <span className="text-xs font-semibold text-red-400 uppercase tracking-wider">{t('details.reject')}</span>
                                     )}
                                 </button>
                             )}
@@ -1263,7 +1659,7 @@ export function MatchDetailsModal({
                                     {isApproving ? (
                                         <Loader2 size={16} className="animate-spin text-primary-foreground" />
                                     ) : (
-                                        <span className="text-xs font-black text-primary-foreground uppercase tracking-wider">Approve</span>
+                                        <span className="text-xs font-semibold text-primary-foreground uppercase tracking-wider">{t('details.approve')}</span>
                                     )}
                                 </button>
                             )}
@@ -1277,7 +1673,7 @@ export function MatchDetailsModal({
                                     }}
                                     className="flex-1 bg-warning/10 border border-warning/25 rounded-2xl py-3.5 flex items-center justify-center hover:bg-warning/20 transition-colors"
                                 >
-                                    <span className="text-xs font-black text-warning uppercase tracking-wider">Edit</span>
+                                    <span className="text-xs font-semibold text-warning uppercase tracking-wider">{tCommon('edit')}</span>
                                 </button>
                             )}
                         </div>
@@ -1295,11 +1691,16 @@ export function MatchDetailsModal({
 
         // Spectators still get the evidence section (read-only) — only the pickers are gated.
         const canAttachEvidence = isParticipant || isPrivileged;
-        const uploadedEvidenceCount = matchDetails?.evidences?.length ?? 0;
+        const uploadedEvidence = matchDetails?.evidenceItems ?? [];
+        const uploadedEvidenceCount = uploadedEvidence.length;
 
         // While a proposal is pending we hide the manual submit form so the proposal card alone
         // drives the decision. Anyone with the right to act can open the form via "Edit".
         const submitFormSuppressed = hasPendingProposal && !isEditingProposal;
+        const submitBlocked = (isRoundLocked && !isHubOwner) || !canSubmit || reportGated;
+
+        const homeName = effectiveHome?.username || t('details.homeSide');
+        const awayName = effectiveAway?.username || opponentName || t('details.awaySide');
 
         return (
             <div className="mx-5 mt-4">
@@ -1313,6 +1714,8 @@ export function MatchDetailsModal({
                     isLoading={isLoadingDetails || !matchDetails}
                 />
 
+                {checkInLive && matchDetails && <MatchCheckInPanel matchId={matchId} state={matchDetails} scheduledTimeIso={confirmedTimeIso || matchDetails.scheduledTime} isHome={isParticipant ? isHome : null} homeLabel={homeIdentity.username || t('checkIn.homeSide')} awayLabel={awayIdentity.username || t('checkIn.awaySide')} graceMinutes={matchDetails.checkInGraceMinutes} onCheckedIn={next => { setMatchDetails(current => current ? { ...current, ...next } : current); onMatchUpdate?.(); }} />}
+                {verificationCard}
                 {hasPendingProposal && !isEditingProposal && renderPendingProposalCard()}
 
                 {submitFormSuppressed ? null : (
@@ -1324,13 +1727,11 @@ export function MatchDetailsModal({
                                         <Pencil size={18} />
                                     </span>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-[10px] font-black text-warning uppercase tracking-[2px]">
-                                            {isPrivileged && !isProposer ? 'Edit & Finalize' : 'Editing Your Report'}
+                                        <p className="text-[10px] font-semibold text-warning uppercase tracking-[2px]">
+                                            {isPrivileged && !isProposer ? t('details.editAndFinalize') : t('details.editingYourReport')}
                                         </p>
                                         <p className="text-[11px] text-slate-400 mt-0.5">
-                                            {isPrivileged && !isProposer
-                                                ? 'This will overwrite the proposal and finalize the match.'
-                                                : 'Update the score and click Update Report to notify your opponent.'}
+                                            {isPrivileged && !isProposer ? t('details.overwriteProposal') : t('details.updateAndNotify')}
                                         </p>
                                     </div>
                                 </div>
@@ -1338,41 +1739,33 @@ export function MatchDetailsModal({
                         )}
 
                         {/* Score reporting */}
-                        <div className="bg-[#111827]/60 rounded-[28px] border border-white/[0.06] p-5 mb-5">
-                            {error && !hasPendingProposal && (
-                                <div className="bg-red-500/10 p-3 rounded-2xl mb-4 border border-red-500/20">
-                                    <p className="text-red-400 text-sm text-center font-medium whitespace-pre-line">{error}</p>
+                        <div className="bg-[#111827]/60 rounded-2xl border border-white/[0.06] p-5 mb-5">
+                            {!hasPendingProposal && errorBanner()}
+
+                            {/* A tiebreak-pending match already has its main series in — say why more
+                                games are being asked for before the form does. */}
+                            {isTieBreakPending && (
+                                <div className="flex flex-row items-center gap-3 mb-4 p-3.5 rounded-2xl bg-warning/[0.08] border border-warning/20">
+                                    <Zap size={16} className="text-warning shrink-0" />
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-[10px] font-semibold text-warning uppercase tracking-[2px]">{t('details.tiebreakNeeded')}</p>
+                                        <p className="text-[11px] text-slate-400 mt-0.5">{t('details.tiebreakNeededBody')}</p>
+                                    </div>
                                 </div>
                             )}
 
-                            <div className="flex flex-row items-center justify-center gap-4">
-                                <div className="flex-1 flex flex-col items-center gap-3 min-w-0">
-                                    <PlayerAvatar src={homeAvatar} name={effectiveHome?.username || 'Home'} size="lg" className="rounded-2xl border-0" />
-                                    <span className="text-xs font-bold text-slate-300 text-center truncate max-w-full">
-                                        {effectiveHome?.username || 'Home'}
-                                    </span>
-                                    {scoreInput(homeScore, setHomeScore, !canSubmit)}
+                            {/* Game by game for a series, one line for a single game. Held back until
+                                the details arrive: the format is what decides which of the two forms is
+                                correct, and swapping one for the other mid-view reads as a glitch. */}
+                            {isLoadingDetails ? (
+                                <div className="py-10 flex items-center justify-center">
+                                    <Loader2 size={20} className="animate-spin text-primary" />
                                 </div>
-                                <div className="w-10 flex items-end justify-center self-stretch">
-                                    <span className="h-14 flex items-center">
-                                        <span className="bg-white/5 py-1 px-2.5 rounded-lg border border-white/10 text-[8px] text-slate-500 font-black uppercase tracking-widest">
-                                            VS
-                                        </span>
-                                    </span>
-                                </div>
-                                <div className="flex-1 flex flex-col items-center gap-3 min-w-0">
-                                    <PlayerAvatar
-                                        src={awayAvatar}
-                                        name={effectiveAway?.username || opponentName || 'Away'}
-                                        size="lg"
-                                        className="rounded-2xl border-0"
-                                    />
-                                    <span className="text-xs font-bold text-slate-300 text-center truncate max-w-full">
-                                        {effectiveAway?.username || opponentName || 'Away'}
-                                    </span>
-                                    {scoreInput(awayScore, setAwayScore, !canSubmit)}
-                                </div>
-                            </div>
+                            ) : isSeriesMatch ? (
+                                seriesEntry('report', { homeName, awayName, homeAvatar, awayAvatar, editable: canSubmit })
+                            ) : (
+                                singleGameForm({ homeName, awayName, homeAvatar, awayAvatar, disabled: !canSubmit })
+                            )}
                         </div>
 
                         {/* Action buttons */}
@@ -1389,24 +1782,22 @@ export function MatchDetailsModal({
                                         setHomeScore('');
                                         setAwayScore('');
                                         setError(null);
-                                        setSelectedImages([]);
+                                        clearSelectedImages();
                                     }
                                 }}
                                 className="flex-1 bg-white/5 rounded-2xl py-4 flex items-center justify-center border border-white/[0.06] hover:bg-white/[0.08] transition-colors"
                             >
-                                <span className="text-sm font-black text-slate-400 uppercase tracking-wider">
-                                    {isEditingProposal ? 'Cancel' : 'Clear'}
+                                <span className="text-sm font-semibold text-slate-400 uppercase tracking-wider">
+                                    {isEditingProposal ? tCommon('cancel') : t('details.clear')}
                                 </span>
                             </button>
                             <button
                                 type="button"
                                 onClick={async () => { await handleSubmitResult(); setIsEditingProposal(false); }}
-                                disabled={(isRoundLocked && !isHubOwner) || !canSubmit}
+                                disabled={submitBlocked}
                                 className={cn(
                                     'flex-1 rounded-2xl py-4 flex items-center justify-center transition-opacity hover:opacity-90',
-                                    ((isRoundLocked && !isHubOwner) || !canSubmit)
-                                        ? 'bg-white/5 border border-white/[0.06]'
-                                        : 'bg-primary',
+                                    submitBlocked ? 'bg-white/5 border border-white/[0.06]' : 'bg-primary',
                                 )}
                             >
                                 {isSubmitting ? (
@@ -1414,17 +1805,19 @@ export function MatchDetailsModal({
                                 ) : (
                                     <span
                                         className={cn(
-                                            'text-sm font-black uppercase tracking-wider',
-                                            ((isRoundLocked && !isHubOwner) || !canSubmit) ? 'text-slate-500' : 'text-primary-foreground',
+                                            'text-sm font-semibold uppercase tracking-wider truncate px-2',
+                                            submitBlocked ? 'text-slate-500' : 'text-primary-foreground',
                                         )}
                                     >
                                         {(isRoundLocked && !isHubOwner)
-                                            ? 'Locked'
+                                            ? t('details.locked')
+                                            : reportGated
+                                                ? t(checkInBlocksReport ? 'checkIn.blockedShort' : 'verification.blockedShort')
                                             : !canSubmit
-                                                ? 'View Only'
+                                                ? t('details.viewOnly')
                                                 : isEditingProposal
-                                                    ? 'Update Report'
-                                                    : (approvalRequired && !isPrivileged ? 'Report' : 'Submit')}
+                                                    ? t('details.updateReport')
+                                                    : (approvalRequired && !isPrivileged ? t('details.report') : t('details.submit'))}
                                     </span>
                                 )}
                             </button>
@@ -1432,7 +1825,7 @@ export function MatchDetailsModal({
                     </>
                 )}
 
-                {/* Double walkover — admin/owner only. */}
+                {/* Double walkover — admin/owner only. The subtitle spells out what it does. */}
                 {canDoubleWalkover && (
                     <div className="mb-5">
                         <div className="h-px bg-white/[0.08] mb-4" />
@@ -1447,21 +1840,22 @@ export function MatchDetailsModal({
                             ) : (
                                 <>
                                     <SkipForward size={16} className="text-warning" />
-                                    <span className="text-sm font-black text-warning uppercase tracking-wider">Double Walkover</span>
+                                    <span className="text-sm font-semibold text-warning uppercase tracking-wider">{t('details.doubleWalkoverBtn')}</span>
                                 </>
                             )}
                         </button>
                         <p className="text-[11px] text-slate-500 mt-2 text-center px-2 leading-4">
                             {matchDetails?.isTeamSub
-                                ? 'Both players failed to play — closes this game as a no-show. It counts for neither team; if no game of the tie is played, the whole tie is voided.'
+                                ? t('details.dwHintGame')
                                 : isEliminationMatch
-                                    ? 'Both players failed to play — closes this match with no winner and advances their opponent automatically.'
-                                    : 'Both players failed to play — closes this match as a no-show. No points for either player (not a draw).'}
+                                    ? t('details.dwHintElimination')
+                                    : t('details.dwHintDefault')}
                         </p>
                     </div>
                 )}
 
-                {/* Evidence — one collapsed row holding both what's already attached and the picker. */}
+                {/* Evidence — one collapsed row holding both what's already attached (either side can
+                    verify a proposal from it) and the picker. */}
                 {(canAttachEvidence || uploadedEvidenceCount > 0) && (
                     <EvidenceSection
                         className="mb-5"
@@ -1473,14 +1867,12 @@ export function MatchDetailsModal({
                     >
                         {uploadedEvidenceCount > 0 && (
                             <div className={cn(canAttachEvidence && 'mb-4')}>
-                                <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Uploaded</p>
-                                {uploadedGallery(matchDetails!.evidences, 112, 160)}
+                                <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">{t('details.uploaded')}</p>
+                                {uploadedGallery(uploadedEvidence)}
                             </div>
                         )}
 
-                        {canAttachEvidence && (selectedImages.length > 0
-                            ? pendingGallery()
-                            : dropzone('Click to add result screenshots'))}
+                        {canAttachEvidence && pendingOrDropzone(t('details.tapToAddScreenshots'))}
 
                         {canAttachEvidence && selectedImages.length > 0 && submitFormSuppressed && (
                             <button
@@ -1493,7 +1885,7 @@ export function MatchDetailsModal({
                                 ) : (
                                     <>
                                         <CloudUpload size={14} className="text-indigo-400" />
-                                        <span className="text-xs font-black text-indigo-400 uppercase tracking-wider">Upload Evidence</span>
+                                        <span className="text-xs font-semibold text-indigo-400 uppercase tracking-wider">{t('details.uploadEvidence')}</span>
                                     </>
                                 )}
                             </button>
@@ -1504,10 +1896,12 @@ export function MatchDetailsModal({
         );
     };
 
+    const clearScheduleNames = sideNames();
+
     return (
         <>
             <div
-                className="fixed inset-0 z-50 flex flex-col bg-background-deep animate-fade-in"
+                className="fixed inset-0 z-50 flex flex-col bg-black/75 sm:p-6 xl:p-10 backdrop-blur-sm animate-fade-in"
                 role="dialog"
                 aria-modal="true"
                 aria-label={`${tournamentName} — ${roundName}`}
@@ -1516,55 +1910,86 @@ export function MatchDetailsModal({
                 <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/*"
+                    accept={EVIDENCE_ACCEPT}
                     multiple
                     className="hidden"
-                    onChange={e => handleFilesPicked(e.target.files)}
+                    onChange={e => { void handleFilesPicked(e.target.files); }}
                 />
 
-                <div className="mx-auto w-full max-w-3xl flex-1 flex flex-col min-h-0">
+                <div className="mx-auto w-full max-w-5xl flex-1 flex flex-col min-h-0 bg-background-deep sm:rounded-2xl sm:border sm:border-white/10 overflow-hidden shadow-2xl">
                     {/* Header bar */}
                     <div className="flex flex-row items-center justify-between px-6 py-4 border-b border-white/5 shrink-0">
                         <button
                             type="button"
                             onClick={onClose}
-                            aria-label="Close"
+                            aria-label={tCommon('close')}
                             className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-slate-400 hover:bg-white/10 transition-colors"
                         >
                             <X size={20} />
                         </button>
                         <div className="flex flex-col items-center flex-1 mx-4 min-w-0">
-                            <span className="text-sm font-black text-white uppercase tracking-[3px] truncate max-w-full">
+                            <span className="text-base font-semibold text-white tracking-tight truncate max-w-full">
                                 {tournamentName}
                             </span>
                             <span className="text-[10px] text-slate-500 font-bold mt-0.5 truncate max-w-full">{roundName}</span>
                         </div>
-                        <span className="w-10" />
+                        {/* Same 40px footprint whichever way it renders, so the title stays centred
+                            and nothing shifts when the user moves between tabs. */}
+                        {activeTab === 'chat' && showChatTab && chatMute.isMuted !== null ? (
+                            <button
+                                type="button"
+                                onClick={chatMute.toggle}
+                                disabled={chatMute.isSaving}
+                                aria-pressed={chatMute.isMuted}
+                                aria-label={t('chat.chat')}
+                                className={cn(
+                                    'w-10 h-10 rounded-full flex items-center justify-center border transition-colors',
+                                    chatMute.isMuted
+                                        ? 'bg-warning/10 border-warning/30 text-warning hover:bg-warning/20'
+                                        : 'bg-white/5 border-white/[0.06] text-slate-400 hover:bg-white/10',
+                                    chatMute.isSaving && 'opacity-50',
+                                )}
+                            >
+                                {chatMute.isMuted ? <BellOff size={18} /> : <Bell size={18} />}
+                            </button>
+                        ) : (
+                            <span className="w-10" />
+                        )}
                     </div>
 
-                    {/* Match / Chat / Stream tabs */}
-                    {(showChatTab || showStreamTab) && (
+                    {/* Match / Chat / Schedule / Stream tabs. The bar appears if any of the optional
+                        ones is available; Match is always present. */}
+                    {(showChatTab || showStreamTab || showScheduleTab) && (
                         <div className="flex flex-row mx-6 mt-3 mb-2 rounded-2xl p-1 bg-card border border-white/[0.04] shrink-0">
+                            {showInsightsTab && <TabButton active={activeTab === 'insights'} onClick={() => setActiveTab('insights')}>{t('insights.tab')}</TabButton>}
                             <TabButton active={activeTab === 'match'} onClick={() => setActiveTab('match')}>
-                                <span className="text-xs font-black uppercase tracking-widest">Match</span>
+                                <span className={cn(tabLabelClass, 'truncate')}>{t('tournament:details.match')}</span>
                             </TabButton>
                             {showChatTab && (
                                 <TabButton active={activeTab === 'chat'} onClick={() => setActiveTab('chat')}>
-                                    <span className="flex flex-row items-center gap-1.5">
-                                        <MessagesSquare size={12} />
-                                        <span className="text-xs font-black uppercase tracking-widest">Chat</span>
-                                        {adminHelpRequested && <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-warning" />}
+                                    <span className="flex flex-row items-center gap-1.5 min-w-0">
+                                        <MessagesSquare size={12} className="shrink-0" />
+                                        <span className={cn(tabLabelClass, 'truncate')}>{t('chat.chat')}</span>
+                                        {adminHelpRequested && <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />}
+                                    </span>
+                                </TabButton>
+                            )}
+                            {showScheduleTab && (
+                                <TabButton active={activeTab === 'schedule'} onClick={() => setActiveTab('schedule')}>
+                                    <span className="flex flex-row items-center gap-1.5 min-w-0">
+                                        <span className={cn(tabLabelClass, 'truncate')}>{t('adminAvailability.tab')}</span>
+                                        {scheduleNeedsAttention && <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />}
                                     </span>
                                 </TabButton>
                             )}
                             {showStreamTab && (
                                 <TabButton active={activeTab === 'stream'} onClick={() => setActiveTab('stream')}>
-                                    <span className="flex flex-row items-center gap-1.5">
-                                        <span className="text-xs font-black uppercase tracking-widest">Stream</span>
+                                    <span className="flex flex-row items-center gap-1.5 min-w-0">
+                                        <span className={cn(tabLabelClass, 'truncate')}>{tCommon('stream')}</span>
                                         {hasLiveStream && (
-                                            <span className="flex flex-row items-center gap-1 bg-red-500/15 px-1.5 py-0.5 rounded-md">
+                                            <span className="flex flex-row items-center gap-1 bg-red-500/15 px-1.5 py-0.5 rounded-md shrink-0">
                                                 <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-red-500" />
-                                                <span className="text-[8px] font-black text-red-400 uppercase">Live</span>
+                                                <span className="text-[8px] font-semibold text-red-400 uppercase">{t('details.liveBadge')}</span>
                                             </span>
                                         )}
                                     </span>
@@ -1579,7 +2004,20 @@ export function MatchDetailsModal({
                         </div>
                     )}
 
-                    {activeTab === 'stream' && showStreamTab ? (
+                    {activeTab === 'insights' && showInsightsTab && matchDetails ? (
+                        <div className="flex-1 min-h-0 overflow-y-auto"><MatchInsightsPanel primary={{ id: isAway ? matchDetails.awayUserId : matchDetails.homeUserId, name: isAway ? awayIdentity.username : homeIdentity.username }} opponent={{ id: isAway ? matchDetails.homeUserId : matchDetails.awayUserId, name: isAway ? homeIdentity.username : awayIdentity.username }} onPlayerPress={navigateToProfile} /></div>
+                    ) : activeTab === 'schedule' && showScheduleTab && adminAvailability ? (
+                        <div className="flex-1 min-h-0 overflow-y-auto px-6 pt-2 pb-8">
+                            {/* Every other error banner lives in the result tab, which is not on
+                                screen here — a failed cancel would otherwise fail silently. */}
+                            {errorBanner('mb-3')}
+                            <AdminAvailabilityPanel
+                                availability={adminAvailability}
+                                onClearSchedule={() => setShowClearScheduleConfirm(true)}
+                                isClearingSchedule={isClearingSchedule}
+                            />
+                        </div>
+                    ) : activeTab === 'stream' && showStreamTab ? (
                         <div className="flex-1 min-h-0 overflow-y-auto px-6 pt-2 pb-6">
                             <MatchStreamPanel
                                 matchId={matchId}
@@ -1619,20 +2057,26 @@ export function MatchDetailsModal({
                                                     method: 'POST',
                                                     body: JSON.stringify({ matchId, selectedSlots: dateTimeSlots }),
                                                 });
-                                                if (response.ok) {
-                                                    const result = await response.json();
-                                                    if (result.data?.confirmedTime) {
-                                                        // parseUtcDate, not new Date(): the backend serializes without a
-                                                        // Z suffix, so raw parsing reads UTC as local and shifts the time.
-                                                        const confirmedDate = parseUtcDate(result.data.confirmedTime);
-                                                        setConfirmedTime(confirmedDate.toLocaleString());
-                                                        setConfirmedTimeIso(result.data.confirmedTime);
-                                                        setCurrentStatus('scheduled');
-                                                    }
-                                                    if (onMatchUpdate) onMatchUpdate();
+                                                // A rejected submit has to reach the picker so it can undo its
+                                                // optimistic state — swallowing it left the player sure they had
+                                                // answered when nothing was saved.
+                                                if (!response.ok) {
+                                                    const text = await response.text().catch(() => '');
+                                                    throw new Error(text || t('schedule.submitFailed'));
                                                 }
+                                                const result = await response.json();
+                                                if (result.data?.confirmedTime) {
+                                                    // parseUtcDate, not new Date(): the backend serializes without a
+                                                    // Z suffix, so raw parsing reads UTC as local and shifts the time.
+                                                    const confirmedDate = parseUtcDate(result.data.confirmedTime);
+                                                    setConfirmedTime(confirmedDate.toLocaleString(dateLocale()));
+                                                    setConfirmedTimeIso(result.data.confirmedTime);
+                                                    setCurrentStatus('scheduled');
+                                                }
+                                                if (onMatchUpdate) onMatchUpdate();
                                             } catch (err) {
                                                 console.error('Error submitting availability:', err);
+                                                throw err;
                                             } finally {
                                                 setIsSubmitting(false);
                                             }
@@ -1648,28 +2092,24 @@ export function MatchDetailsModal({
                                                 });
                                                 if (response.ok) {
                                                     setCurrentStatus('scheduled');
-                                                    setConfirmedTime('Agreed outside app');
+                                                    setConfirmedTime(t('card.agreedOutsideApp'));
                                                     setConfirmedTimeIso(undefined);
                                                     if (onMatchUpdate) onMatchUpdate();
                                                 } else {
-                                                    setError(await response.text().catch(() => 'Failed to mark as scheduled'));
+                                                    setError(await response.text().catch(() => t('card.markScheduledFailed')));
                                                 }
                                             } catch (err: any) {
-                                                setError(err.message || 'An error occurred');
+                                                setError(err.message || t('card.genericError'));
                                             } finally {
                                                 setIsSubmitting(false);
                                             }
                                         } : undefined}
                                     />
-                                    {error && (
-                                        <div className="bg-red-500/10 p-3 rounded-2xl border border-red-500/20 mt-4">
-                                            <p className="text-red-400 text-sm text-center font-medium whitespace-pre-line">{error}</p>
-                                        </div>
-                                    )}
+                                    {errorBanner('mt-4')}
                                 </div>
                             ) : (
                                 <div className="py-10 flex items-center justify-center">
-                                    <p className="text-muted-foreground italic">Scheduling Not Supported Here</p>
+                                    <p className="text-muted-foreground italic">{t('details.schedulingNotSupported')}</p>
                                 </div>
                             )}
 
@@ -1701,7 +2141,8 @@ export function MatchDetailsModal({
                 onConfirm={() => actionConfirm?.run()}
                 title={actionConfirm?.title ?? ''}
                 message={actionConfirm?.message ?? ''}
-                confirmText={actionConfirm?.confirmText ?? 'Confirm'}
+                confirmText={actionConfirm?.confirmText ?? tCommon('confirm')}
+                cancelText={tCommon('cancel')}
                 isDestructive={actionConfirm?.destructive ?? true}
                 isLoading={isDeletingResult || isSubmitting}
                 stacked
@@ -1711,10 +2152,25 @@ export function MatchDetailsModal({
                 visible={showWalkoverConfirm}
                 onClose={() => setShowWalkoverConfirm(false)}
                 onConfirm={submitDoubleWalkover}
-                title="Double walkover?"
+                title={t('details.doubleWalkoverTitle')}
                 message={walkoverMessage}
-                confirmText="Double walkover"
+                confirmText={t('details.doubleWalkover')}
+                cancelText={tCommon('cancel')}
                 isLoading={isApplyingWalkover}
+                stacked
+            />
+
+            {/* Destructive for the players (their offered hours go with the time), so it is confirmed
+                and spells out the consequence. Backend re-checks permission and state. */}
+            <ConfirmationModal
+                visible={showClearScheduleConfirm}
+                onClose={() => setShowClearScheduleConfirm(false)}
+                onConfirm={submitClearSchedule}
+                title={t('adminAvailability.clearScheduleTitle')}
+                message={t('adminAvailability.clearScheduleBody', clearScheduleNames)}
+                confirmText={t('adminAvailability.clearScheduleConfirm')}
+                cancelText={tCommon('cancel')}
+                isLoading={isClearingSchedule}
                 stacked
             />
 
@@ -1723,40 +2179,28 @@ export function MatchDetailsModal({
                 visible={showResolveHelpPrompt}
                 onClose={closeAfterPrompt}
                 onConfirm={confirmResolveHelp}
-                title="Close the help request?"
-                message={`${settleSummary} — ${adminHelpRequesterName || 'a player'} asked for help here.`}
-                confirmText="Mark Resolved"
-                cancelText="Keep It Open"
+                title={t('details.closeHelpTitle')}
+                message={t('details.closeHelpMessage', { summary: settleSummary, name: adminHelpRequesterName || t('details.aPlayer') })}
+                confirmText={t('details.markResolved')}
+                cancelText={t('details.keepItOpen')}
                 isDestructive={false}
                 isLoading={isResolvingHelp}
                 stacked
             />
 
-            {/* Fullscreen image preview */}
-            {previewImage && (
-                <div className="fixed inset-0 z-[70] bg-black/95 flex items-center justify-center p-4 animate-fade-in">
-                    <button
-                        type="button"
-                        onClick={() => setPreviewImage(null)}
-                        aria-label="Close preview"
-                        className="absolute top-6 right-6 z-10 w-10 h-10 rounded-full bg-white/10 flex items-center justify-center border border-white/20 text-white"
-                    >
-                        <X size={24} />
-                    </button>
-                    <img src={previewImage} alt="Evidence" className="max-w-full max-h-full object-contain" />
-                </div>
-            )}
+            {/* Fullscreen evidence preview — image or clip. */}
+            <EvidencePreviewModal item={previewItem} onClose={() => setPreviewItem(null)} />
         </>
     );
 }
 
-function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
     return (
         <button
             type="button"
             onClick={onClick}
             className={cn(
-                'flex-1 py-2.5 flex items-center justify-center rounded-xl transition-colors',
+                'flex-1 min-w-0 py-2.5 px-1 flex items-center justify-center rounded-xl transition-colors',
                 active ? 'bg-primary/15 text-primary' : 'bg-transparent text-slate-500 hover:text-slate-300',
             )}
         >
@@ -1765,18 +2209,32 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
     );
 }
 
-/** One player column of a score card — avatar with an optional winner ring, name, winner pill. */
+/**
+ * One player column of a score card — avatar with an optional winner ring, both names, and the
+ * winner pill.
+ */
 function ScoreSide({
     name,
+    nickname,
+    tone,
+    reserveNickname,
     avatar,
-    isWinner,
+    winnerLabel,
+    hideWinnerSlot = false,
     onClick,
 }: {
     name: string;
+    nickname?: string | null;
+    tone: 'home' | 'away';
+    reserveNickname: boolean;
     avatar: string;
-    isWinner?: boolean;
+    /** Set on the winning side only; the slot is still rendered so names stay at the same height. */
+    winnerLabel?: string;
+    /** The proposal card has no winner yet — drop the reserved slot entirely there. */
+    hideWinnerSlot?: boolean;
     onClick: () => void;
 }) {
+    const isWinner = !!winnerLabel;
     return (
         <button type="button" onClick={onClick} className="flex-1 min-w-0 flex flex-col items-center hover:opacity-80 transition-opacity">
             {/* Fixed-size wrapper so the winner border doesn't shift layout. */}
@@ -1791,15 +2249,22 @@ function ScoreSide({
             >
                 <PlayerAvatar src={avatar} name={name} size="lg" className="rounded-2xl border-0" />
             </span>
-            <span className="text-xs font-bold text-slate-300 text-center mt-2.5 px-1 truncate max-w-full">{name}</span>
-            {/* Always render the winner slot so names stay at the same height. */}
-            <span className="mt-1.5 h-5 flex items-center justify-center">
-                {isWinner && (
-                    <span className="bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20 text-[8px] font-black text-primary uppercase tracking-widest">
-                        Winner
-                    </span>
-                )}
-            </span>
+            <PlayerIdentity
+                className="mt-2.5"
+                username={name}
+                nickname={nickname}
+                tone={tone}
+                reserveNicknameSpace={reserveNickname}
+            />
+            {!hideWinnerSlot && (
+                <span className="mt-1.5 h-5 flex items-center justify-center">
+                    {isWinner && (
+                        <span className="bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20 text-[8px] font-semibold text-primary uppercase tracking-widest">
+                            {winnerLabel}
+                        </span>
+                    )}
+                </span>
+            )}
         </button>
     );
 }

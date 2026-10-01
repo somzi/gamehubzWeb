@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ArrowRight, ArrowLeftRight, Check, CheckCircle2, Info, Loader2, Lock, Search, UserRoundMinus, X } from 'lucide-react';
 import { PlayerAvatar } from '../ui/PlayerAvatar';
@@ -71,6 +73,7 @@ export function SwapParticipantModal({
     outgoing,
     onSwapped,
 }: SwapParticipantModalProps) {
+    useTranslation();
     const [eligibility, setEligibility] = useState<SwapEligibility | null>(null);
     const [loadingEligibility, setLoadingEligibility] = useState(false);
     const [eligibilityError, setEligibilityError] = useState<string | null>(null);
@@ -115,7 +118,7 @@ export function SwapParticipantModal({
                 const response = await authenticatedFetch(
                     ENDPOINTS.PARTICIPANT_SWAP_CANDIDATES(tournamentId, term, pageNumber),
                 );
-                if (!response.ok) throw new Error(await response.text().catch(() => 'Failed to load members'));
+                if (!response.ok) throw new Error(await response.text().catch(() => i18n.t("tournament:swap.loadMembersFailed")));
 
                 const data = await response.json();
                 const list: SwapCandidate[] = data?.result ?? data ?? [];
@@ -151,7 +154,7 @@ export function SwapParticipantModal({
                 const response = await authenticatedFetch(
                     ENDPOINTS.PARTICIPANT_SWAP_ELIGIBILITY(tournamentId, outgoing.userId),
                 );
-                if (!response.ok) throw new Error(await response.text().catch(() => 'Failed to check eligibility'));
+                if (!response.ok) throw new Error(await response.text().catch(() => i18n.t("tournament:swap.checkEligibilityFailed")));
 
                 const data = await response.json();
                 const result: SwapEligibility = data?.result ?? data;
@@ -204,7 +207,7 @@ export function SwapParticipantModal({
                 }),
             });
 
-            if (!response.ok) throw new Error(await response.text().catch(() => 'Swap failed'));
+            if (!response.ok) throw new Error(await response.text().catch(() => i18n.t("tournament:swap.swapFailed")));
 
             const name = selected.username;
             onClose();
@@ -238,17 +241,17 @@ export function SwapParticipantModal({
                 className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 animate-fade-in"
                 role="dialog"
                 aria-modal="true"
-                aria-label="Replace player"
+                aria-label={i18n.t("tournament:swap.replacePlayer")}
             >
                 <button
                     type="button"
-                    aria-label="Close"
+                    aria-label={i18n.t("common:close")}
                     className="absolute inset-0 cursor-default"
                     onClick={submitting ? undefined : onClose}
                 />
 
                 <div
-                    className="relative bg-card w-full sm:max-w-lg max-h-[92vh] rounded-t-[32px] sm:rounded-[32px] border-t border-x sm:border border-white/[0.07] overflow-hidden flex flex-col animate-slide-up"
+                    className="relative bg-card w-full sm:max-w-lg max-h-[92vh] rounded-t-[32px] sm:rounded-2xl border-t border-x sm:border border-white/[0.07] overflow-hidden flex flex-col animate-slide-up"
                 >
                     {/* Grab handle — phone sheet affordance only. */}
                     <div className="flex justify-center pt-3 pb-3 sm:hidden">
@@ -264,15 +267,14 @@ export function SwapParticipantModal({
                             <ArrowLeftRight size={21} />
                         </span>
                         <div className="flex-1 min-w-0">
-                            <h2 className="text-white text-lg font-black truncate">Replace player</h2>
+                            <h2 className="text-white text-lg font-semibold truncate">{i18n.t("tournament:swap.replacePlayer")}</h2>
                             <p className="text-slate-500 text-[11px] mt-0.5 line-clamp-2">
-                                The replacement inherits the spot, the seed and every result so far.
-                            </p>
+                                {i18n.t("tournament:swap.replaceHint")}{' '}</p>
                         </div>
                         <button
                             type="button"
                             onClick={submitting ? undefined : onClose}
-                            aria-label="Close"
+                            aria-label={i18n.t("common:close")}
                             className="w-9 h-9 shrink-0 rounded-full bg-white/[0.05] flex items-center justify-center text-slate-400 hover:text-foreground transition-colors"
                         >
                             <X size={18} />
@@ -282,10 +284,10 @@ export function SwapParticipantModal({
                     <div className="flex-1 overflow-y-auto pb-2">
                         {/* ── Outgoing player + verdict ───────────────────────────────── */}
                         <div className="px-5 pt-4">
-                            <p className="text-[10px] font-black uppercase tracking-[1.6px] text-slate-500 mb-2.5">Leaving</p>
+                            <p className="text-[10px] font-semibold uppercase tracking-[1.6px] text-slate-500 mb-2.5">{i18n.t("tournament:swap.leaving")}</p>
 
                             <div
-                                className="relative rounded-3xl overflow-hidden"
+                                className="relative rounded-2xl overflow-hidden"
                                 style={{ backgroundColor: 'rgba(255,255,255,0.025)', border: `1px solid ${withAlpha(accent, 0.18)}` }}
                             >
                                 <span
@@ -301,20 +303,19 @@ export function SwapParticipantModal({
                                     >
                                         <PlayerAvatar
                                             src={eligibility?.avatarUrl ?? outgoing?.avatarUrl ?? undefined}
-                                            name={eligibility?.username || outgoing?.username || 'Player'}
+                                            name={eligibility?.username || outgoing?.username || i18n.t("common:player")}
                                             size="md"
                                         />
                                     </span>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-white font-black text-[15px] truncate">
-                                            {eligibility?.username || outgoing?.username || 'Player'}
+                                        <p className="text-white font-semibold text-[15px] truncate">
+                                            {eligibility?.username || outgoing?.username || i18n.t("common:player")}
                                         </p>
                                         {loadingEligibility ? (
-                                            <p className="text-slate-500 text-[11px] mt-1">Checking eligibility…</p>
+                                            <p className="text-slate-500 text-[11px] mt-1">{i18n.t("web:copy.checkingEligibility")}</p>
                                         ) : meter ? (
                                             <p className="text-slate-400 text-[11px] mt-1">
-                                                {meter.playedMatches} of {meter.totalMatches}{' '}
-                                                {meter.totalMatches === 1 ? 'match' : 'matches'} played
+                                                {i18n.t('tournament:swap.meterPlayed', { played: meter.playedMatches, count: meter.totalMatches })}
                                             </p>
                                         ) : null}
                                     </div>
@@ -327,8 +328,8 @@ export function SwapParticipantModal({
                                             style={{ backgroundColor: withAlpha(accent, 0.12), border: `1px solid ${withAlpha(accent, 0.27)}`, color: accent }}
                                         >
                                             {blocked ? <Lock size={11} /> : <CheckCircle2 size={11} />}
-                                            <span className="text-[9px] font-black tracking-[0.7px]">
-                                                {blocked ? 'LOCKED' : 'ALLOWED'}
+                                            <span className="text-[9px] font-semibold tracking-[0.7px]">
+                                                {blocked ? i18n.t("tournament:swap.eligibleLocked") : i18n.t("tournament:swap.eligibleAllowed")}
                                             </span>
                                         </span>
                                     ) : null}
@@ -345,12 +346,11 @@ export function SwapParticipantModal({
                                         </div>
                                         <div className="flex flex-row items-center justify-between mt-2">
                                             <span className="text-[10px] font-bold" style={{ color: accent }}>
-                                                {meter.playedPercent}% played
-                                            </span>
+                                                {meter.playedPercent}{i18n.t("web:copy.percentPlayed")}{' '}</span>
                                             <span className="text-[10px] font-bold text-slate-500">
                                                 {meter.allowsPartiallyPlayed && meter.limit !== null
-                                                    ? `Limit ${meter.limit}%`
-                                                    : 'Must be unplayed'}
+                                                    ? i18n.t("tournament:swap.limitPercent", { limit: meter.limit })
+                                                    : i18n.t("tournament:swap.mustBeUnplayed")}
                                             </span>
                                         </div>
                                     </div>
@@ -372,15 +372,14 @@ export function SwapParticipantModal({
                         {eligibility?.canSwap && (
                             <div className="px-5 pt-5">
                                 <div className="flex flex-row items-center justify-between mb-2.5">
-                                    <p className="text-[10px] font-black uppercase tracking-[1.6px] text-slate-500">Coming in</p>
+                                    <p className="text-[10px] font-semibold uppercase tracking-[1.6px] text-slate-500">{i18n.t("tournament:swap.comingIn")}</p>
                                     {selected && (
                                         <button
                                             type="button"
                                             onClick={() => setSelected(null)}
                                             className="text-[11px] font-bold text-slate-400 hover:text-foreground transition-colors"
                                         >
-                                            Clear
-                                        </button>
+                                            {i18n.t("tournament:swap.clear")}{' '}</button>
                                     )}
                                 </div>
 
@@ -390,12 +389,12 @@ export function SwapParticipantModal({
                                     <input
                                         value={search}
                                         onChange={e => setSearch(e.target.value)}
-                                        placeholder="Search hub members…"
+                                        placeholder={i18n.t("tournament:swap.searchHubMembers")}
                                         autoComplete="off"
                                         className="flex-1 min-w-0 bg-transparent text-[14px] text-white outline-none placeholder:text-slate-500"
                                     />
                                     {search.length > 0 && (
-                                        <button type="button" onClick={() => setSearch('')} aria-label="Clear search" className="text-slate-600 hover:text-slate-400">
+                                        <button type="button" onClick={() => setSearch('')} aria-label={i18n.t("web:copy.clearSearch")} className="text-slate-600 hover:text-slate-400">
                                             <X size={17} />
                                         </button>
                                     )}
@@ -406,10 +405,10 @@ export function SwapParticipantModal({
                                         <Loader2 size={20} className="animate-spin text-primary" />
                                     </div>
                                 ) : candidates.length === 0 ? (
-                                    <div className="flex flex-col items-center py-9 px-6 rounded-3xl bg-white/[0.02] border border-white/[0.06]">
+                                    <div className="flex flex-col items-center py-9 px-6 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
                                         <UserRoundMinus size={34} className="text-slate-600" />
                                         <p className="text-slate-400 text-[13px] font-bold mt-3 text-center">
-                                            {search.trim() ? 'No member matches that name' : 'No members left to swap in'}
+                                            {search.trim() ? i18n.t("tournament:swap.noMemberMatches") : i18n.t("tournament:swap.noMembersLeft")}
                                         </p>
                                         <p className="text-slate-600 text-[11px] mt-1.5 text-center leading-4">
                                             Everyone already in this tournament is hidden from the list.
@@ -436,10 +435,10 @@ export function SwapParticipantModal({
                                                     <div className="flex-1 min-w-0">
                                                         <p className="text-white font-bold text-[14px] truncate">{candidate.username}</p>
                                                         <p
-                                                            className="text-[10px] font-black uppercase tracking-wider mt-0.5"
+                                                            className="text-[10px] font-semibold uppercase tracking-wider mt-0.5"
                                                             style={{ color: roleAccent }}
                                                         >
-                                                            {ROLE_LABELS[candidate.hubRole] ?? 'Member'}
+                                                            {ROLE_LABELS[candidate.hubRole] ?? i18n.t("hub:role.member")}
                                                         </p>
                                                     </div>
                                                     <span
@@ -466,7 +465,7 @@ export function SwapParticipantModal({
                                                 {loadingMore ? (
                                                     <Loader2 size={18} className="animate-spin text-slate-400" />
                                                 ) : (
-                                                    <span className="text-slate-300 font-bold text-[12px]">Load more</span>
+                                                    <span className="text-slate-300 font-bold text-[12px]">{i18n.t("tournament:swap.loadMore")}</span>
                                                 )}
                                             </button>
                                         )}
@@ -486,14 +485,13 @@ export function SwapParticipantModal({
                                         {eligibility.username || outgoing?.username}
                                     </span>
                                     <ArrowRight size={14} className="text-primary shrink-0" />
-                                    <span className="text-white text-[12px] font-black truncate">{selected.username}</span>
+                                    <span className="text-white text-[12px] font-semibold truncate">{selected.username}</span>
                                 </div>
                             )}
 
                             {selected && eligibility.playedMatches > 0 && (
                                 <p className="text-slate-500 text-[11px] text-center mb-3 leading-4">
-                                    {selected.username} inherits {eligibility.playedMatches}{' '}
-                                    {eligibility.playedMatches === 1 ? 'played match' : 'played matches'} and the standings that go with them.
+                                    {i18n.t('tournament:swap.inheritsSummary', { name: selected.username, count: eligibility.playedMatches })}
                                 </p>
                             )}
 
@@ -520,8 +518,8 @@ export function SwapParticipantModal({
                                 ) : (
                                     <>
                                         <ArrowLeftRight size={18} />
-                                        <span className="font-black text-[15px] truncate">
-                                            {selected ? `Swap in ${selected.username}` : 'Pick a replacement'}
+                                        <span className="font-semibold text-[15px] truncate">
+                                            {selected ? i18n.t("tournament:swap.swapIn", { name: selected.username }) : i18n.t("tournament:swap.pickReplacement")}
                                         </span>
                                     </>
                                 )}
@@ -536,15 +534,15 @@ export function SwapParticipantModal({
                 visible={confirming && !!selected}
                 onClose={() => setConfirming(false)}
                 onConfirm={handleConfirm}
-                title="Confirm the replacement"
+                title={i18n.t("tournament:swap.confirmTitle")}
                 message={selected
-                    ? `${selected.username} takes over ${eligibility?.username || outgoing?.username || 'this player'}'s spot in the tournament.`
+                    ? `${selected.username} takes over ${eligibility?.username || outgoing?.username || i18n.t("tournament:details.thisPlayer")}'s spot in the tournament.`
                     + (eligibility && eligibility.playedMatches > 0
-                        ? `\n\nThey inherit ${eligibility.playedMatches === 1 ? '1 played match' : `${eligibility.playedMatches} played matches`}, the seed and the standings that go with them.`
-                        : '\n\nThey take the seed and the fixtures that go with the spot.')
-                    + `\n\n${eligibility?.username || 'The outgoing player'} is removed from this tournament.`
+                        ? i18n.t('tournament:swap.inheritMatches', { count: eligibility.playedMatches })
+                        : i18n.t("tournament:swap.takeSeedOnly"))
+                    + `\n\n${eligibility?.username || i18n.t("tournament:swap.theOutgoingPlayer")} is removed from this tournament.`
                     : ''}
-                confirmText="Swap the player"
+                confirmText={i18n.t("tournament:swap.swapThePlayer")}
                 isDestructive={false}
                 isLoading={submitting}
                 stacked

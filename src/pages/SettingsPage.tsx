@@ -1,36 +1,74 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { HelpCircle, Info, LifeBuoy, Lock, LogOut, Mail, Share2, Trash2, User as UserIcon } from 'lucide-react';
-import { PageHeader } from '../components/layout/PageHeader';
-import { SectionLabel } from '../components/ui/SectionLabel';
-import { MenuItem } from '../components/ui/MenuItem';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { ArrowUpRight, Loader2 } from 'lucide-react';
+import { SettingsWorkspace } from '../components/settings/SettingsWorkspace';
+import { ProfileSettingsForm } from './UpdateProfilePage';
+import { Toggle } from '../components/ui/Toggle';
 import { ConfirmationModal } from '../components/modals/ConfirmationModal';
 import { StatusModal } from '../components/modals/StatusModal';
 import { useAuth } from '../context/AuthContext';
-import { COLORS } from '../lib/theme';
+import { useLanguage } from '../i18n/useLanguage';
+import { authenticatedFetch, ENDPOINTS } from '../lib/api';
+import type { NotificationSettings } from '../types/social';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-
-const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '1.0.0';
 
 type StatusConfig = { type: 'success' | 'error' | 'info'; title: string; message: string };
 type Confirm = 'logout' | 'delete' | null;
 
-/**
- * Web port of gamehubz-mobile/src/screens/SettingsScreen.tsx — a pure settings menu. Avatar and
- * username editing deliberately live only in Edit Profile Info, as on mobile.
- *
- * Deviations from mobile, all deliberate:
- *  - The two `Alert.alert` destructive confirms become ConfirmationModal, per the porting rules.
- *  - The version string reads VITE_APP_VERSION instead of expo-constants.
- */
 export default function SettingsPage() {
-    useDocumentTitle('Settings');
-    const navigate = useNavigate();
+    const { t } = useTranslation('settings');
+    const { t: tc } = useTranslation('common');
+    const { t: tw } = useTranslation('web');
+    useDocumentTitle(t('title'));
+    const [params] = useSearchParams();
+    const section = params.get('section') || 'profile';
     const { logout, deleteAccount } = useAuth();
+    const { options, language, change } = useLanguage();
 
     const [confirm, setConfirm] = useState<Confirm>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [statusModal, setStatusModal] = useState<StatusConfig | null>(null);
+    const [notificationError, setNotificationError] = useState(false);
+    const [notificationLoading, setNotificationLoading] = useState(true);
+    const [notificationRetry, setNotificationRetry] = useState(0);
+
+    // Load real preferences; do not guess a toggle state while the request is pending.
+    const [notificationSettings, setNotificationSettings] = useState<NotificationSettings | null>(null);
+    const [isSavingNotifications, setIsSavingNotifications] = useState(false);
+
+    useEffect(() => {
+        let cancelled = false;
+        setNotificationLoading(true);
+        setNotificationError(false);
+        (async () => {
+            try {
+                const response = await authenticatedFetch(ENDPOINTS.NOTIFICATION_SETTINGS);
+                if (!response.ok) throw new Error(tc('unexpectedError'));
+                const data = (await response.json()) as NotificationSettings;
+                if (!cancelled) setNotificationSettings(data);
+            } catch { if (!cancelled) setNotificationError(true); }
+            finally { if (!cancelled) setNotificationLoading(false); }
+        })();
+        return () => { cancelled = true; };
+    }, [notificationRetry]);
+
+    const handleToggleModeratedChats = async (enabled: boolean) => {
+        if (isSavingNotifications || !notificationSettings) return;
+        const previous = notificationSettings;
+        setNotificationSettings({ ...previous, moderatedChatNotifications: enabled });
+        setIsSavingNotifications(true);
+        try {
+            const response = await authenticatedFetch(ENDPOINTS.NOTIFICATION_SETTINGS, {
+                method: 'PUT',
+                body: JSON.stringify({ ...previous, moderatedChatNotifications: enabled }),
+            });
+            if (!response.ok) throw new Error(t('notifications.saveFailedTitle'));
+        } catch {
+            setNotificationSettings(previous);
+            setStatusModal({ type: 'error', title: t('notifications.saveFailedTitle'), message: t('notifications.saveFailedMessage') });
+        } finally { setIsSavingNotifications(false); }
+    };
 
     const handleDeleteAccount = async () => {
         setIsDeleting(true);
@@ -38,86 +76,51 @@ export default function SettingsPage() {
             const success = await deleteAccount();
             setConfirm(null);
             setStatusModal(success
-                ? { type: 'success', title: 'Account Deleted', message: 'Your account has been successfully deleted.' }
-                : { type: 'error', title: 'Delete Failed', message: 'Failed to delete your account. Please try again later.' });
-        } finally {
-            setIsDeleting(false);
-        }
+                ? { type: 'success', title: t('deleteSuccess.title'), message: t('deleteSuccess.message') }
+                : { type: 'error', title: t('deleteFailed.title'), message: t('deleteFailed.message') });
+        } finally { setIsDeleting(false); }
     };
 
     return (
-        <div className="pb-8">
-            <PageHeader title="Settings" showBack backTo="/profile" />
-
-            {/* The menu is a reading column, not a full-bleed grid — it stops growing past a
-                comfortable measure on wide screens. */}
-            <div className="px-6 max-w-2xl">
-                <div className="flex flex-col gap-5 pt-4">
-                    <section>
-                        <SectionLabel icon={<UserIcon size={13} />} title="Account" />
-                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl overflow-hidden">
-                            <MenuItem
-                                icon={<UserIcon size={17} />}
-                                label="Edit Profile Info"
-                                onClick={() => navigate('/settings/profile')}
-                            />
-                            <MenuItem
-                                icon={<Share2 size={17} />}
-                                label="Manage Socials"
-                                onClick={() => navigate('/settings/socials')}
-                            />
-                            <MenuItem
-                                icon={<Lock size={17} />}
-                                label="Password & Security"
-                                onClick={() => navigate('/change-password')}
-                                isLast
-                            />
-                        </div>
-                    </section>
-
-                    <section>
-                        <SectionLabel icon={<LifeBuoy size={13} />} title="Support" color={COLORS.info} />
-                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl overflow-hidden">
-                            <MenuItem icon={<HelpCircle size={17} />} label="Help Center" onClick={() => navigate('/help')} />
-                            <MenuItem icon={<Mail size={17} />} label="Contact Us" onClick={() => navigate('/contact')} />
-                            <MenuItem icon={<Info size={17} />} label="About Us" onClick={() => navigate('/about')} isLast />
-                        </div>
-                    </section>
-
-                    <section>
-                        <SectionLabel icon={<LogOut size={13} />} title="Account Actions" color={COLORS.destructive} />
-                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl overflow-hidden">
-                            <MenuItem
-                                icon={<LogOut size={17} />}
-                                label="Log Out"
-                                onClick={() => setConfirm('logout')}
-                                destructive
-                                showChevron={false}
-                            />
-                            <MenuItem
-                                icon={<Trash2 size={17} />}
-                                label="Delete Account"
-                                onClick={() => setConfirm('delete')}
-                                destructive
-                                showChevron={false}
-                                isLast
-                            />
-                        </div>
-                    </section>
+        <SettingsWorkspace>
+            {![ 'notifications', 'preferences', 'support', 'account' ].includes(section) && <ProfileSettingsForm />}
+            {section === 'notifications' && <section className="max-w-3xl">
+                <h2 className="text-2xl font-medium tracking-tight text-white">{t('notifications.title')}</h2>
+                {notificationLoading ? <div className="py-12"><Loader2 size={20} className="animate-spin text-primary" /></div> : notificationError ? <div role="alert" className="py-10"><p className="mb-4 text-sm text-slate-400">{tc('unexpectedError')}</p><button type="button" className="desktop-secondary-button" onClick={() => setNotificationRetry(value => value + 1)}>{tc('retry')}</button></div> : notificationSettings && <>
+                    <div className="mt-8 flex items-center justify-between gap-8 border-y border-white/10 py-6">
+                        <div><h3 className="font-medium text-white">{t('notifications.moderatedChats')}</h3><p className="mt-2 max-w-lg text-sm leading-6 text-slate-400">{t('notifications.moderatedChatsHint')}</p></div>
+                        <Toggle value={notificationSettings.moderatedChatNotifications} onValueChange={handleToggleModeratedChats} disabled={isSavingNotifications} label={t('notifications.moderatedChats')} />
+                    </div><p className="mt-4 text-xs leading-5 text-slate-500">{tw('copy.matchMuteHint')}</p>
+                </>}
+            </section>}
+            {section === 'preferences' && <section className="max-w-3xl">
+                <h2 className="text-2xl font-medium tracking-tight text-white">{t('sections.preferences')}</h2>
+                <div className="mt-8 grid items-center gap-5 border-y border-white/10 py-6 sm:grid-cols-[minmax(0,1fr)_240px]">
+                    <div><label htmlFor="settings-language" className="font-medium text-white">{t('language')}</label><p className="mt-2 text-sm text-slate-400">{tw('redesign.languageHint')}</p></div>
+                    <select id="settings-language" value={language} onChange={event => { const option = options.find(option => option.code === event.target.value); if (option) void change(option.code); }} className="h-11 w-full rounded-lg border border-white/15 bg-card px-3 text-sm text-white">{options.map(option => <option key={option.code} value={option.code}>{option.label}</option>)}</select>
                 </div>
-
-                <div className="py-12 flex justify-center opacity-30">
-                    <span className="text-white text-xs">GameHubz Web v{APP_VERSION}</span>
-                </div>
-            </div>
+            </section>}
+            {section === 'support' && <section className="max-w-3xl">
+                <h2 className="text-2xl font-medium tracking-tight text-white">{t('sections.support')}</h2>
+                <div className="mt-8 divide-y divide-white/10 border-y border-white/10">{[
+                    { to: '/help', name: t('helpCenter'), hint: tw('redesign.helpHint') },
+                    { to: '/contact', name: t('contactUs'), hint: tw('redesign.contactHint') },
+                    { to: '/about', name: t('aboutUs'), hint: tw('redesign.aboutHint') },
+                ].map(link => <Link key={link.to} to={link.to} className="group flex items-center justify-between gap-4 py-5"><div><h3 className="font-medium text-white group-hover:text-primary">{link.name}</h3><p className="mt-2 text-sm text-slate-400">{link.hint}</p></div><ArrowUpRight size={17} className="text-slate-500" /></Link>)}</div>
+            </section>}
+            {section === 'account' && <section className="max-w-3xl">
+                <h2 className="text-2xl font-medium tracking-tight text-white">{t('sections.accountActions')}</h2>
+                <div className="mt-8 flex flex-wrap items-center justify-between gap-5 border-y border-white/10 py-6"><p className="text-sm text-slate-400">{tw('redesign.logoutHint')}</p><button type="button" onClick={() => setConfirm('logout')} className="desktop-secondary-button">{t('logOut')}</button></div>
+                <div className="mt-8 flex flex-wrap items-center justify-between gap-5 rounded-lg border border-destructive/25 p-5"><div><h3 className="font-medium text-red-300">{t('deleteAccount')}</h3><p className="mt-2 max-w-lg text-sm leading-6 text-slate-400">{tw('redesign.deleteHint')}</p></div><button type="button" onClick={() => setConfirm('delete')} className="rounded-lg border border-destructive/30 px-4 py-2.5 text-sm text-red-300 hover:bg-destructive/10">{t('deleteAccount')}</button></div>
+            </section>}
 
             <ConfirmationModal
                 visible={confirm === 'logout'}
                 onClose={() => setConfirm(null)}
                 onConfirm={() => { setConfirm(null); logout(); }}
-                title="Log Out"
-                message="Are you sure you want to log out?"
-                confirmText="Log Out"
+                title={t('logOutConfirm.title')}
+                message={t('logOutConfirm.message')}
+                confirmText={t('logOut')}
                 isDestructive
             />
 
@@ -125,9 +128,9 @@ export default function SettingsPage() {
                 visible={confirm === 'delete'}
                 onClose={() => setConfirm(null)}
                 onConfirm={handleDeleteAccount}
-                title="Delete Account"
-                message="Are you sure you want to delete your account? This action is permanent and cannot be undone."
-                confirmText="Delete"
+                title={t('deleteConfirm.title')}
+                message={t('deleteConfirm.message')}
+                confirmText={tc('delete')}
                 isDestructive
                 isLoading={isDeleting}
             />
@@ -139,6 +142,6 @@ export default function SettingsPage() {
                 title={statusModal?.title ?? ''}
                 message={statusModal?.message ?? ''}
             />
-        </div>
+        </SettingsWorkspace>
     );
 }

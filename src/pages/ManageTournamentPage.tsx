@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -38,6 +40,7 @@ type PendingConfirm = {
  *    when the success modal is dismissed.
  */
 export default function ManageTournamentPage() {
+    useTranslation();
     const { id = '' } = useParams();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
@@ -53,7 +56,7 @@ export default function ManageTournamentPage() {
     const tournament = overviewQuery.data;
     const status = Number(tournament?.status);
 
-    useDocumentTitle(tournament?.name ? `Manage · ${tournament.name}` : 'Manage Tournament');
+    useDocumentTitle(tournament?.name ? i18n.t("web:copy.manageNamed", { name: tournament.name }) : i18n.t("tournament:form.manageTournament"));
 
     const refreshTournament = () => {
         queryClient.invalidateQueries({ queryKey: tournamentKeys.overview(id) });
@@ -67,10 +70,10 @@ export default function ManageTournamentPage() {
         try {
             const response = await authenticatedFetch(ENDPOINTS.CLOSE_REGISTRATION(id), { method: 'POST' });
             if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
-            setStatusModal({ type: 'success', title: 'Success', message: 'Registration closed successfully!' });
+            setStatusModal({ type: 'success', title: i18n.t("common:success"), message: i18n.t("tournament:details.registrationClosed") });
             refreshTournament();
         } catch (err) {
-            setStatusModal({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+            setStatusModal({ type: 'error', title: i18n.t("common:error"), message: getErrorMessage(err) });
         } finally {
             setIsRegistrationBusy(false);
         }
@@ -81,10 +84,10 @@ export default function ManageTournamentPage() {
         try {
             const response = await authenticatedFetch(ENDPOINTS.OPEN_REGISTRATION(id), { method: 'POST' });
             if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
-            setStatusModal({ type: 'success', title: 'Success', message: 'Registration opened successfully!' });
+            setStatusModal({ type: 'success', title: i18n.t("common:success"), message: i18n.t("tournament:details.registrationOpened") });
             refreshTournament();
         } catch (err) {
-            setStatusModal({ type: 'error', title: 'Error', message: getErrorMessage(err) });
+            setStatusModal({ type: 'error', title: i18n.t("common:error"), message: getErrorMessage(err) });
         } finally {
             setIsRegistrationBusy(false);
         }
@@ -92,9 +95,9 @@ export default function ManageTournamentPage() {
 
     const promptCancelTournament = () =>
         setConfirm({
-            title: 'Cancel Tournament',
-            message: 'Are you sure you want to cancel this tournament?',
-            confirmText: 'Yes, Cancel',
+            title: i18n.t("tournament:manage.cancelTitle"),
+            message: i18n.t("tournament:manage.cancelMessage"),
+            confirmText: i18n.t("tournament:manage.yesCancel"),
             run: async () => {
                 try {
                     const response = await authenticatedFetch(ENDPOINTS.CANCEL_TOURNAMENT(id), { method: 'POST' });
@@ -102,19 +105,19 @@ export default function ManageTournamentPage() {
                         const text = await response.text().catch(() => 'No response body');
                         throw new Error(`Failed to cancel tournament: ${text}`);
                     }
-                    setStatusModal({ type: 'success', title: 'Success', message: 'Tournament cancelled successfully!' });
+                    setStatusModal({ type: 'success', title: i18n.t("common:success"), message: i18n.t("tournament:manage.cancelled") });
                     refreshTournament();
                 } catch (err) {
-                    setStatusModal({ type: 'error', title: 'Error', message: getErrorMessage(err) || 'Failed to cancel tournament' });
+                    setStatusModal({ type: 'error', title: i18n.t("common:error"), message: getErrorMessage(err) || 'Failed to cancel tournament' });
                 }
             },
         });
 
     const promptDeleteTournament = () =>
         setConfirm({
-            title: 'Delete Tournament',
-            message: 'Are you sure you want to permanently delete this tournament?',
-            confirmText: 'Yes, Delete',
+            title: i18n.t("tournament:manage.deleteTitle"),
+            message: i18n.t("tournament:manage.deleteMessage"),
+            confirmText: i18n.t("tournament:manage.yesDelete"),
             run: async () => {
                 try {
                     const response = await authenticatedFetch(ENDPOINTS.HARD_DELETE_TOURNAMENT(id), { method: 'DELETE' });
@@ -123,11 +126,11 @@ export default function ManageTournamentPage() {
                         throw new Error(`Failed to delete tournament: ${text}`);
                     }
                     setLeaveOnStatusClose(true);
-                    setStatusModal({ type: 'success', title: 'Success', message: 'Tournament deleted successfully!' });
+                    setStatusModal({ type: 'success', title: i18n.t("common:success"), message: i18n.t("tournament:manage.deleted") });
                     queryClient.invalidateQueries({ queryKey: ['tournaments'] });
                     queryClient.invalidateQueries({ queryKey: ['hub-tournaments'] });
                 } catch (err) {
-                    setStatusModal({ type: 'error', title: 'Error', message: getErrorMessage(err) || 'Failed to delete tournament' });
+                    setStatusModal({ type: 'error', title: i18n.t("common:error"), message: getErrorMessage(err) || 'Failed to delete tournament' });
                 }
             },
         });
@@ -156,13 +159,13 @@ export default function ManageTournamentPage() {
     if (overviewQuery.fetchStatus === 'paused' && !tournament) {
         return (
             <div>
-                <PageHeader title="Manage Tournament" showBack backTo={`/tournament/${id}`} />
+                <PageHeader title={i18n.t("tournament:form.manageTournament")} showBack backTo={`/tournament/${id}`} />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
-                    <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center mb-4">
+                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
                         <WifiOff size={28} className="text-warning" />
                     </div>
-                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">You appear to be offline</p>
-                    <p className="text-xs text-slate-600 text-center">This tournament will load as soon as the connection is back.</p>
+                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                    <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
                 </div>
             </div>
         );
@@ -171,7 +174,7 @@ export default function ManageTournamentPage() {
     if (overviewQuery.isPending) {
         return (
             <div>
-                <PageHeader title="Manage Tournament" showBack backTo={`/tournament/${id}`} />
+                <PageHeader title={i18n.t("tournament:form.manageTournament")} showBack backTo={`/tournament/${id}`} />
                 <div className="flex items-center justify-center py-24">
                     <Loader2 size={32} className="animate-spin text-primary" />
                 </div>
@@ -184,18 +187,18 @@ export default function ManageTournamentPage() {
     if (overviewQuery.isError || !tournament) {
         return (
             <div>
-                <PageHeader title="Manage Tournament" showBack backTo={`/tournament/${id}`} />
+                <PageHeader title={i18n.t("tournament:form.manageTournament")} showBack backTo={`/tournament/${id}`} />
                 <div className="flex flex-col items-center justify-center py-24 px-8">
-                    <div className="w-16 h-16 rounded-3xl bg-red-500/10 flex items-center justify-center border border-red-500/20 mb-4">
+                    <div className="w-16 h-16 rounded-2xl bg-red-500/10 flex items-center justify-center border border-red-500/20 mb-4">
                         <AlertCircle size={32} className="text-destructive" />
                     </div>
-                    <p className="text-white font-black text-lg text-center">Can't load tournament</p>
+                    <p className="text-white font-semibold text-lg text-center">{i18n.t("tournament:manage.cantLoad")}</p>
                     <p className="text-slate-400 text-sm text-center mt-2 font-medium">
-                        {overviewQuery.error ? getErrorMessage(overviewQuery.error) : 'Tournament not found.'}
+                        {overviewQuery.error ? getErrorMessage(overviewQuery.error) : i18n.t("tournament:details.tournamentNotFound")}
                     </p>
                     <div className="flex flex-row gap-3 mt-6">
-                        <Button onClick={() => overviewQuery.refetch()}>Retry</Button>
-                        <Button variant="outline" onClick={() => navigate(-1)}>Go Back</Button>
+                        <Button onClick={() => overviewQuery.refetch()}>{i18n.t("common:retry")}</Button>
+                        <Button variant="outline" onClick={() => navigate(-1)}>{i18n.t("tournament:manage.goBack")}</Button>
                     </div>
                 </div>
             </div>
@@ -209,14 +212,14 @@ export default function ManageTournamentPage() {
 
     return (
         <div className="pb-12">
-            <PageHeader title="Manage Tournament" showBack backTo={`/tournament/${id}`} />
+            <PageHeader title={i18n.t("tournament:form.manageTournament")} showBack backTo={`/tournament/${id}`} />
 
             <div className="px-6 max-w-5xl mx-auto">
                 <div className="flex flex-col items-center py-8 mb-2">
-                    <div className="w-20 h-20 rounded-3xl bg-primary/10 flex items-center justify-center border border-primary/20 mb-4 text-primary">
+                    <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20 mb-4 text-primary">
                         <Trophy size={40} />
                     </div>
-                    <h2 className="text-2xl font-black text-white text-center">{tournament.name}</h2>
+                    <h2 className="text-2xl font-semibold text-white text-center">{tournament.name}</h2>
                     <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mt-2">
                         {getTournamentStatusText(status)}
                     </p>
@@ -224,11 +227,11 @@ export default function ManageTournamentPage() {
 
                 <div className="grid gap-5 lg:grid-cols-2 items-start">
                     <section>
-                        <SectionLabel icon={<Trophy size={15} />} title="Tournament" />
-                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl overflow-hidden">
+                        <SectionLabel icon={<Trophy size={15} />} title={i18n.t("tournament:details.headerTournament")} />
+                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl overflow-hidden">
                             <MenuItem
                                 icon={<Pencil size={17} />}
-                                label="Edit Tournament Info"
+                                label={i18n.t("tournament:manage.editInfo")}
                                 onClick={() => setShowEditModal(true)}
                                 isLast
                             />
@@ -237,12 +240,12 @@ export default function ManageTournamentPage() {
 
                     {(canCloseRegistration || canOpenRegistration) && (
                         <section>
-                            <SectionLabel icon={<DoorOpen size={15} />} title="Registration" color={COLORS.info} />
-                            <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl overflow-hidden">
+                            <SectionLabel icon={<DoorOpen size={15} />} title={i18n.t("web:copy.registration")} color={COLORS.info} />
+                            <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl overflow-hidden">
                                 {canCloseRegistration && (
                                     <MenuItem
                                         icon={<DoorClosed size={17} />}
-                                        label="Close Registration"
+                                        label={i18n.t("tournament:details.closeRegistration")}
                                         onClick={handleCloseRegistration}
                                         showChevron={false}
                                         disabled={isRegistrationBusy}
@@ -252,7 +255,7 @@ export default function ManageTournamentPage() {
                                 {canOpenRegistration && (
                                     <MenuItem
                                         icon={<DoorOpen size={17} />}
-                                        label="Open Registration"
+                                        label={i18n.t("tournament:details.openRegistration")}
                                         onClick={handleOpenRegistration}
                                         showChevron={false}
                                         disabled={isRegistrationBusy}
@@ -265,12 +268,12 @@ export default function ManageTournamentPage() {
 
                     {(canCancel || canDelete) && (
                         <section>
-                            <SectionLabel icon={<LogOut size={15} />} title="Admin Actions" color={COLORS.destructive} />
-                            <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl overflow-hidden">
+                            <SectionLabel icon={<LogOut size={15} />} title={i18n.t("tournament:manage.sectionAdminActions")} color={COLORS.destructive} />
+                            <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl overflow-hidden">
                                 {canCancel && (
                                     <MenuItem
                                         icon={<StopCircle size={17} />}
-                                        label="Cancel Tournament"
+                                        label={i18n.t("tournament:manage.cancelTitle")}
                                         onClick={promptCancelTournament}
                                         destructive
                                         showChevron={false}
@@ -280,7 +283,7 @@ export default function ManageTournamentPage() {
                                 {canDelete && (
                                     <MenuItem
                                         icon={<Trash2 size={17} />}
-                                        label="Delete Tournament"
+                                        label={i18n.t("tournament:manage.deleteTitle")}
                                         onClick={promptDeleteTournament}
                                         destructive
                                         showChevron={false}
@@ -310,7 +313,7 @@ export default function ManageTournamentPage() {
                 title={confirm?.title ?? ''}
                 message={confirm?.message ?? ''}
                 confirmText={confirm?.confirmText}
-                cancelText="No"
+                cancelText={i18n.t("common:no")}
                 isDestructive
                 isLoading={isConfirming}
             />

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { Link } from 'react-router-dom';
 import { Construction } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -8,6 +10,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
  * while the port is in progress. Delete each usage as the real page lands.
  */
 export default function PlaceholderPage({ title, mobileScreen }: { title: string; mobileScreen?: string }) {
+    useTranslation();
     const { isAuthenticated } = useAuth();
     // Also the 404 route, so this is what an unknown URL reads as in history and bookmarks.
     useDocumentTitle(title);
@@ -20,19 +23,17 @@ export default function PlaceholderPage({ title, mobileScreen }: { title: string
 
             <h1 className="text-2xl font-bold text-foreground mb-2">{title}</h1>
             <p className="text-muted-foreground max-w-sm text-sm leading-6">
-                Not ported yet.
-                {mobileScreen && (
+                {i18n.t("web:copy.notAvailableYet")}{' '}{mobileScreen && (
                     <>
                         {' '}
-                        Mobile source: <code className="text-slate-300 break-all">{mobileScreen}</code>
+                        {i18n.t("web:copy.mobileSource")}{' '}<code className="text-slate-300 break-all">{mobileScreen}</code>
                     </>
                 )}
             </p>
 
             {!isAuthenticated && (
-                <Link to="/login" className="mt-8 text-primary font-black hover:text-primary-bright transition-colors">
-                    Back to login
-                </Link>
+                <Link to="/login" className="mt-8 text-primary font-semibold hover:text-primary-bright transition-colors">
+                    {i18n.t("web:copy.backToLogin")}{' '}</Link>
             )}
         </div>
     );

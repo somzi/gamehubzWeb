@@ -1,3 +1,4 @@
+import { getServerNow } from '../lib/serverClock';
 import { useQuery } from '@tanstack/react-query';
 import { ENDPOINTS, authenticatedFetch } from '../lib/api';
 import type { MatchOverviewDto } from '../types/dashboard';
@@ -25,6 +26,17 @@ export function useHomeMatches(userId: string | undefined) {
                 hubName: m.hubName || m.HubName,
                 scheduledTime: m.scheduledTime || m.ScheduledTime || null,
                 roundDeadline: m.roundDeadline || m.RoundDeadline || null,
+                // Games this match is played over — read by the card's Bo label.
+                bestOf: m.bestOf ?? m.BestOf ?? 1,
+                checkIn: {
+                    enabled: m.requireMatchCheckIn ?? m.RequireMatchCheckIn ?? false,
+                    graceMinutes: m.checkInGraceMinutes ?? m.CheckInGraceMinutes ?? null,
+                    isHome: m.isHome ?? m.IsHome ?? null,
+                    homeCheckedInOn: m.homeCheckedInOn ?? m.HomeCheckedInOn ?? null,
+                    awayCheckedInOn: m.awayCheckedInOn ?? m.AwayCheckedInOn ?? null,
+                    checkInOpensAt: m.checkInOpensAt ?? m.CheckInOpensAt ?? null,
+                    checkInDeadline: m.checkInDeadline ?? m.CheckInDeadline ?? null,
+                },
                 opponentName: m.opponentName || m.OpponentName,
                 opponentAvatarUrl: m.opponentAvatarUrl || m.OpponentAvatarUrl,
                 opponentNickname: m.opponentNickname || m.OpponentNickname,
@@ -36,5 +48,6 @@ export function useHomeMatches(userId: string | undefined) {
         },
         enabled: !!userId,
         staleTime: 30_000,
+        refetchInterval: query => query.state.data?.some(match => match.checkIn?.enabled && match.checkIn.checkInDeadline && !(match.checkIn.homeCheckedInOn && match.checkIn.awayCheckedInOn) && (!match.checkIn.checkInOpensAt || Date.parse(match.checkIn.checkInOpensAt) <= getServerNow())) ? 15_000 : false,
     });
 }

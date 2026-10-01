@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useState } from 'react';
 import { ChevronDown, ChevronRight, ChevronUp, HelpCircle, Info, Mail, MessageCircle, MessagesSquare } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -22,32 +24,33 @@ const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '1.0.0';
 
 const FAQS: { question: string; answer: string }[] = [
     {
-        question: 'How do I join a tournament?',
-        answer: 'Navigate to the Hubs screen, find a Hub you like in the Discovery section, and join it. Once you are a member, you can find active competitions under the Upcoming Tournaments section.',
+        get question() { return i18n.t("support:q1"); },
+        get answer() { return i18n.t("support:a1"); },
     },
     {
-        question: 'How do I report a match result?',
-        answer: 'You can report your score from your Home page by clicking on the active match, or by going to the tournament Bracket tab, clicking on your match, and submitting the result.',
+        get question() { return i18n.t("support:q2"); },
+        get answer() { return i18n.t("support:a2"); },
     },
     {
-        question: 'How can I create my own Hub?',
-        answer: 'Go to the Hubs section and click the "Create" button. Follow the instructions to set up your community and start building your player base.',
+        get question() { return i18n.t("support:q3"); },
+        get answer() { return i18n.t("support:a3"); },
     },
     {
-        question: 'How do I find new Hubs to join?',
-        answer: 'Use the Discovery tab within the Hubs section. This allows you to explore and search for different gaming communities that you might want to join.',
+        get question() { return i18n.t("support:q4"); },
+        get answer() { return i18n.t("support:a4"); },
     },
     {
-        question: 'How do I create a tournament?',
-        answer: 'You must be the owner of a Hub to create tournaments. If you own a Hub, go to its settings menu where you will find the option to create and configure a new tournament.',
+        get question() { return i18n.t("support:q5"); },
+        get answer() { return i18n.t("support:a5"); },
     },
     {
-        question: 'How can I change my password?',
-        answer: 'Navigate to your Profile screen. Under the account settings, you will find the option to securely update your password.',
+        get question() { return i18n.t("support:q6"); },
+        get answer() { return i18n.t("support:a6"); },
     },
 ];
 
 function FaqItem({ question, answer }: { question: string; answer: string }) {
+    useTranslation();
     const [open, setOpen] = useState(false);
 
     return (
@@ -84,6 +87,7 @@ function ContactRow({
     value: string;
     external?: boolean;
 }) {
+    useTranslation();
     return (
         <a
             href={href}
@@ -110,22 +114,22 @@ function ContactRow({
 }
 
 export function HelpCenterPage() {
-    useDocumentTitle('Help Center');
+    useTranslation();
+    useDocumentTitle(i18n.t("support:helpCenter"));
     return (
         <div className="pb-10">
-            <PageHeader title="Help Center" showBack backTo="/settings" />
+            <PageHeader title={i18n.t("support:helpCenter")} showBack backTo="/settings" />
             <div className="px-5 max-w-2xl">
                 <div className="flex flex-col items-center py-6">
                     <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-4 text-primary">
                         <HelpCircle size={30} />
                     </div>
-                    <h2 className="text-2xl font-black text-white text-center tracking-tight">How can we help?</h2>
+                    <h2 className="text-2xl font-semibold text-white text-center tracking-tight">{i18n.t("support:howCanWeHelp")}</h2>
                     <p className="text-slate-400 text-[13px] text-center mt-2 px-8 leading-5">
-                        Find answers to the most common questions
-                    </p>
+                        {i18n.t("support:findAnswers")}{' '}</p>
                 </div>
 
-                <SectionLabel icon={<MessagesSquare size={13} />} title="Frequently Asked Questions" />
+                <SectionLabel icon={<MessagesSquare size={13} />} title={i18n.t("support:faqTitle")} />
                 <div className="flex flex-col gap-3">
                     {FAQS.map(faq => (
                         <FaqItem key={faq.question} question={faq.question} answer={faq.answer} />
@@ -133,12 +137,12 @@ export function HelpCenterPage() {
                 </div>
 
                 <div className="mt-8">
-                    <SectionLabel icon={<Mail size={13} />} title="Still need help?" color={COLORS.info} />
+                    <SectionLabel icon={<Mail size={13} />} title={i18n.t("support:stillNeedHelp")} color={COLORS.info} />
                     <ContactRow
                         href={`mailto:${SUPPORT_EMAIL}`}
                         icon={<Mail size={18} />}
                         iconColor={COLORS.info}
-                        title="Email Support"
+                        title={i18n.t("support:emailSupport")}
                         value={SUPPORT_EMAIL}
                     />
                 </div>
@@ -148,29 +152,28 @@ export function HelpCenterPage() {
 }
 
 export function AboutUsPage() {
-    useDocumentTitle('About Us');
+    useTranslation();
+    useDocumentTitle(i18n.t("support:aboutUs"));
     return (
         <div className="pb-10">
-            <PageHeader title="About Us" showBack backTo="/settings" />
+            <PageHeader title={i18n.t("support:aboutUs")} showBack backTo="/settings" />
             <div className="px-5 max-w-2xl">
                 <div className="flex flex-col items-center py-6">
                     <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-4 text-primary">
                         <Info size={30} />
                     </div>
-                    <h2 className="text-3xl font-black text-white tracking-tight">GameHubz</h2>
+                    <h2 className="text-3xl font-semibold text-white tracking-tight">GameHubz</h2>
                 </div>
 
-                <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl p-6">
+                <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl p-6">
                     <p className="text-slate-300 leading-7 text-center text-base">
-                        GameHubz is the ultimate platform for tournament organizers and competitive gamers.
-                        We provide the professional tools you need to create, manage, and scale your gaming communities
-                        from the ground up.
+                        {i18n.t('support:aboutLine1')} {i18n.t('support:aboutLine2')}
                     </p>
                 </div>
 
                 <div className="mt-12 flex flex-col items-center">
-                    <p className="text-slate-500 text-xs tracking-widest uppercase text-center">Version {APP_VERSION}</p>
-                    <p className="text-slate-500 text-xs mt-2">© 2026 CodeSphere Solutions</p>
+                    <p className="text-slate-500 text-xs tracking-widest uppercase text-center">{i18n.t("web:copy.version")}{' '}{APP_VERSION}</p>
+                    <p className="text-slate-500 text-xs mt-2">{i18n.t("support:copyright")}</p>
                 </div>
             </div>
         </div>
@@ -178,19 +181,19 @@ export function AboutUsPage() {
 }
 
 export function ContactUsPage() {
-    useDocumentTitle('Contact Us');
+    useTranslation();
+    useDocumentTitle(i18n.t("support:contactUs"));
     return (
         <div className="pb-10">
-            <PageHeader title="Contact Us" showBack backTo="/settings" />
+            <PageHeader title={i18n.t("support:contactUs")} showBack backTo="/settings" />
             <div className="px-5 max-w-2xl">
                 <div className="flex flex-col items-center py-6 mb-2">
                     <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-4 text-primary">
                         <Mail size={30} />
                     </div>
-                    <h2 className="text-2xl font-black text-white tracking-tight">Get in Touch</h2>
+                    <h2 className="text-2xl font-semibold text-white tracking-tight">{i18n.t("support:getInTouch")}</h2>
                     <p className="text-slate-400 text-[13px] text-center mt-2 px-8 leading-5">
-                        Our team is here to support your competitive journey.
-                    </p>
+                        {i18n.t("support:contactLine")}{' '}</p>
                 </div>
 
                 <div className="flex flex-col gap-3">
@@ -198,14 +201,14 @@ export function ContactUsPage() {
                         href={`mailto:${SUPPORT_EMAIL}`}
                         icon={<Mail size={18} />}
                         iconColor={COLORS.primary}
-                        title="Email Support"
+                        title={i18n.t("support:emailSupport")}
                         value={SUPPORT_EMAIL}
                     />
                     <ContactRow
                         href={DISCORD_INVITE}
                         icon={<MessageCircle size={18} />}
                         iconColor={DISCORD_BLURPLE}
-                        title="Join our Discord"
+                        title={i18n.t("support:joinDiscord")}
                         value="discord.gg/CUFWXhfRPb"
                         external
                     />

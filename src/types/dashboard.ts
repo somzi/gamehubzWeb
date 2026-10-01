@@ -1,3 +1,4 @@
+import type { MatchCheckInOverview } from '../components/match/MatchCheckInSummary';
 export enum HubActivityType {
     TournamentCreated = 1,
     TournamentStarted = 2,
@@ -33,4 +34,7 @@ export interface MatchOverviewDto {
     status: number;
     isRoundLocked?: boolean;
     unreadMessages?: number;
+    /** Games this match is played over — 1 (or absent) is a plain single game. */
+    bestOf?: number;
+    checkIn?: MatchCheckInOverview;
 }

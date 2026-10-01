@@ -22,7 +22,7 @@ export function SectionLabel({ icon, title, color = COLORS.primary, className }:
             >
                 {icon}
             </div>
-            <span className="text-slate-300 text-[11px] font-black uppercase tracking-[2px]">{title}</span>
+            <span className="text-slate-300 text-[11px] font-semibold uppercase tracking-[2px]">{title}</span>
         </div>
     );
 }

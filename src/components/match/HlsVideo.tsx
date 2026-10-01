@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { canPlayHlsNatively } from '../../lib/stream';
 
@@ -18,6 +20,7 @@ type Mode = 'probing' | 'hls' | 'native' | 'error';
  * touches this path.
  */
 export function HlsVideo({ src, className }: { src: string; className?: string }) {
+    useTranslation();
     const videoRef = useRef<HTMLVideoElement>(null);
     const [mode, setMode] = useState<Mode>('probing');
     const [error, setError] = useState<string | null>(null);
@@ -41,7 +44,7 @@ export function HlsVideo({ src, className }: { src: string; className?: string }
                 if (canPlayHlsNatively()) setMode('native');
                 else {
                     setMode('error');
-                    setError('Could not load the video player.');
+                    setError(i18n.t("web:copy.videoLoadFailed"));
                 }
                 return;
             }
@@ -53,7 +56,7 @@ export function HlsVideo({ src, className }: { src: string; className?: string }
                     setMode('native');
                 } else {
                     setMode('error');
-                    setError('This browser cannot play this replay. Open it on the platform instead.');
+                    setError(i18n.t("web:copy.videoUnsupported"));
                 }
                 return;
             }
@@ -74,7 +77,7 @@ export function HlsVideo({ src, className }: { src: string; className?: string }
                 // Non-fatal errors are hls.js's normal recovery chatter — it retries on its own.
                 if (!data.fatal) return;
                 setMode('error');
-                setError('Playback failed. The replay may have expired or moved.');
+                setError(i18n.t("web:copy.playbackFailed"));
             });
         })();
 
@@ -92,10 +95,9 @@ export function HlsVideo({ src, className }: { src: string; className?: string }
                     href={src}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[10px] font-black uppercase tracking-widest text-primary hover:text-primary-bright transition-colors"
+                    className="text-[10px] font-semibold uppercase tracking-widest text-primary hover:text-primary-bright transition-colors"
                 >
-                    Open externally
-                </a>
+                    {i18n.t("web:copy.openExternal")}{' '}</a>
             </div>
         );
     }

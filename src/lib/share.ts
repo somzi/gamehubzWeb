@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 /**
  * Web port of gamehubz-mobile/src/lib/share.ts.
  *
@@ -75,7 +76,7 @@ export async function shareLink({ title, description, url }: ShareLinkOptions): 
 export function shareTournament(id: string, name?: string) {
     return shareLink({
         title: name || 'Tournament',
-        description: name ? `Join ${name} on GameHubz.` : 'Join this tournament on GameHubz.',
+        description: name ? i18n.t("common:shareLinks.joinTournament", { name: name }) : i18n.t("common:shareLinks.joinTournamentGeneric"),
         url: buildShareUrl('tournament', id),
     });
 }
@@ -83,15 +84,15 @@ export function shareTournament(id: string, name?: string) {
 export function shareHub(id: string, name?: string) {
     return shareLink({
         title: name || 'Hub',
-        description: name ? `Check out ${name} on GameHubz.` : 'Check out this hub on GameHubz.',
+        description: name ? i18n.t("common:shareLinks.checkOutHub", { name: name }) : i18n.t("common:shareLinks.checkOutHubGeneric"),
         url: buildShareUrl('hub', id),
     });
 }
 
 export function shareUser(id: string, name?: string) {
     return shareLink({
-        title: name || 'Player Profile',
-        description: name ? `View ${name} on GameHubz.` : 'View this player on GameHubz.',
+        title: name || i18n.t("common:shareLinks.playerProfile"),
+        description: name ? i18n.t("common:shareLinks.viewPlayer", { name: name }) : i18n.t("common:shareLinks.viewPlayerGeneric"),
         url: buildShareUrl('player', id),
     });
 }
@@ -99,7 +100,7 @@ export function shareUser(id: string, name?: string) {
 export function shareTeam(id: string, name?: string) {
     return shareLink({
         title: name || 'Team',
-        description: name ? `Join ${name} on GameHubz.` : 'Join this team on GameHubz.',
+        description: name ? i18n.t("common:shareLinks.joinTeam", { name: name }) : i18n.t("common:shareLinks.joinTeamGeneric"),
         url: buildShareUrl('team', id),
     });
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router-dom';
 import { NAV_ITEMS } from './navItems';
 import { NavBadge } from './NavBadge';
@@ -14,6 +15,7 @@ import { cn } from '../../lib/utils';
  * tab widths on resize.
  */
 export function MobileTabBar() {
+    const { t } = useTranslation('common');
     const { badges } = useBadges();
 
     return (
@@ -40,14 +42,14 @@ export function MobileTabBar() {
                                         aria-hidden
                                         className={cn(
                                             'absolute top-0 h-[3px] w-2/5 rounded-b-[3px] bg-primary transition-opacity',
-                                            isActive ? 'opacity-100 shadow-[0_2px_6px_rgba(16,185,129,0.8)]' : 'opacity-0',
+                                            isActive ? 'opacity-100' : 'opacity-0',
                                         )}
                                     />
                                     {/* Subtle circular glow behind the icon */}
                                     <span
                                         aria-hidden
                                         className={cn(
-                                            'absolute top-2 w-10 h-10 rounded-full bg-primary/15 transition-opacity',
+                                            'absolute top-2 w-10 h-10 rounded-xl bg-primary/10 transition-opacity',
                                             isActive ? 'opacity-100' : 'opacity-0',
                                         )}
                                     />
@@ -58,18 +60,18 @@ export function MobileTabBar() {
                                                 size={22}
                                                 className={cn(
                                                     'transition-colors',
-                                                    isActive ? 'text-primary drop-shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'text-slate-500',
+                                                    isActive ? 'text-primary' : 'text-slate-500',
                                                 )}
                                             />
                                             <NavBadge count={count} className="absolute -top-1.5 left-3" />
                                         </span>
                                         <span
                                             className={cn(
-                                                'mt-1 text-[11px] font-bold tracking-[0.2px] text-center truncate w-full',
+                                                'mt-1 text-[11px] font-medium text-center truncate w-full',
                                                 isActive ? 'text-white' : 'text-slate-500',
                                             )}
                                         >
-                                            {label}
+                                            {t('nav.' + label.toLowerCase())}
                                         </span>
                                     </span>
                                 </>

@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 /**
  * The rasterizer behind the share cards.
  *
@@ -456,7 +457,7 @@ export async function renderPoster(draw: PosterDraw): Promise<HTMLCanvasElement>
 
     const canvas = document.createElement('canvas');
     const measureCtx = canvas.getContext('2d');
-    if (!measureCtx) throw new Error('Canvas 2D is unavailable in this browser.');
+    if (!measureCtx) throw new Error(i18n.t("web:copy.cardExportFailed"));
 
     const height = Math.ceil(draw(new Painter(measureCtx, true)));
 
@@ -464,7 +465,7 @@ export async function renderPoster(draw: PosterDraw): Promise<HTMLCanvasElement>
     canvas.height = Math.round(height * POSTER_SCALE);
     // Sizing the canvas resets the context, so scaling has to happen after it.
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas 2D is unavailable in this browser.');
+    if (!ctx) throw new Error(i18n.t("web:copy.cardExportFailed"));
     ctx.scale(POSTER_SCALE, POSTER_SCALE);
     draw(new Painter(ctx, false));
 
@@ -477,11 +478,11 @@ export function posterToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
         try {
             canvas.toBlob(blob => {
                 if (blob) resolve(blob);
-                else reject(new Error('The browser could not encode the card as a PNG.'));
+                else reject(new Error(i18n.t("web:copy.cardExportFailed")));
             }, 'image/png');
         } catch (error) {
             // A tainted canvas throws SecurityError here rather than returning null.
-            reject(error instanceof Error ? error : new Error('The card image could not be exported.'));
+            reject(error instanceof Error ? error : new Error(i18n.t("web:copy.cardExportFailed")));
         }
     });
 }

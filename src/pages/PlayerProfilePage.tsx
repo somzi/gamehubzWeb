@@ -1,12 +1,14 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useCallback, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, BarChart3, Gamepad2, Loader2, Share2, Trophy, WifiOff } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, BarChart3, Gamepad2, Loader2, Share2, Trophy, WifiOff } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { PremiumTabs } from '../components/ui/PremiumTabs';
 import type { PremiumTabItem } from '../components/ui/PremiumTabs';
 import { ProfileIdentityCard } from '../components/profile/ProfileIdentityCard';
-import { ProfileStatsPanel } from '../components/profile/ProfileStatsPanel';
+import { ProfileStatsContent } from '../components/profile/ProfileStatsContent';
 import { ProfileMatchesTab, ProfileTournamentsTab } from '../components/profile/ProfileTabLists';
 import { FriendActionBar } from '../components/profile/FriendActionBar';
 import { SharePlayerCardModal } from '../components/modals/SharePlayerCardModal';
@@ -23,9 +25,9 @@ import {
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const tabs: PremiumTabItem[] = [
-    { label: 'Stats', value: 'stats', icon: <BarChart3 size={12} /> },
-    { label: 'Tournaments', value: 'tournaments', icon: <Trophy size={12} /> },
-    { label: 'Matches', value: 'matches', icon: <Gamepad2 size={12} /> },
+    { get label() { return i18n.t("profile:tabStats"); }, value: 'stats', icon: <BarChart3 size={12} /> },
+    { get label() { return i18n.t("profile:tournaments"); }, value: 'tournaments', icon: <Trophy size={12} /> },
+    { get label() { return i18n.t("profile:tabMatches"); }, value: 'matches', icon: <Gamepad2 size={12} /> },
 ];
 
 /**
@@ -43,6 +45,7 @@ const tabs: PremiumTabItem[] = [
  *    answers `Self`), rather than mobile's identical behaviour of just rendering it.
  */
 export default function PlayerProfilePage() {
+    useTranslation();
     const { id = '' } = useParams();
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -61,7 +64,7 @@ export default function PlayerProfilePage() {
     const userMatches = matchesQuery.data?.pages.flatMap(p => p.items) ?? [];
 
     // Above the early returns below — hooks can't sit behind a conditional.
-    useDocumentTitle(userInfo?.nickName || userInfo?.username || 'Player Profile');
+    useDocumentTitle(userInfo?.nickName || userInfo?.username || i18n.t("profile:playerProfile"));
 
     // ─── Full-page states ───────────────────────────────────────────────────────────────
     // react-query parks a query in fetchStatus 'paused' — not 'error' — when it can't reach the
@@ -69,13 +72,13 @@ export default function PlayerProfilePage() {
     if (infoQuery.fetchStatus === 'paused' && !userInfo) {
         return (
             <div>
-                <PageHeader title="Player Profile" showBack backTo="/social" />
+                <PageHeader title={i18n.t("profile:playerProfile")} showBack backTo="/social" />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
-                    <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center mb-4">
+                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
                         <WifiOff size={28} className="text-warning" />
                     </div>
-                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">You appear to be offline</p>
-                    <p className="text-xs text-slate-600 text-center">This profile will load as soon as the connection is back.</p>
+                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                    <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
                 </div>
             </div>
         );
@@ -84,10 +87,10 @@ export default function PlayerProfilePage() {
     if (infoQuery.isPending) {
         return (
             <div>
-                <PageHeader title="Player Profile" showBack backTo="/social" />
+                <PageHeader title={i18n.t("profile:playerProfile")} showBack backTo="/social" />
                 <div className="flex flex-col items-center justify-center py-24">
                     <Loader2 size={32} className="animate-spin text-primary" />
-                    <p className="text-muted-foreground mt-4">Loading stats...</p>
+                    <p className="text-muted-foreground mt-4">{i18n.t("profile:loadingStats")}</p>
                 </div>
             </div>
         );
@@ -96,19 +99,19 @@ export default function PlayerProfilePage() {
     if (infoQuery.isError || !userInfo) {
         return (
             <div>
-                <PageHeader title="Player Profile" showBack backTo="/social" />
+                <PageHeader title={i18n.t("profile:playerProfile")} showBack backTo="/social" />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
                     <AlertCircle size={48} className="text-destructive" />
                     <p className="text-destructive mt-4 text-center font-medium">
-                        {infoQuery.error ? getErrorMessage(infoQuery.error) : 'Player not found'}
+                        {infoQuery.error ? getErrorMessage(infoQuery.error) : i18n.t("profile:playerNotFound")}
                     </p>
-                    <Button onClick={() => infoQuery.refetch()} className="mt-6">Retry</Button>
+                    <Button onClick={() => infoQuery.refetch()} className="mt-6">{i18n.t("common:retry")}</Button>
                 </div>
             </div>
         );
     }
 
-    const username = userInfo.username || 'Unknown';
+    const username = userInfo.username || i18n.t("common:unknown");
     const socialLinks = withDiscordProfileLink(
         mapSocialsToLinks(userInfo.userSocials),
         userInfo.discordUserId,
@@ -120,51 +123,30 @@ export default function PlayerProfilePage() {
 
     return (
         <div className="pb-8">
-            <PageHeader
-                title="Player Profile"
-                showBack
-                backTo="/social"
-                rightElement={
-                    <button
-                        type="button"
-                        onClick={() => setShareCardVisible(true)}
-                        aria-label="Share profile"
-                        title="Share profile"
-                        className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-foreground hover:bg-white/10 transition-colors"
-                    >
-                        <Share2 size={18} />
-                    </button>
-                }
-            />
-
-            {/* Same stack as the own-profile page — see the note there for why it is one capped
-                column rather than a sidebar split. */}
-            <div className="px-5 mt-3 mx-auto w-full max-w-[1040px] flex flex-col gap-3">
+            <div className="desktop-content">
+                <Link to="/social" className="mt-6 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white"><ArrowLeft size={15} />{i18n.t("common:back")}</Link>
                 <ProfileIdentityCard
                     username={username}
-                    nickName={userInfo.nickName || username || 'No Nickname'}
+                    nickName={userInfo.nickName || username || i18n.t("web:copy.noNickname")}
                     avatarUrl={userInfo.avatarUrl}
                     region={userInfo.region}
                     countryName={userInfo.countryName}
+                    countryCode={userInfo.country}
                     countryFlag={userInfo.countryFlag}
                     socialLinks={socialLinks}
+                    actions={<div className="flex flex-wrap items-center gap-3">
+                        <button type="button" onClick={() => setShareCardVisible(true)} className="desktop-secondary-button"><Share2 size={15} />{i18n.t("profile:shareProfile")}</button>
+                        {!isSelf && <FriendActionBar otherUserId={id} otherUsername={username} otherAvatarUrl={userInfo.avatarUrl} />}
+                    </div>}
                 />
 
-                {!isSelf && (
-                    <FriendActionBar
-                        otherUserId={id}
-                        otherUsername={username}
-                        otherAvatarUrl={userInfo.avatarUrl}
-                    />
-                )}
-
                 <div className="min-w-0">
-                    <div className="mb-3">
-                        <PremiumTabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
+                    <div className="mb-2 border-b border-white/10">
+                        <PremiumTabs variant="underline" tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
                     </div>
 
                     {activeTab === 'stats' && (
-                        <ProfileStatsPanel stats={stats?.stats ?? null} performance={stats?.performance ?? []} />
+                        <ProfileStatsContent query={statsQuery} />
                     )}
 
                     {activeTab === 'tournaments' && (
@@ -190,7 +172,7 @@ export default function PlayerProfilePage() {
                 visible={shareCardVisible}
                 onClose={() => setShareCardVisible(false)}
                 playerId={id}
-                name={userInfo.nickName || username || 'Player'}
+                name={userInfo.nickName || username || i18n.t("common:player")}
                 avatarUrl={userInfo.avatarUrl}
                 stats={{
                     matches: stats?.stats?.totalMatches ?? 0,

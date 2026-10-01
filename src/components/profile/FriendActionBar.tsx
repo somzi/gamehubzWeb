@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -36,6 +38,7 @@ type Confirm = {
  * (the route that resolves-or-creates the chat), and PressableScale becomes `active:scale-*`.
  */
 export function FriendActionBar({ otherUserId, otherUsername, otherAvatarUrl }: FriendActionBarProps) {
+    useTranslation();
     const navigate = useNavigate();
     const [status, setStatus] = useState<FriendRelationStatusInfo | null>(null);
     const [loading, setLoading] = useState(true);
@@ -43,7 +46,7 @@ export function FriendActionBar({ otherUserId, otherUsername, otherAvatarUrl }: 
     const [confirm, setConfirm] = useState<Confirm>(null);
     const [sheetOpen, setSheetOpen] = useState(false);
 
-    const targetName = otherUsername || 'this user';
+    const targetName = otherUsername || i18n.t("profile:friend.thisUser");
 
     const fetchStatus = useCallback(async () => {
         try {
@@ -109,16 +112,16 @@ export function FriendActionBar({ otherUserId, otherUsername, otherAvatarUrl }: 
     const openChat = () => navigate(`/chat/with/${otherUserId}`);
 
     const confirmRemoveFriend = () => setConfirm({
-        title: 'Remove friend?',
-        message: `You will no longer be friends with ${targetName}. You can send a new request later.`,
-        confirmText: 'Remove',
+        title: i18n.t("profile:friend.removeTitle"),
+        message: i18n.t("profile:friend.removeMessage", { name: targetName }),
+        confirmText: i18n.t("common:remove"),
         action: unfriend,
     });
 
     const confirmBlock = () => setConfirm({
-        title: `Block ${targetName}?`,
-        message: `${targetName} won't be able to message you or send friend requests. Any existing friendship will be removed.`,
-        confirmText: 'Block',
+        title: i18n.t("profile:friend.blockTitle", { name: targetName }),
+        message: i18n.t("profile:friend.blockMessage", { name: targetName }),
+        confirmText: i18n.t("profile:friend.block"),
         action: block,
     });
 
@@ -147,7 +150,7 @@ export function FriendActionBar({ otherUserId, otherUsername, otherAvatarUrl }: 
     const sheetActions: ActionSheetAction[] = [];
     if (s === FriendRelationStatus.Friends) {
         sheetActions.push({
-            label: 'Remove Friend',
+            label: i18n.t("profile:friend.removeFriend"),
             icon: <UserMinus size={17} />,
             destructive: true,
             onClick: confirmRemoveFriend,
@@ -155,7 +158,7 @@ export function FriendActionBar({ otherUserId, otherUsername, otherAvatarUrl }: 
     }
     if (canBlock) {
         sheetActions.push({
-            label: 'Block User',
+            label: i18n.t("profile:friend.blockUser"),
             icon: <Ban size={17} />,
             destructive: true,
             onClick: confirmBlock,
@@ -163,46 +166,46 @@ export function FriendActionBar({ otherUserId, otherUsername, otherAvatarUrl }: 
     }
 
     const sheetSubtitle =
-        s === FriendRelationStatus.Friends ? 'You are friends' :
-            s === FriendRelationStatus.OutgoingRequest ? 'Friend request sent' :
-                s === FriendRelationStatus.IncomingRequest ? 'Sent you a friend request' :
-                    'Not friends yet';
+        s === FriendRelationStatus.Friends ? i18n.t("profile:friend.youAreFriends") :
+            s === FriendRelationStatus.OutgoingRequest ? i18n.t("profile:friend.requestSent") :
+                s === FriendRelationStatus.IncomingRequest ? i18n.t("profile:friend.sentYouRequest") :
+                    i18n.t("profile:friend.notFriendsYet");
 
     return (
         <>
             <div className="flex flex-row gap-2">
                 {/* ── Primary action ─────────────────────────────── */}
                 {s === FriendRelationStatus.None && (
-                    <ActionButton icon={<UserPlus size={16} />} label="Add Friend" onClick={sendRequest} variant="primary" busy={busy} />
+                    <ActionButton icon={<UserPlus size={16} />} label={i18n.t("profile:friend.addFriend")} onClick={sendRequest} variant="primary" busy={busy} />
                 )}
                 {s === FriendRelationStatus.OutgoingRequest && (
-                    <ActionButton icon={<Clock size={16} />} label="Request Sent" onClick={cancelRequest} variant="secondary" busy={busy} />
+                    <ActionButton icon={<Clock size={16} />} label={i18n.t("profile:friend.requestSentLabel")} onClick={cancelRequest} variant="secondary" busy={busy} />
                 )}
                 {s === FriendRelationStatus.IncomingRequest && (
-                    <ActionButton icon={<Check size={16} />} label="Accept Request" onClick={acceptRequest} variant="primary" busy={busy} />
+                    <ActionButton icon={<Check size={16} />} label={i18n.t("profile:friend.acceptRequest")} onClick={acceptRequest} variant="primary" busy={busy} />
                 )}
                 {s === FriendRelationStatus.Friends && (
-                    <ActionButton icon={<MessageCircle size={16} />} label="Message" onClick={openChat} variant="primary" busy={busy} />
+                    <ActionButton icon={<MessageCircle size={16} />} label={i18n.t("profile:friend.message")} onClick={openChat} variant="primary" busy={busy} />
                 )}
                 {s === FriendRelationStatus.BlockedByMe && (
-                    <ActionButton icon={<LockOpen size={16} />} label="Unblock" onClick={unblock} variant="secondary" busy={busy} />
+                    <ActionButton icon={<LockOpen size={16} />} label={i18n.t("profile:friend.unblock")} onClick={unblock} variant="secondary" busy={busy} />
                 )}
                 {s === FriendRelationStatus.BlockedByOther && (
                     <div className="flex-1 bg-white/[0.03] border border-white/[0.04] rounded-2xl h-12 flex items-center justify-center">
-                        <span className="text-slate-500 text-xs font-bold">Not available</span>
+                        <span className="text-slate-500 text-xs font-bold">{i18n.t("profile:friend.notAvailable")}</span>
                     </div>
                 )}
 
                 {/* ── Secondary actions ──────────────────────────── */}
                 {s === FriendRelationStatus.IncomingRequest && (
-                    <IconButton icon={<X size={18} />} onClick={rejectRequest} label="Decline request" busy={busy} />
+                    <IconButton icon={<X size={18} />} onClick={rejectRequest} label={i18n.t("profile:friend.declineRequest")} busy={busy} />
                 )}
                 {s === FriendRelationStatus.Friends && (
                     <button
                         type="button"
                         onClick={() => setSheetOpen(true)}
                         disabled={busy}
-                        aria-label="Manage friendship"
+                        aria-label={i18n.t("profile:friend.manageFriendship")}
                         className={cn(
                             'h-12 px-3.5 rounded-2xl flex flex-row items-center justify-center gap-1.5 shrink-0',
                             'bg-emerald-500/10 border border-emerald-500/25 text-emerald-300',
@@ -211,12 +214,12 @@ export function FriendActionBar({ otherUserId, otherUsername, otherAvatarUrl }: 
                         )}
                     >
                         <Users size={15} />
-                        <span className="font-black text-xs">Friends</span>
+                        <span className="font-semibold text-xs">{i18n.t("profile:friend.friends")}</span>
                         <ChevronDown size={12} />
                     </button>
                 )}
                 {canBlock && s !== FriendRelationStatus.Friends && (
-                    <IconButton icon={<MoreHorizontal size={18} />} onClick={() => setSheetOpen(true)} label="More options" busy={busy} />
+                    <IconButton icon={<MoreHorizontal size={18} />} onClick={() => setSheetOpen(true)} label={i18n.t("profile:friend.moreOptions")} busy={busy} />
                 )}
             </div>
 
@@ -256,6 +259,7 @@ function ActionButton({
     variant: 'primary' | 'secondary';
     busy: boolean;
 }) {
+    useTranslation();
     return (
         <button
             type="button"
@@ -269,7 +273,7 @@ function ActionButton({
             )}
         >
             {busy ? <Loader2 size={16} className="animate-spin" /> : icon}
-            <span className="font-black text-xs">{label}</span>
+            <span className="font-semibold text-xs">{label}</span>
         </button>
     );
 }
@@ -282,6 +286,7 @@ function IconButton({
     label: string;
     busy: boolean;
 }) {
+    useTranslation();
     return (
         <button
             type="button"

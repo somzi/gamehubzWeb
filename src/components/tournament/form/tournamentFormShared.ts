@@ -1,4 +1,6 @@
+import { dateLocale } from '../../../i18n';
 import { TournamentRegion } from '../../../types/tournament';
+import i18n from '../../../i18n';
 
 /**
  * Constants and pure helpers shared by CreateTournamentModal and EditTournamentModal.
@@ -6,13 +8,21 @@ import { TournamentRegion } from '../../../types/tournament';
  * Both mobile modals (gamehubz-mobile/src/components/modals/{Create,Edit}TournamentModal.tsx)
  * declare these blocks twice, verbatim. Here they exist once — the two modals only differ in
  * prefill, a handful of locks and the submit call.
+ *
+ * Option tables carry i18n keys (tournament namespace unless prefixed), not labels — the form
+ * resolves them per render so a language switch applies, same as mobile.
  */
 
 export type TournamentFormMode = 'create' | 'edit';
 
+export interface KeyedOption {
+    value: string;
+    labelKey: string;
+}
+
 export const YES_NO_OPTIONS = [
-    { value: 'no', label: 'No' },
-    { value: 'yes', label: 'Yes' },
+    { value: 'no', labelKey: 'common:no' },
+    { value: 'yes', labelKey: 'common:yes' },
 ] as const;
 
 /** Field chrome, copied from the mobile modals' FIELD_* constants (+ web focus/reset bits). */
@@ -23,16 +33,17 @@ export const FIELD_MULTILINE =
     'w-full bg-white/[0.03] p-4 h-24 rounded-2xl text-white border border-white/[0.06] text-sm resize-none outline-none focus:border-primary/40 placeholder:text-[#334155] disabled:opacity-50';
 export const FIELD_HINT = 'text-[11px] text-slate-500 mt-2';
 
-export const REGION_OPTIONS = [
-    { value: 'global', label: 'Global (No Restrictions)' },
-    { value: 'europe', label: 'Europe' },
-    { value: 'north-america', label: 'North America' },
-    { value: 'south-america', label: 'South America' },
-    { value: 'asia', label: 'Asia' },
-    { value: 'africa', label: 'Africa' },
-    { value: 'oceania', label: 'Oceania' },
+export const REGION_OPTIONS: KeyedOption[] = [
+    { value: 'global', labelKey: 'scope.global' },
+    { value: 'europe', labelKey: 'scope.europe' },
+    { value: 'north-america', labelKey: 'scope.northAmerica' },
+    { value: 'south-america', labelKey: 'scope.southAmerica' },
+    { value: 'asia', labelKey: 'scope.asia' },
+    { value: 'africa', labelKey: 'scope.africa' },
+    { value: 'oceania', labelKey: 'scope.oceania' },
 ];
 
+/** Currency codes are the same in every language — plain labels, as on mobile. */
 export const PRIZE_CURRENCY_OPTIONS = [
     { value: '1', label: 'EUR' },
     { value: '2', label: 'USD' },
@@ -40,15 +51,15 @@ export const PRIZE_CURRENCY_OPTIONS = [
     { value: '4', label: 'FCP' },
 ];
 
-export const DURATION_UNIT_OPTIONS = [
-    { value: 'Minutes', label: 'Minutes' },
-    { value: 'Hours', label: 'Hours' },
-    { value: 'Days', label: 'Days' },
+export const DURATION_UNIT_OPTIONS: KeyedOption[] = [
+    { value: 'Minutes', labelKey: 'duration.minutes' },
+    { value: 'Hours', labelKey: 'duration.hours' },
+    { value: 'Days', labelKey: 'duration.days' },
 ];
 
-export const TEAM_WIN_CONDITION_OPTIONS = [
-    { value: '0', label: 'Match Wins' },
-    { value: '1', label: 'Aggregate Score' },
+export const TEAM_WIN_CONDITION_OPTIONS: KeyedOption[] = [
+    { value: '0', labelKey: 'teamWinCondition.matchWins' },
+    { value: '1', labelKey: 'teamWinCondition.aggregateScore' },
 ];
 
 /**
@@ -60,10 +71,10 @@ export const TEAM_WIN_CONDITION_OPTIONS = [
  * TOURNAMENT_FORMAT_OPTIONS instead, so an existing tournament's format reads as stored.
  */
 export const FORMAT_GROUP_OPTIONS = [
-    { value: 'league', label: 'League' },
-    { value: 'bracket', label: 'Bracket' },
-    { value: 'groups-bracket', label: 'Groups + Bracket' },
-    { value: 'swiss', label: 'Swiss' },
+    { value: 'league', labelKey: 'formatGroup.league' },
+    { value: 'bracket', labelKey: 'formatGroup.bracket' },
+    { value: 'groups-bracket', labelKey: 'formatGroup.groupsBracket' },
+    { value: 'swiss', labelKey: 'formatGroup.swiss' },
 ] as const;
 
 export type FormatGroup = typeof FORMAT_GROUP_OPTIONS[number]['value'];
@@ -152,5 +163,5 @@ export function dateTimeLocalToISO(value: string): string | null {
 /** Human date for the collapsed Schedule summary. */
 export function formatScheduleSummaryDate(value: string): string {
     const d = new Date(value.replace(' ', 'T'));
-    return isNaN(d.getTime()) ? value : d.toLocaleString();
+    return isNaN(d.getTime()) ? value : d.toLocaleString(dateLocale());
 }

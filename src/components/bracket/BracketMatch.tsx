@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import { Ban, CheckCircle2, ChevronRight, Clock, Hourglass, SkipForward, Users } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Ban, CheckCircle2, ChevronRight, Clock, Hourglass, SkipForward, Users, Zap } from 'lucide-react';
 import { PlayerAvatar } from '../ui/PlayerAvatar';
 import { cn } from '../../lib/utils';
 import type { BracketParticipant } from '../../types/bracket';
@@ -61,6 +62,8 @@ export function BracketMatch({
     proposedByUserId,
     teamProgress,
 }: BracketMatchProps) {
+    const { t } = useTranslation('bracket');
+    const { t: tw } = useTranslation('web');
     const navigate = useNavigate();
 
     // A team fixture with at least one game decided but no settled result yet. The final score
@@ -95,9 +98,9 @@ export function BracketMatch({
                         style={{ border: '1.5px dashed rgba(255,255,255,0.1)' }}
                     />
                     <span className="text-xs text-slate-700 italic ml-3 flex-1 font-medium">
-                        {isCompletedBye ? 'BYE' : 'TBD'}
+                        {isCompletedBye ? t('bye') : t('common:app.tbd')}
                     </span>
-                    <span className="w-8 h-8 shrink-0 rounded-xl bg-white/[0.02] flex items-center justify-center text-xs text-slate-700 font-black">
+                    <span className="w-8 h-8 shrink-0 rounded-xl bg-white/[0.02] flex items-center justify-center text-xs text-slate-700 font-semibold">
                         —
                     </span>
                 </div>
@@ -138,6 +141,7 @@ export function BracketMatch({
                 ) : (
                     <PlayerAvatar
                         name={participant.username}
+                        src={participant.avatarUrl ?? (participant as any).AvatarUrl ?? undefined}
                         size="sm"
                         className={isWinner ? 'border-emerald-400/70' : 'border-white/10'}
                     />
@@ -160,13 +164,13 @@ export function BracketMatch({
                     )}
                 >
                     {hasMatchScore ? (
-                        <span className={cn('text-sm font-black', isWinner ? 'text-emerald-300' : 'text-slate-500')}>
+                        <span className={cn('text-sm font-semibold', isWinner ? 'text-emerald-300' : 'text-slate-500')}>
                             {participant.score}
                         </span>
                     ) : liveScore !== null ? (
                         // Brighter than a settled loser's score, dimmer than a winner's: this is a
                         // running number, not a result.
-                        <span className="text-sm font-black text-slate-200">{liveScore}</span>
+                        <span className="text-sm font-semibold text-slate-200">{liveScore}</span>
                     ) : (
                         <span className="text-xs text-slate-700 font-bold">—</span>
                     )}
@@ -203,23 +207,29 @@ export function BracketMatch({
     const isDoubleWalkover = isCompleted && !!home && !!away && !home.isWinner && !away.isWinner
         && !hasScore(home) && !hasScore(away);
     const isLive = status === 2;
+    // MatchStatus.TieBreakRequired (6): the series was reported but finished level, so the match is
+    // played-but-undecided and still owes a tiebreak. Terminal for neither side.
+    const isTieBreakNeeded = status === 6;
     // A pending proposal trumps any other in-progress state — surface it clearly so participants
     // know they're waiting on an approval and not on the actual match.
     const isAwaitingApproval = !isCompleted && !isNoShow && !!proposedByUserId;
 
     // NoShow stays openable: the admin can still enter a late real result (or undo) from the modal.
+    // TieBreakRequired likewise — that is where the tiebreak games get reported.
     const canShowDetails = !!onClick && !!home && !!away
-        && (status === 1 || status === 2 || status === 3 || status === 4 || status === 5);
+        && (status === 1 || status === 2 || status === 3 || status === 4 || status === 5 || status === 6);
 
     const hasStartTime = !!startTime;
     const canUserReport = hasStartTime ? isParticipant : isAdmin;
     // While a proposal is pending we hide the "Report Result" CTA — the opponent should Approve / Reject instead.
-    const canReport = canShowDetails && !isAlreadyReported && !isAwaitingApproval && canUserReport
-        && (status === 2 || status === 1);
+    // A tiebreak-pending match keeps its CTA despite already having a score: the reported series is
+    // exactly what makes the next games necessary.
+    const canReport = canShowDetails && !isAwaitingApproval && canUserReport
+        && (isTieBreakNeeded || (!isAlreadyReported && (status === 2 || status === 1)));
 
     const glow = canReport || isLive ? '#10B981' : isAwaitingApproval ? '#F59E0B' : null;
 
-    const showHeader = canReport || isAwaitingApproval || isLive || isCompleted || isNoShow || isTeamInProgress;
+    const showHeader = canReport || isAwaitingApproval || isLive || isCompleted || isNoShow || isTeamInProgress || isTieBreakNeeded;
 
     return (
         <div
@@ -258,7 +268,7 @@ export function BracketMatch({
                         'relative flex flex-row items-center justify-between px-4 py-2',
                         canReport
                             ? 'bg-emerald-500/[0.08]'
-                            : isAwaitingApproval || isNoShow
+                            : isAwaitingApproval || isNoShow || isTieBreakNeeded
                                 ? 'bg-warning/[0.10]'
                                 : isLive || isTeamInProgress
                                     ? 'bg-emerald-500/[0.06]'
@@ -268,16 +278,19 @@ export function BracketMatch({
                     {canReport && (
                         <>
                             <span className="flex flex-row items-center gap-1.5">
-                                <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                                <span className="text-[10px] font-black text-emerald-400 uppercase tracking-[1.5px]">
-                                    Report Result
+                                <span aria-hidden className={cn('w-1.5 h-1.5 rounded-full', isTieBreakNeeded ? 'bg-warning' : 'bg-emerald-400')} />
+                                <span className={cn(
+                                    'text-[10px] font-semibold uppercase tracking-[1.5px] truncate',
+                                    isTieBreakNeeded ? 'text-warning' : 'text-emerald-400',
+                                )}>
+                                    {isTieBreakNeeded ? t('card.reportTiebreak') : t('card.reportResult')}
                                 </span>
                             </span>
                             <span className="flex flex-row items-center gap-1.5">
                                 {/* Progress rides along with the CTA — an admin reporting game 2 of 2
                                     wants to see that game 1 is already in. */}
                                 {isTeamInProgress && (
-                                    <span className="text-[10px] font-black text-emerald-300/70 tracking-[0.5px]">
+                                    <span className="text-[10px] font-semibold text-emerald-300/70 tracking-[0.5px]">
                                         {teamProgress!.decided}/{teamProgress!.total}
                                     </span>
                                 )}
@@ -290,10 +303,10 @@ export function BracketMatch({
                         <>
                             <span className="flex flex-row items-center gap-1.5">
                                 <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                                <span className="text-[10px] font-black text-emerald-300 uppercase tracking-[1.5px]">Live</span>
+                                <span className="text-[10px] font-semibold text-emerald-300 uppercase tracking-[1.5px]">{t('card.live')}</span>
                             </span>
-                            <span className="text-[10px] font-black text-emerald-300/70 tracking-[0.5px]">
-                                {teamProgress!.decided}/{teamProgress!.total} Done
+                            <span className="text-[10px] font-semibold text-emerald-300/70 tracking-[0.5px]">
+                                {tw('bracket.gamesDone', { decided: teamProgress!.decided, total: teamProgress!.total })}
                             </span>
                         </>
                     )}
@@ -301,8 +314,8 @@ export function BracketMatch({
                         <>
                             <span className="flex flex-row items-center gap-1.5">
                                 <Hourglass size={11} className="text-warning" />
-                                <span className="text-[10px] font-black text-warning uppercase tracking-[1.5px]">
-                                    Awaiting Approval
+                                <span className="text-[10px] font-semibold text-warning uppercase tracking-[1.5px]">
+                                    {t('card.awaitingApproval')}
                                 </span>
                             </span>
                             <ChevronRight size={11} className="text-warning" />
@@ -311,25 +324,31 @@ export function BracketMatch({
                     {!canReport && !isAwaitingApproval && !isTeamInProgress && isLive && (
                         <span className="flex flex-row items-center gap-1.5">
                             <Clock size={11} className="text-emerald-400" />
-                            <span className="text-[10px] font-black text-emerald-300 uppercase tracking-[1.5px]">Scheduled</span>
+                            <span className="text-[10px] font-semibold text-emerald-300 uppercase tracking-[1.5px]">{t('card.scheduled')}</span>
                         </span>
                     )}
                     {!canReport && !isAwaitingApproval && isCompleted && !isDoubleWalkover && (
                         <span className="flex flex-row items-center gap-1.5">
                             <CheckCircle2 size={11} className="text-emerald-400" />
-                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[1.5px]">Completed</span>
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[1.5px]">{t('card.completed')}</span>
                         </span>
                     )}
                     {!canReport && !isAwaitingApproval && isDoubleWalkover && (
                         <span className="flex flex-row items-center gap-1.5">
                             <SkipForward size={11} className="text-warning" />
-                            <span className="text-[10px] font-bold text-warning uppercase tracking-[1.5px]">Double Walkover</span>
+                            <span className="text-[10px] font-bold text-warning uppercase tracking-[1.5px]">{t('card.doubleWalkover')}</span>
                         </span>
                     )}
                     {!canReport && isNoShow && (
                         <span className="flex flex-row items-center gap-1.5">
                             <Ban size={11} className="text-warning" />
-                            <span className="text-[10px] font-bold text-warning uppercase tracking-[1.5px]">No-Show</span>
+                            <span className="text-[10px] font-bold text-warning uppercase tracking-[1.5px]">{t('card.noShow')}</span>
+                        </span>
+                    )}
+                    {!canReport && isTieBreakNeeded && (
+                        <span className="flex flex-row items-center gap-1.5">
+                            <Zap size={11} className="text-warning" />
+                            <span className="text-[10px] font-bold text-warning uppercase tracking-[1.5px]">{t('card.tiebreakNeeded')}</span>
                         </span>
                     )}
                 </div>

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useEffect, useState } from 'react';
 import { ArrowLeftRight, Loader2, X } from 'lucide-react';
 
@@ -22,6 +24,7 @@ export interface SwapBracketModalProps {
  * "A ⇄ B" preview sits above the CTA. Only first-round, unplayed teams are passed in.
  */
 export function SwapBracketModal({ visible, onClose, teams, onConfirm, busy }: SwapBracketModalProps) {
+    useTranslation();
     const [selected, setSelected] = useState<string[]>([]);
 
     // Reset the selection whenever the sheet is (re)opened.
@@ -58,16 +61,16 @@ export function SwapBracketModal({ visible, onClose, teams, onConfirm, busy }: S
             className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 animate-fade-in"
             role="dialog"
             aria-modal="true"
-            aria-label="Swap bracket positions"
+            aria-label={i18n.t("tournament:swapBracket.title")}
         >
             <button
                 type="button"
-                aria-label="Close"
+                aria-label={i18n.t("common:close")}
                 className="absolute inset-0 cursor-default"
                 onClick={busy ? undefined : onClose}
             />
 
-            <div className="relative bg-card w-full sm:max-w-md max-h-[85vh] rounded-t-[32px] sm:rounded-[32px] border-t border-x sm:border border-white/[0.06] overflow-hidden flex flex-col animate-slide-up">
+            <div className="relative bg-card w-full sm:max-w-md max-h-[85vh] rounded-t-[32px] sm:rounded-2xl border-t border-x sm:border border-white/[0.06] overflow-hidden flex flex-col animate-slide-up">
                 {/* Header */}
                 <div className="px-6 pt-5 pb-4 border-b border-white/[0.05] shrink-0">
                     <div className="flex flex-row items-center gap-2.5">
@@ -82,15 +85,14 @@ export function SwapBracketModal({ visible, onClose, teams, onConfirm, busy }: S
                             <ArrowLeftRight size={18} />
                         </span>
                         <div className="flex-1 min-w-0">
-                            <h2 className="text-lg font-black text-white">Swap bracket positions</h2>
+                            <h2 className="text-lg font-semibold text-white">{i18n.t("tournament:swapBracket.title")}</h2>
                             <p className="text-[11px] text-slate-500 mt-0.5">
-                                Pick two teams to exchange their spots. Works only before their matches are played.
-                            </p>
+                                {i18n.t("tournament:swapBracket.subtitle")}{' '}</p>
                         </div>
                         <button
                             type="button"
                             onClick={busy ? undefined : onClose}
-                            aria-label="Close"
+                            aria-label={i18n.t("common:close")}
                             className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full bg-white/[0.04] text-slate-400 hover:text-foreground transition-colors"
                         >
                             <X size={18} />
@@ -102,8 +104,7 @@ export function SwapBracketModal({ visible, onClose, teams, onConfirm, busy }: S
                 <div className="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-2">
                     {teams.length === 0 ? (
                         <p className="text-slate-500 text-center py-8 px-6">
-                            No swappable teams — first-round matches have already been played. Reset the bracket to re-seed.
-                        </p>
+                            {i18n.t("tournament:swapBracket.noSwappable")}{' '}</p>
                     ) : (
                         teams.map(t => {
                             const role = t.id === selected[0] ? 'A' : t.id === selected[1] ? 'B' : null;
@@ -120,13 +121,13 @@ export function SwapBracketModal({ visible, onClose, teams, onConfirm, busy }: S
                                         borderColor: isSel ? 'rgba(129,140,248,0.5)' : 'rgba(255,255,255,0.06)',
                                     }}
                                 >
-                                    <span className="w-7 h-7 shrink-0 rounded-lg flex items-center justify-center bg-white/[0.05] text-[11px] font-black text-slate-400">
+                                    <span className="w-7 h-7 shrink-0 rounded-lg flex items-center justify-center bg-white/[0.05] text-[11px] font-semibold text-slate-400">
                                         {t.seed ?? '–'}
                                     </span>
                                     <span className="flex-1 min-w-0 text-sm font-bold text-slate-100 truncate">{t.name}</span>
                                     {role && (
                                         <span
-                                            className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[11px] font-black text-white"
+                                            className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[11px] font-semibold text-white"
                                             style={{ backgroundColor: '#6366F1' }}
                                         >
                                             {role}
@@ -141,9 +142,9 @@ export function SwapBracketModal({ visible, onClose, teams, onConfirm, busy }: S
                 {/* Footer: live preview + CTA */}
                 <div className="px-6 pt-3 pb-7 border-t border-white/[0.05] flex flex-col gap-3 shrink-0">
                     <div className="flex flex-row items-center justify-center gap-2 min-h-[20px] min-w-0">
-                        <span className="text-sm font-bold text-indigo-300 truncate">{a?.name ?? 'Team A'}</span>
+                        <span className="text-sm font-bold text-indigo-300 truncate">{a?.name ?? i18n.t("tournament:swapBracket.teamA")}</span>
                         <ArrowLeftRight size={16} className="text-slate-500 shrink-0" />
-                        <span className="text-sm font-bold text-indigo-300 truncate">{b?.name ?? 'Team B'}</span>
+                        <span className="text-sm font-bold text-indigo-300 truncate">{b?.name ?? i18n.t("tournament:swapBracket.teamB")}</span>
                     </div>
                     <button
                         type="button"
@@ -156,7 +157,7 @@ export function SwapBracketModal({ visible, onClose, teams, onConfirm, busy }: S
                         }}
                     >
                         {busy ? <Loader2 size={16} className="animate-spin" /> : <ArrowLeftRight size={16} />}
-                        <span className="text-sm font-black">Swap positions</span>
+                        <span className="text-sm font-semibold">{i18n.t("tournament:swapBracket.swapPositions")}</span>
                     </button>
                 </div>
             </div>

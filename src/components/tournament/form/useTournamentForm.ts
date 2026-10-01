@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TEAM_TOURNAMENT_FORMATS, TournamentFormat } from '../../../types/tournament';
+import { normalizeBestOf, normalizeCondition } from '../../../lib/series';
+import type { SeriesWinConditionValue } from '../../../lib/series';
+import i18n from '../../../i18n';
 import {
-    FORMAT_GROUP_OPTIONS,
     REGION_MAPPING,
     dateTimeLocalToISO,
     durationToMinutes,
@@ -49,16 +51,36 @@ export interface TournamentFormValues {
     /** Create allows several (only the first is sent); edit holds exactly one. */
     regions: string[];
     countries: string[];
+    isPrivate: boolean;
+    requireMatchCheckIn: boolean;
+    checkInGraceMinutes: string;
+    requireResultVerification: boolean;
     isExclusive: boolean;
     // Match settings
+    /**
+     * Series format: how many games a single match is played over, how those games decide the
+     * match, and what settles a level knockout series. 1 = one game, the pre-series default.
+     */
+    bestOf: number;
+    seriesWinCondition: SeriesWinConditionValue;
+    /** Null = a level knockout series is replayed under the match's own Best-of. */
+    tiebreakBestOf: number | null;
+    /** Null = the knockout is played over the same Best-of as the phase that feeds it. */
+    knockoutBestOf: number | null;
     requireResultApproval: boolean;
     hasThirdPlaceMatch: boolean;
     doubleRoundRobin: boolean;
     roundDurationValue: string;
     roundDurationUnit: string;
-    // Schedule — both hold a local "YYYY-MM-DDTHH:mm" (the datetime-local value)
+    // Schedule — all hold a local "YYYY-MM-DDTHH:mm" (the datetime-local value)
     startDate: string;
     registrationDeadline: string;
+    /**
+     * Optional scheduled opening. Empty = registration opens the moment the tournament is created.
+     * A future time keeps it as a draft nobody can join until then; the server opens and announces
+     * it on the dot.
+     */
+    registrationOpensAt: string;
     // Prize
     prize: string;
     prizeCurrency: string;
@@ -86,7 +108,15 @@ export const CREATE_FORM_DEFAULTS: TournamentFormValues = {
     scopeMode: 'region',
     regions: ['global'],
     countries: [],
+    isPrivate: false,
+    requireMatchCheckIn: false,
+    checkInGraceMinutes: '10',
+    requireResultVerification: false,
     isExclusive: false,
+    bestOf: 1,
+    seriesWinCondition: 0,
+    tiebreakBestOf: null,
+    knockoutBestOf: null,
     requireResultApproval: false,
     hasThirdPlaceMatch: false,
     doubleRoundRobin: false,
@@ -94,6 +124,7 @@ export const CREATE_FORM_DEFAULTS: TournamentFormValues = {
     roundDurationUnit: 'Minutes',
     startDate: '',
     registrationDeadline: '',
+    registrationOpensAt: '',
     prize: '',
     prizeCurrency: '1',
 };
@@ -130,7 +161,15 @@ export function tournamentToFormValues(tournament: Record<string, any> | null | 
         scopeMode: countries.length > 0 ? 'country' : 'region',
         regions: [resolveRegionKey(t.region ?? t.Region)],
         countries,
+        isPrivate: Boolean(t.isPrivate ?? t.IsPrivate),
+        requireMatchCheckIn: Boolean(t.requireMatchCheckIn ?? t.RequireMatchCheckIn),
+        checkInGraceMinutes: String(t.checkInGraceMinutes ?? t.CheckInGraceMinutes ?? 10),
+        requireResultVerification: Boolean(t.requireResultVerification ?? t.RequireResultVerification),
         isExclusive: Boolean(t.isExclusive ?? t.IsExclusive),
+        bestOf: normalizeBestOf(t.bestOf ?? t.BestOf),
+        seriesWinCondition: normalizeCondition(t.seriesWinCondition ?? t.SeriesWinCondition),
+        tiebreakBestOf: (t.tiebreakBestOf ?? t.TiebreakBestOf) ?? null,
+        knockoutBestOf: (t.knockoutBestOf ?? t.KnockoutBestOf) ?? null,
         requireResultApproval: Boolean(t.requireResultApproval ?? t.RequireResultApproval),
         hasThirdPlaceMatch: Boolean(t.hasThirdPlaceMatch ?? t.HasThirdPlaceMatch),
         doubleRoundRobin: Boolean(t.doubleRoundRobin ?? t.DoubleRoundRobin),
@@ -138,6 +177,7 @@ export function tournamentToFormValues(tournament: Record<string, any> | null | 
         roundDurationUnit: duration.unit,
         startDate: toDateTimeLocalValue(t.startDate ?? t.StartDate),
         registrationDeadline: toDateTimeLocalValue(t.registrationDeadline ?? t.RegistrationDeadline),
+        registrationOpensAt: toDateTimeLocalValue(t.registrationOpensAt ?? t.RegistrationOpensAt),
         prize: String((t.prize ?? t.Prize) || ''),
         prizeCurrency: String((t.prizeCurrency ?? t.PrizeCurrency) || '1'),
     };
@@ -160,6 +200,16 @@ export interface TournamentFormDerived {
     usesDoubleElimBracket: boolean;
     canShowThirdPlace: boolean;
     showRoundDuration: boolean;
+    /**
+     * Does this tournament ever play a knockout match? That is the only place a level series has to
+     * be replayed — League records it as a draw, and Swiss only knocks out when a bracket follows.
+     */
+    hasKnockoutPhase: boolean;
+    /**
+     * A knockout that FOLLOWS another phase is the only one worth its own length: a plain bracket is
+     * a single phase, so one Best-of already describes every match it plays.
+     */
+    hasSeparateKnockoutPhase: boolean;
 }
 
 function computeDerived(mode: TournamentFormMode, v: TournamentFormValues): TournamentFormDerived {
@@ -218,6 +268,10 @@ function computeDerived(mode: TournamentFormMode, v: TournamentFormValues): Tour
     const canShowThirdPlace =
         v.format !== String(TournamentFormat.League) && !usesDoubleElimBracket && thirdPlaceEntrants > 2;
 
+    const isPlainBracket = v.format === String(TournamentFormat.SingleElimination)
+        || v.format === String(TournamentFormat.DoubleElimination);
+    const hasKnockoutPhase = isPlainBracket || isGroupsBracket || (isSwiss && swissKnockoutSize > 0);
+
     return {
         formatGroup,
         isSwiss,
@@ -233,6 +287,8 @@ function computeDerived(mode: TournamentFormMode, v: TournamentFormValues): Tour
         usesDoubleElimBracket,
         canShowThirdPlace,
         showRoundDuration: isLeagueOrGroup || isSwiss,
+        hasKnockoutPhase,
+        hasSeparateKnockoutPhase: hasKnockoutPhase && !isPlainBracket,
     };
 }
 
@@ -325,31 +381,37 @@ export function useTournamentForm(mode: TournamentFormMode, initial: TournamentF
     return { values, derived, set, reset, setFormatGroup, setElimType, toggleRegion, toggleCountry };
 }
 
+const tv = (key: string, opts?: Record<string, unknown>) => i18n.t(`tournament:validation.${key}`, opts);
+
 /**
  * Every validation branch of the two mobile modals, in their original order and wording. Returns
  * the error message to show, or null when the form is submittable.
  *
  * `canEditAll` only matters in edit mode: once a tournament has started, the structural fields are
- * locked, so their checks would fire on values the user can't even change.
+ * locked, so their checks would fire on values the user can't even change. `isScheduled` (edit
+ * only) is a tournament still waiting for its scheduled registration opening.
  */
 export function validateTournamentForm(
     mode: TournamentFormMode,
     v: TournamentFormValues,
     d: TournamentFormDerived,
     canEditAll = true,
+    isScheduled = false,
 ): string | null {
+    if (v.requireMatchCheckIn && (!/^\d+$/.test(v.checkInGraceMinutes) || Number(v.checkInGraceMinutes) < 1 || Number(v.checkInGraceMinutes) > 180)) return tv('checkInGraceRange', { min: 1, max: 180 });
+
     if (mode === 'create') {
-        if (!v.name || !v.hubId) return 'Tournament name and Hub are required';
+        if (!v.name || !v.hubId) return tv('nameAndHubRequired');
     } else if (!v.name.trim()) {
-        return 'Tournament name is required';
+        return tv('nameRequired');
     }
 
     if (!v.maxPlayers || isNaN(parseInt(v.maxPlayers)) || parseInt(v.maxPlayers) <= 0) {
-        return 'Valid Max Players count is required (must be greater than 0)';
+        return tv('maxPlayersRequired');
     }
 
     if (mode === 'create' && v.scopeMode === 'country' && v.countries.length === 0) {
-        return 'Please select at least one country for a country-based tournament';
+        return tv('countryRequired');
     }
 
     if (v.isTeamTournament) {
@@ -357,63 +419,83 @@ export function validateTournamentForm(
         // Create checks the sizes first and the format last; edit the other way round. Both end up
         // reporting the same single blocking problem, so the shared order follows edit's.
         if (mode === 'edit' && !allowedTeamFormat) {
-            return 'Team tournaments only support Single Bracket, Double Bracket, League, or Groups + Bracket';
+            return tv('teamFormatUnsupported');
         }
 
         if (mode === 'create' || canEditAll) {
             const ts = parseInt(v.teamSize);
-            if (!v.teamSize || isNaN(ts) || ts < 2 || ts > 11) return 'Team size must be between 2 and 11';
+            if (!v.teamSize || isNaN(ts) || ts < 2 || ts > 11) return tv('teamSizeRange');
             const mp = parseInt(v.maxPlayers);
             if (mp < ts * 2) {
-                return `Max Players must be at least ${ts * 2} (Team Size × 2) to allow a minimum of 2 teams`;
+                return tv('maxPlayersForTeams', { min: ts * 2 });
             }
             if (v.allowReserves) {
                 const mr = parseInt(v.maxReserves);
-                if (!v.maxReserves || isNaN(mr) || mr < 1 || mr > 11) return 'Reserves per team must be between 1 and 11';
+                if (!v.maxReserves || isNaN(mr) || mr < 1 || mr > 11) return tv('reservesRange');
             }
         }
 
         if (mode === 'create' && !allowedTeamFormat) {
-            return 'Team tournaments only support Single Bracket, Double Bracket, League, or Groups + Bracket';
+            return tv('teamFormatUnsupported');
         }
     }
 
     if (mode === 'edit' && canEditAll && v.scopeMode === 'country' && v.countries.length === 0) {
-        return 'Please select at least one country for a country-based tournament';
+        return tv('countryRequired');
+    }
+
+    // Moving the opening past the deadline would leave a tournament nobody can ever join.
+    if (mode === 'edit' && isScheduled && v.registrationOpensAt && v.registrationDeadline) {
+        const opensAt = new Date(v.registrationOpensAt.replace(' ', 'T'));
+        const deadline = new Date(v.registrationDeadline.replace(' ', 'T'));
+        if (opensAt >= deadline) return tv('opensBeforeDeadline');
     }
 
     if (v.format === String(TournamentFormat.DoubleElimination) && d.participantCount > 0 && d.participantCount < 4) {
-        return 'Double Elimination requires at least 4 players — raise Max Players';
+        return tv('doubleElimMinPlayers');
     }
 
     // Groups + Bracket pads the knockout up to the next power of two with byes (single- and
     // double-elimination alike), so any qualifier count >= 2 works.
     if (v.format === String(TournamentFormat.GroupStageWithKnockout) && d.groupsTotalQualifiers < 2) {
-        return 'Groups + Bracket needs at least 2 total qualifiers (Groups × Qualifiers/Group).';
+        return tv('groupsQualifiersMin');
     }
 
     if (d.isSwiss && d.swissKnockoutSize > 0) {
         if (d.swissKnockoutSize > d.participantCount) {
-            return `Knockout qualifiers (${d.swissKnockoutSize}) cannot exceed Max Players (${d.participantCount})`;
+            return tv('knockoutExceedsPlayers', { knockout: d.swissKnockoutSize, players: d.participantCount });
         }
         if (isNaN(d.swissDirectCount) || d.swissDirectCount < 0 || d.swissDirectCount > d.swissKnockoutSize) {
-            return `Direct qualifiers must be between 0 and ${d.swissKnockoutSize}`;
+            return tv('directQualifiersRange', { max: d.swissKnockoutSize });
         }
         if (d.swissPlayInPlayers > 0 && d.swissDirectCount + d.swissPlayInPlayers > d.participantCount) {
-            return `Play-in needs ${d.swissDirectCount + d.swissPlayInPlayers} players (${d.swissDirectCount} direct + ${d.swissPlayInPlayers} play-in) but Max Players is ${d.participantCount}`;
+            return tv('playInNeedsPlayers', {
+                needed: d.swissDirectCount + d.swissPlayInPlayers,
+                direct: d.swissDirectCount,
+                playIn: d.swissPlayInPlayers,
+                players: d.participantCount,
+            });
         }
     }
 
     // Only create demands a schedule — an existing tournament already has one.
     if (mode === 'create') {
-        if (!v.startDate || !v.registrationDeadline) return 'Please set both Registration Deadline and Start Date';
+        if (!v.startDate || !v.registrationDeadline) return tv('scheduleRequired');
 
         const now = new Date();
         const start = new Date(v.startDate.replace(' ', 'T'));
         const deadline = new Date(v.registrationDeadline.replace(' ', 'T'));
 
-        if (deadline < now) return 'Registration deadline cannot be in the past';
-        if (start < deadline) return 'Start date cannot be earlier than the registration deadline';
+        if (deadline < now) return tv('deadlineInPast');
+        if (start < deadline) return tv('startBeforeDeadline');
+
+        // Optional field, but a schedule that has already passed (or that outlives the deadline)
+        // would either be ignored by the server or leave a tournament nobody can ever join.
+        if (v.registrationOpensAt) {
+            const opensAt = new Date(v.registrationOpensAt.replace(' ', 'T'));
+            if (opensAt <= now) return tv('opensInFuture');
+            if (opensAt >= deadline) return tv('opensBeforeDeadline');
+        }
     }
 
     return null;
@@ -443,6 +525,13 @@ export function buildTournamentPayload(
         MaxPlayers: parseInt(v.maxPlayers) || 0,
         StartDate: dateTimeLocalToISO(v.startDate),
         RegistrationDeadline: dateTimeLocalToISO(v.registrationDeadline),
+        // Null = open immediately. A future value makes the server keep the tournament as a draft
+        // and open it itself at that moment. On edit the server only applies it to a tournament
+        // still waiting to open, and preserves what is stored anywhere else.
+        RegistrationOpensAt: v.registrationOpensAt ? dateTimeLocalToISO(v.registrationOpensAt) : null,
+        // Tells the server this client knows the field — without it a null above would silently
+        // unschedule a tournament on edit.
+        AllowScheduleEdits: true,
         // Create parses the prize as a float, edit as an int — kept as-is so neither changes
         // behaviour for existing payloads.
         Prize: (mode === 'create' ? parseFloat(v.prize) : parseInt(v.prize)) || 0,
@@ -475,13 +564,20 @@ export function buildTournamentPayload(
         // Forced off when the current format can't host one so a format switch clears a stale flag.
         HasThirdPlaceMatch: d.canShowThirdPlace ? v.hasThirdPlaceMatch : false,
         RequireResultApproval: v.requireResultApproval,
+        // Series format. BestOf 1 is the pre-series default, in which case the criterion is
+        // irrelevant (a single game always reports its own score) and the tiebreak format only
+        // matters where a knockout match can actually end level. Editable for the whole life of the
+        // tournament: a match freezes its own format the moment a result lands on it.
+        BestOf: v.bestOf,
+        SeriesWinCondition: v.seriesWinCondition,
+        TiebreakBestOf: d.hasKnockoutPhase ? v.tiebreakBestOf : null,
+        // Only meaningful when a bracket follows another phase; null keeps "same as before it".
+        KnockoutBestOf: d.hasSeparateKnockoutPhase ? v.knockoutBestOf : null,
+        IsPrivate: v.isPrivate,
+        RequireMatchCheckIn: v.requireMatchCheckIn,
+        CheckInGraceMinutes: v.requireMatchCheckIn ? (Number(v.checkInGraceMinutes) || null) : null,
+        RequireResultVerification: v.requireResultVerification,
         IsExclusive: v.isExclusive,
         DoubleRoundRobin: d.isLeagueOrGroup ? v.doubleRoundRobin : false,
     };
 }
-
-/** Collapsed-header recaps so a skimmed form still reads at a glance. */
-export const FORMAT_GROUP_LABELS: Record<FormatGroup, string> = FORMAT_GROUP_OPTIONS.reduce(
-    (acc, o) => ({ ...acc, [o.value]: o.label }),
-    {} as Record<FormatGroup, string>,
-);

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useEffect, useState } from 'react';
 import { AlertCircle, ArrowDown, ArrowRight, Loader2, Repeat, Users, X } from 'lucide-react';
 import { PlayerAvatar } from '../ui/PlayerAvatar';
@@ -43,6 +45,7 @@ export function LineupSwapModal({
     error,
     onConfirm,
 }: LineupSwapModalProps) {
+    useTranslation();
     const [selectedId, setSelectedId] = useState<string | null>(null);
     // Set once the captain hits the CTA — a lineup change reassigns real fixtures, so it never
     // fires straight off a click. Cancelling drops back to this sheet with the pick intact.
@@ -81,16 +84,16 @@ export function LineupSwapModal({
                 className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/70 sm:p-6 animate-fade-in"
                 role="dialog"
                 aria-modal="true"
-                aria-label="Substitution"
+                aria-label={i18n.t("team:lineupSwap.title")}
             >
                 <button
                     type="button"
-                    aria-label="Close"
+                    aria-label={i18n.t("common:close")}
                     className="absolute inset-0 cursor-default"
                     onClick={busy ? undefined : onClose}
                 />
 
-                <div className="relative w-full sm:max-w-md max-h-[88vh] flex flex-col bg-card rounded-t-[32px] sm:rounded-[32px] border-t sm:border border-white/[0.07] overflow-hidden animate-scale-in">
+                <div className="relative w-full sm:max-w-md max-h-[88vh] flex flex-col bg-card rounded-t-[32px] sm:rounded-2xl border-t sm:border border-white/[0.07] overflow-hidden animate-scale-in">
                     <span aria-hidden className="sm:hidden block mx-auto w-10 h-1 rounded-full bg-white/15 mt-3 mb-3" />
 
                     {/* ── Header ─────────────────────────────────────────────────────────── */}
@@ -102,15 +105,14 @@ export function LineupSwapModal({
                             <Repeat size={20} />
                         </span>
                         <div className="flex-1 min-w-0">
-                            <p className="text-white text-lg font-black truncate">Substitution</p>
+                            <p className="text-white text-lg font-semibold truncate">{i18n.t("team:lineupSwap.title")}</p>
                             <p className="text-slate-500 text-[11px] mt-0.5 line-clamp-2">
-                                Pick who comes out. The sub takes their exact game — the draw doesn't move.
-                            </p>
+                                {i18n.t("team:lineupSwap.subtitle")}{' '}</p>
                         </div>
                         <button
                             type="button"
                             onClick={busy ? undefined : onClose}
-                            aria-label="Close"
+                            aria-label={i18n.t("common:close")}
                             className="w-9 h-9 shrink-0 rounded-full bg-white/[0.05] flex items-center justify-center text-slate-400"
                         >
                             <X size={18} />
@@ -121,11 +123,10 @@ export function LineupSwapModal({
                         {/* ── Coming in ──────────────────────────────────────────────────── */}
                         {reserve && (
                             <div className="px-5 pt-4">
-                                <p className="text-[10px] font-black uppercase tracking-[1.6px] text-slate-500 mb-2.5">
-                                    Coming in
-                                </p>
+                                <p className="text-[10px] font-semibold uppercase tracking-[1.6px] text-slate-500 mb-2.5">
+                                    {i18n.t("team:lineupSwap.comingIn")}{' '}</p>
                                 <div
-                                    className="relative rounded-3xl overflow-hidden"
+                                    className="relative rounded-2xl overflow-hidden"
                                     style={{ backgroundColor: 'rgba(255,255,255,0.025)', border: `1px solid ${accent}2E` }}
                                 >
                                     <span
@@ -141,10 +142,9 @@ export function LineupSwapModal({
                                             <PlayerAvatar src={reserve.avatarUrl ?? undefined} name={reserve.username} size="md" className="border-0" />
                                         </span>
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-white font-black text-[15px] truncate">{reserve.username}</p>
-                                            <p className="text-[10px] font-black uppercase tracking-wider mt-1" style={{ color: accent }}>
-                                                From the bench
-                                            </p>
+                                            <p className="text-white font-semibold text-[15px] truncate">{reserve.username}</p>
+                                            <p className="text-[10px] font-semibold uppercase tracking-wider mt-1" style={{ color: accent }}>
+                                                {i18n.t("team:lineupSwap.fromTheBench")}{' '}</p>
                                         </div>
                                         <ArrowRight size={18} style={{ color: accent }} className="shrink-0" />
                                     </div>
@@ -154,19 +154,17 @@ export function LineupSwapModal({
 
                         {/* ── Going out ──────────────────────────────────────────────────── */}
                         <div className="px-5 pt-5 pb-3">
-                            <p className="text-[10px] font-black uppercase tracking-[1.6px] text-slate-500 mb-2.5">
-                                Going out
-                            </p>
+                            <p className="text-[10px] font-semibold uppercase tracking-[1.6px] text-slate-500 mb-2.5">
+                                {i18n.t("team:lineupSwap.goingOut")}{' '}</p>
 
                             {starters.length === 0 ? (
                                 <div
-                                    className="flex flex-col items-center py-8 px-6 rounded-3xl text-[#475569]"
+                                    className="flex flex-col items-center py-8 px-6 rounded-2xl text-[#475569]"
                                     style={{ backgroundColor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}
                                 >
                                     <Users size={32} />
                                     <p className="text-slate-400 text-[13px] font-bold mt-3 text-center">
-                                        No one in the lineup yet
-                                    </p>
+                                        {i18n.t("team:lineupSwap.noOneInLineup")}{' '}</p>
                                 </div>
                             ) : (
                                 <div className="flex flex-col gap-2">
@@ -187,10 +185,10 @@ export function LineupSwapModal({
                                                 <span className="flex-1 min-w-0">
                                                     <span className="block text-white font-bold text-[14px] truncate">{starter.username}</span>
                                                     <span
-                                                        className="block text-[10px] font-black uppercase tracking-wider mt-0.5"
+                                                        className="block text-[10px] font-semibold uppercase tracking-wider mt-0.5"
                                                         style={{ color: starter.isCaptain ? COLORS.warning : COLORS.slate500 }}
                                                     >
-                                                        {starter.isCaptain ? 'Captain' : 'In the lineup'}
+                                                        {starter.isCaptain ? i18n.t("team:captainBadge") : i18n.t("team:dashboard.inTheLineup")}
                                                     </span>
                                                 </span>
                                                 <span
@@ -216,7 +214,7 @@ export function LineupSwapModal({
                             <div className="flex flex-row items-center justify-center gap-2.5 mb-3 min-w-0">
                                 <span className="text-slate-400 text-[12px] font-bold truncate">{selected.username}</span>
                                 <Repeat size={14} style={{ color: accent }} className="shrink-0" />
-                                <span className="text-white text-[12px] font-black truncate">{reserve.username}</span>
+                                <span className="text-white text-[12px] font-semibold truncate">{reserve.username}</span>
                             </div>
                         )}
 
@@ -246,8 +244,8 @@ export function LineupSwapModal({
                             ) : (
                                 <>
                                     <Repeat size={18} />
-                                    <span className="font-black text-[15px]">
-                                        {selected ? 'Make the swap' : 'Pick who comes out'}
+                                    <span className="font-semibold text-[15px]">
+                                        {selected ? i18n.t("team:lineupSwap.makeTheSwap") : i18n.t("team:lineupSwap.pickWhoComesOut")}
                                     </span>
                                 </>
                             )}
@@ -261,11 +259,11 @@ export function LineupSwapModal({
                 visible={confirming && !!selected && !!reserve}
                 onClose={() => setConfirming(false)}
                 onConfirm={() => selected && onConfirm(selected.userId)}
-                title="Confirm the swap"
+                title={i18n.t("team:lineupSwap.confirmTitle")}
                 message={selected && reserve
-                    ? `${reserve.username} comes into the lineup and ${selected.username} goes to the bench.\n\n${reserve.username} plays ${selected.username}'s exact remaining games — the draw doesn't change. Games already played stay with ${selected.username}.`
+                    ? i18n.t("team:lineupSwap.confirmMessage", { incoming: reserve.username, outgoing: selected.username })
                     : ''}
-                confirmText="Make the swap"
+                confirmText={i18n.t("team:lineupSwap.makeTheSwap")}
                 isDestructive={false}
                 isLoading={busy}
                 stacked

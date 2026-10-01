@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -56,6 +58,7 @@ const EMPTY_CHATS: DirectChat[] = [];
  * Requests or Chats. Mobile passes it as a navigation param.
  */
 export default function SocialPage() {
+    useTranslation();
     const { badges } = useBadges();
     const [searchParams, setSearchParams] = useSearchParams();
 
@@ -70,17 +73,17 @@ export default function SocialPage() {
     };
 
     const tabs: PremiumTabItem[] = [
-        { value: 'friends', label: 'Friends', icon: <Users size={12} /> },
+        { value: 'friends', label: i18n.t("social:tabFriends"), icon: <Users size={12} /> },
         {
             value: 'requests',
-            label: 'Requests',
+            label: i18n.t("social:tabRequests"),
             icon: <UserPlus size={12} />,
             badge: badges.friendRequests > 0 ? badges.friendRequests : undefined,
             badgeTone: 'alert',
         },
         {
             value: 'chats',
-            label: 'Chats',
+            label: i18n.t("social:tabChats"),
             icon: <MessagesSquare size={12} />,
             badge: badges.unreadDirectMessages > 0 ? badges.unreadDirectMessages : undefined,
             badgeTone: 'alert',
@@ -89,16 +92,16 @@ export default function SocialPage() {
 
     return (
         <div className="pb-8">
-            <div className="px-5 pt-2 pb-3">
-                <h1 className="text-white text-2xl font-black tracking-tight">Social</h1>
-                <p className="text-slate-500 text-xs font-medium mt-0.5">Stay connected with your gaming circle</p>
+            <div className="px-5 sm:px-8 py-7">
+                <h1 className="web-page-title">{i18n.t("common:nav.social")}</h1>
+                <p className="web-page-description">{i18n.t("social:tagline")}</p>
             </div>
 
-            <div className="px-5 mb-3">
+            <div className="mx-5 sm:mx-8 mb-6 lg:max-w-xl">
                 <PremiumTabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
             </div>
 
-            <div className="px-5">
+            <div className="px-5 sm:px-8">
                 {activeTab === 'friends' && <FriendsTab />}
                 {activeTab === 'requests' && <RequestsTab />}
                 {activeTab === 'chats' && <ChatsTab />}
@@ -112,6 +115,7 @@ export default function SocialPage() {
 // ═════════════════════════════════════════════════════════════════════
 
 function FriendsTab() {
+    useTranslation();
     const navigate = useNavigate();
     const [search, setSearch] = useState('');
     const debouncedSearch = useDebouncedValue(search, 300);
@@ -120,7 +124,7 @@ function FriendsTab() {
         queryKey: ['friends', debouncedSearch],
         queryFn: async () => {
             const res = await authenticatedFetch(ENDPOINTS.GET_FRIENDS(debouncedSearch));
-            if (!res.ok) throw new Error('Failed to load friends');
+            if (!res.ok) throw new Error(i18n.t("social:loadFriendsFailed"));
             const data = await res.json();
             return Array.isArray(data) ? data : [];
         },
@@ -150,7 +154,7 @@ function FriendsTab() {
 
     return (
         <>
-            <SocialSearchBar value={search} onChange={setSearch} placeholder="Search friends..." />
+            <SocialSearchBar value={search} onChange={setSearch} placeholder={i18n.t("social:searchFriends")} />
 
             <ListFrame
                 query={query}
@@ -160,8 +164,8 @@ function FriendsTab() {
                         variant="plain"
                         className="mt-8"
                         icon={<Users size={26} />}
-                        title={search ? 'No friends matched' : 'No friends yet'}
-                        description={search ? 'Try a different search term' : 'Add players to grow your circle'}
+                        title={search ? i18n.t("social:noFriendsMatched") : i18n.t("social:noFriendsYet")}
+                        description={search ? i18n.t("social:tryDifferentSearch") : i18n.t("social:growCircle")}
                     />
                 }
             >
@@ -175,18 +179,18 @@ function FriendsTab() {
                             >
                                 <RingAvatar src={item.avatarUrl ?? undefined} name={item.username} />
                                 <span className="flex-1 min-w-0 ml-3.5">
-                                    <span className="block text-white font-black text-[15px] tracking-tight truncate">
+                                    <span className="block text-white font-semibold text-[15px] tracking-tight truncate">
                                         {item.username}
                                     </span>
                                     <span className="block text-slate-500 text-[11px] font-semibold mt-0.5 truncate">
-                                        {item.nickname ? `@${item.nickname}` : `Friends since ${monthYear(item.friendsSince)}`}
+                                        {item.nickname ? `@${item.nickname}` : i18n.t("social:friendsSince", { date: monthYear(item.friendsSince) })}
                                     </span>
                                 </span>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => openChat(item)}
-                                aria-label={`Message ${item.username}`}
+                                aria-label={i18n.t("web:copy.messageNamed", { name: item.username })}
                                 className="w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center border transition-opacity hover:opacity-80"
                                 style={{ backgroundColor: 'rgba(16,185,129,0.10)', borderColor: 'rgba(16,185,129,0.22)' }}
                             >
@@ -206,6 +210,7 @@ function FriendsTab() {
 // ═════════════════════════════════════════════════════════════════════
 
 function RequestsTab() {
+    useTranslation();
     const { refresh: refreshBadges } = useBadges();
     const queryClient = useQueryClient();
     const [subTab, setSubTab] = useState<'incoming' | 'outgoing'>('incoming');
@@ -216,7 +221,7 @@ function RequestsTab() {
         queryKey: ['friend-requests', 'incoming', debouncedSearch],
         queryFn: async () => {
             const res = await authenticatedFetch(ENDPOINTS.GET_INCOMING_REQUESTS(debouncedSearch));
-            if (!res.ok) throw new Error('Failed to load requests');
+            if (!res.ok) throw new Error(i18n.t("web:copy.loadRequestsFailed"));
             const data = await res.json();
             return Array.isArray(data) ? data : [];
         },
@@ -228,7 +233,7 @@ function RequestsTab() {
         queryKey: ['friend-requests', 'outgoing', debouncedSearch],
         queryFn: async () => {
             const res = await authenticatedFetch(ENDPOINTS.GET_OUTGOING_REQUESTS(debouncedSearch));
-            if (!res.ok) throw new Error('Failed to load requests');
+            if (!res.ok) throw new Error(i18n.t("web:copy.loadRequestsFailed"));
             const data = await res.json();
             return Array.isArray(data) ? data : [];
         },
@@ -270,14 +275,14 @@ function RequestsTab() {
                     tabs={[
                         {
                             value: 'incoming',
-                            label: 'Incoming',
+                            label: i18n.t("social:subTabIncoming"),
                             icon: <ArrowDownCircle size={12} />,
                             badge: incoming.length > 0 ? incoming.length : undefined,
                             badgeTone: 'alert',
                         },
                         {
                             value: 'outgoing',
-                            label: 'Outgoing',
+                            label: i18n.t("social:subTabOutgoing"),
                             icon: <ArrowUpCircle size={12} />,
                             badge: outgoing.length > 0 ? outgoing.length : undefined,
                         },
@@ -287,7 +292,7 @@ function RequestsTab() {
                 />
             </div>
 
-            <SocialSearchBar value={search} onChange={setSearch} placeholder={`Search ${subTab} requests...`} />
+            <SocialSearchBar value={search} onChange={setSearch} placeholder={i18n.t(subTab === 'incoming' ? 'social:searchIncoming' : 'social:searchOutgoing')} />
 
             <ListFrame
                 query={activeQuery}
@@ -297,8 +302,8 @@ function RequestsTab() {
                         variant="plain"
                         className="mt-8"
                         icon={<MailOpen size={26} />}
-                        title={subTab === 'incoming' ? 'No incoming requests' : 'No outgoing requests'}
-                        description="When new requests arrive, they'll show up here"
+                        title={subTab === 'incoming' ? i18n.t("social:noIncoming") : i18n.t("social:noOutgoing")}
+                        description={i18n.t("social:requestsHint")}
                     />
                 }
             >
@@ -318,13 +323,13 @@ function RequestsTab() {
                                         ringColor={isIncoming ? 'rgba(16,185,129,0.30)' : 'rgba(255,255,255,0.10)'}
                                     />
                                     <div className="flex-1 min-w-0 ml-1.5">
-                                        <p className="text-white font-black text-[15px] tracking-tight truncate">{username}</p>
+                                        <p className="text-white font-semibold text-[15px] tracking-tight truncate">{username}</p>
                                         <div className="flex flex-row items-center gap-1.5 mt-0.5">
                                             {isIncoming
                                                 ? <ArrowDown size={11} className="text-primary shrink-0" />
                                                 : <ArrowUp size={11} className="text-slate-500 shrink-0" />}
                                             <span className="text-slate-500 text-[11px] font-semibold">
-                                                {isIncoming ? 'Wants to connect' : 'Request sent'}
+                                                {isIncoming ? i18n.t("social:wantsToConnect") : i18n.t("social:requestSent")}
                                             </span>
                                         </div>
                                     </div>
@@ -340,34 +345,31 @@ function RequestsTab() {
                                                 type="button"
                                                 onClick={() => act(item, ENDPOINTS.ACCEPT_FRIEND_REQUEST(item.id))}
                                                 disabled={busy}
-                                                className="flex-1 flex flex-row items-center justify-center gap-[7px] rounded-[14px] py-3.5 font-black text-sm tracking-[0.3px] transition-transform active:scale-[0.98] disabled:opacity-60"
+                                                className="flex-1 flex flex-row items-center justify-center gap-[7px] rounded-[14px] py-3.5 font-semibold text-sm tracking-[0.3px] transition-transform active:scale-[0.98] disabled:opacity-60"
                                                 style={{ backgroundColor: '#10B981', color: '#04130D', boxShadow: '0 3px 8px rgba(16,185,129,0.35)' }}
                                             >
                                                 {busy ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle2 size={18} />}
-                                                Accept
-                                            </button>
+                                                {i18n.t("social:accept")}{' '}</button>
                                             <button
                                                 type="button"
                                                 onClick={() => act(item, ENDPOINTS.REJECT_FRIEND_REQUEST(item.id))}
                                                 disabled={busy}
-                                                className="flex-1 flex flex-row items-center justify-center gap-[7px] rounded-[14px] py-[13px] border font-black text-sm tracking-[0.3px] transition-transform active:scale-[0.98] disabled:opacity-60"
+                                                className="flex-1 flex flex-row items-center justify-center gap-[7px] rounded-[14px] py-[13px] border font-semibold text-sm tracking-[0.3px] transition-transform active:scale-[0.98] disabled:opacity-60"
                                                 style={{ backgroundColor: 'rgba(239,68,68,0.12)', borderColor: 'rgba(239,68,68,0.40)', color: '#F87171' }}
                                             >
                                                 <XCircle size={17} />
-                                                Decline
-                                            </button>
+                                                {i18n.t("social:decline")}{' '}</button>
                                         </>
                                     ) : (
                                         <button
                                             type="button"
                                             onClick={() => act(item, ENDPOINTS.CANCEL_FRIEND_REQUEST(item.id))}
                                             disabled={busy}
-                                            className="flex-1 flex flex-row items-center justify-center gap-[7px] rounded-[14px] py-[13px] border font-black text-sm tracking-[0.3px] transition-transform active:scale-[0.98] disabled:opacity-60"
+                                            className="flex-1 flex flex-row items-center justify-center gap-[7px] rounded-[14px] py-[13px] border font-semibold text-sm tracking-[0.3px] transition-transform active:scale-[0.98] disabled:opacity-60"
                                             style={{ backgroundColor: 'rgba(239,68,68,0.10)', borderColor: 'rgba(239,68,68,0.30)', color: '#F87171' }}
                                         >
                                             {busy ? <Loader2 size={17} className="animate-spin" /> : <XCircle size={17} />}
-                                            Cancel request
-                                        </button>
+                                            {i18n.t("social:cancelRequest")}{' '}</button>
                                     )}
                                 </div>
                             </div>
@@ -384,6 +386,7 @@ function RequestsTab() {
 // ═════════════════════════════════════════════════════════════════════
 
 function ChatsTab() {
+    useTranslation();
     const navigate = useNavigate();
     const { user } = useAuth();
     const [search, setSearch] = useState('');
@@ -406,7 +409,7 @@ function ChatsTab() {
 
     return (
         <>
-            <SocialSearchBar value={search} onChange={setSearch} placeholder="Search chats..." />
+            <SocialSearchBar value={search} onChange={setSearch} placeholder={i18n.t("social:searchChats")} />
 
             <ListFrame
                 query={query}
@@ -416,8 +419,8 @@ function ChatsTab() {
                         variant="plain"
                         className="mt-8"
                         icon={<MessagesSquare size={26} />}
-                        title={search ? 'No chats matched' : 'No chats yet'}
-                        description="Open a friend's profile and hit message to get started"
+                        title={search ? i18n.t("social:noChatsMatched") : i18n.t("social:noChatsYet")}
+                        description={i18n.t("social:chatsHint")}
                     />
                 }
             >
@@ -448,8 +451,8 @@ function ChatsTab() {
                                     />
                                     {unread && (
                                         <span
-                                            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[9px] font-black"
-                                            style={{ backgroundColor: '#10B981', color: '#0F172A', border: '2px solid #0F172A' }}
+                                            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[9px] font-semibold"
+                                            style={{ backgroundColor: '#10B981', color: '#101214', border: '2px solid #101214' }}
                                         >
                                             {item.unreadCount > 99 ? '99+' : item.unreadCount}
                                         </span>
@@ -457,7 +460,7 @@ function ChatsTab() {
                                 </span>
                                 <span className="flex-1 min-w-0 ml-3.5">
                                     <span className="flex flex-row items-center justify-between gap-2">
-                                        <span className="text-white font-black text-[15px] tracking-tight flex-1 min-w-0 truncate">
+                                        <span className="text-white font-semibold text-[15px] tracking-tight flex-1 min-w-0 truncate">
                                             {item.otherUsername}
                                         </span>
                                         {item.lastMessageAt && (
@@ -473,7 +476,7 @@ function ChatsTab() {
                                                 unread ? 'text-slate-100 font-semibold' : 'text-slate-500 font-medium',
                                             )}
                                         >
-                                            {fromMe && <span className="text-slate-500 font-medium">You: </span>}
+                                            {fromMe && <span className="text-slate-500 font-medium">{i18n.t("social:youPrefix")}{' '}</span>}
                                             {item.lastMessage}
                                         </span>
                                     )}
@@ -508,14 +511,15 @@ function ListFrame({
     empty: ReactNode;
     children: ReactNode;
 }) {
+    useTranslation();
     if (query.fetchStatus === 'paused' && isEmpty) {
         return (
             <div className="flex flex-col items-center justify-center py-20 px-6">
-                <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center mb-4">
+                <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
                     <WifiOff size={28} className="text-warning" />
                 </div>
-                <p className="text-sm text-amber-400 text-center font-semibold mb-1">You appear to be offline</p>
-                <p className="text-xs text-slate-600 text-center">This will load as soon as the connection is back.</p>
+                <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
             </div>
         );
     }

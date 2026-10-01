@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -28,17 +30,18 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** Web port of gamehubz-mobile/src/screens/RegisterScreen.tsx. */
 export default function RegisterPage() {
-    useDocumentTitle('Create Account');
+    useTranslation('auth');
+    useDocumentTitle(i18n.t('auth:register.createAccountButton'));
     const navigate = useNavigate();
     const { register, login, isLoading } = useAuth();
 
     const regionOptions = [
-        { label: 'North America', value: RegionType.NA },
-        { label: 'Europe', value: RegionType.EUROPE },
-        { label: 'Asia', value: RegionType.ASIA },
-        { label: 'South America', value: RegionType.SA },
-        { label: 'Africa', value: RegionType.AFRICA },
-        { label: 'Oceania', value: RegionType.OCEANIA },
+        { label: i18n.t('auth:region.northAmerica'), value: RegionType.NA },
+        { label: i18n.t('auth:region.europe'), value: RegionType.EUROPE },
+        { label: i18n.t('auth:region.asia'), value: RegionType.ASIA },
+        { label: i18n.t('auth:region.southAmerica'), value: RegionType.SA },
+        { label: i18n.t('auth:region.africa'), value: RegionType.AFRICA },
+        { label: i18n.t('auth:region.oceania'), value: RegionType.OCEANIA },
     ];
 
     // Form state
@@ -86,14 +89,14 @@ export default function RegisterPage() {
 
     const validate = () => {
         const newErrors: Record<string, string | undefined> = {};
-        if (!formData.username) newErrors.username = 'Username is required';
-        if (!formData.nickName) newErrors.nickName = 'Nickname is required';
-        if (!formData.email) newErrors.email = 'Email is required';
-        if (!formData.password) newErrors.password = 'Password is required';
-        if (formData.password.length < 6) newErrors.password = 'Password must be at least 6 characters';
-        if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
+        if (!formData.username) newErrors.username = i18n.t('auth:register.usernameRequired');
+        if (!formData.nickName) newErrors.nickName = i18n.t('auth:register.nicknameRequired');
+        if (!formData.email) newErrors.email = i18n.t('auth:register.emailRequired');
+        if (!formData.password) newErrors.password = i18n.t('auth:register.passwordRequired');
+        if (formData.password.length < 6) newErrors.password = i18n.t('auth:register.passwordMinLength');
+        if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = i18n.t('auth:register.passwordsDoNotMatch');
         // Region is required only when no country is chosen (country dictates region).
-        if (!formData.country && formData.region === undefined) newErrors.region = 'Region or country is required';
+        if (!formData.country && formData.region === undefined) newErrors.region = i18n.t('auth:register.regionRequired');
 
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -130,16 +133,16 @@ export default function RegisterPage() {
             // Account created but auto-login failed (e.g. needs verification) — send to Login.
             setStatusModalConfig({
                 type: 'success',
-                title: 'Account Created',
-                message: 'Your account has been successfully created. Please log in.',
+                title: i18n.t('auth:register.createdTitle'),
+                message: i18n.t('auth:register.createdMessage'),
                 onClose: () => navigate('/login'),
             });
             setShowStatusModal(true);
         } else {
             setStatusModalConfig({
                 type: 'error',
-                title: 'Registration Failed',
-                message: result.message || 'Unable to create account. Please try again.',
+                title: i18n.t('auth:register.failedTitle'),
+                message: result.message || i18n.t('auth:register.failedMessage'),
             });
             setShowStatusModal(true);
         }
@@ -148,30 +151,29 @@ export default function RegisterPage() {
     return (
         <AuthLayout align="top">
             {/* ── Hero ── */}
-            <div className="w-full max-w-sm flex flex-row items-start mt-6 mb-8">
+            <div className="w-full max-w-xl flex flex-row items-start mt-6 mb-8">
                 <div className="flex-1 mr-4">
                     <div className="flex flex-row items-center gap-2 mb-3">
                         <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                        <span className="text-slate-500 text-[10px] font-black uppercase tracking-[3px]">GameHubz</span>
+                        <span className="text-slate-500 text-[10px] font-semibold uppercase tracking-[3px]">{i18n.t('auth:brand')} </span>
                     </div>
-                    <h1 className="text-white font-black tracking-tight text-[34px] leading-[38px]">Create account</h1>
+                    <h1 className="text-white font-semibold tracking-tight text-[34px] leading-[38px]">{i18n.t('auth:register.createAccount')} </h1>
                     <p className="text-slate-400 text-[13px] font-medium mt-3 leading-5">
-                        Join the community and start competing at the highest level
-                    </p>
+                        {i18n.t('auth:register.tagline')} </p>
                 </div>
                 <div className="w-14 h-14 shrink-0 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
                     <UserPlus size={24} />
                 </div>
             </div>
 
-            <form onSubmit={handleRegister} noValidate className="w-full max-w-sm flex flex-col gap-5">
+            <form onSubmit={handleRegister} noValidate className="w-full max-w-xl flex flex-col gap-5">
                 {/* ── Account ── */}
-                <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl p-4">
-                    <SectionLabel icon={<AtSign size={13} />} title="Account" />
+                <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl p-4">
+                    <SectionLabel icon={<AtSign size={13} />} title={i18n.t('auth:register.sectionAccount')} />
                     <div className="flex flex-col gap-4">
                         <Input
-                            label="USERNAME"
-                            placeholder="ProGamer123"
+                            label={i18n.t('auth:register.usernameLabel')}
+                            placeholder={i18n.t('auth:register.usernamePlaceholder')}
                             value={formData.username}
                             onChange={e => updateForm('username', e.target.value)}
                             autoComplete="username"
@@ -180,8 +182,8 @@ export default function RegisterPage() {
                         />
 
                         <Input
-                            label="NICKNAME"
-                            placeholder="In-game nick"
+                            label={i18n.t('auth:register.nicknameLabel')}
+                            placeholder={i18n.t('auth:register.nicknamePlaceholder')}
                             value={formData.nickName}
                             onChange={e => updateForm('nickName', e.target.value)}
                             leftIcon={<IdCard size={20} />}
@@ -189,8 +191,8 @@ export default function RegisterPage() {
                         />
 
                         <Input
-                            label="EMAIL ADDRESS"
-                            placeholder="you@example.com"
+                            label={i18n.t('auth:emailAddress')}
+                            placeholder={i18n.t('auth:register.emailPlaceholder')}
                             value={formData.email}
                             onChange={e => updateForm('email', e.target.value)}
                             type="email"
@@ -203,12 +205,12 @@ export default function RegisterPage() {
                 </div>
 
                 {/* ── Player profile ── */}
-                <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl p-4">
-                    <SectionLabel icon={<Earth size={13} />} title="Player Profile" />
+                <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl p-4">
+                    <SectionLabel icon={<Earth size={13} />} title={i18n.t('auth:register.sectionPlayerProfile')} />
                     <div className="flex flex-col gap-4">
                         <CountryPicker
-                            label="COUNTRY (OPTIONAL)"
-                            placeholder="Select your country"
+                            label={i18n.t('auth:register.countryLabel')}
+                            placeholder={i18n.t('auth:register.countryPlaceholder')}
                             value={formData.country}
                             onSelect={handleSelectCountry}
                             error={errors.country}
@@ -218,13 +220,12 @@ export default function RegisterPage() {
                             <div className="flex flex-row items-center -mt-1 ml-1 text-slate-500">
                                 <Earth size={13} />
                                 <span className="text-slate-500 text-xs font-medium ml-1.5">
-                                    Region: {getRegionName(formData.region)} (from country)
-                                </span>
+                                    {i18n.t("web:copy.region")}{' '}{getRegionName(formData.region)} {' '}{i18n.t("web:copy.fromCountry")}{' '}</span>
                             </div>
                         ) : (
                             <SelectInput
-                                label="REGION"
-                                placeholder="Select your region"
+                                label={i18n.t('auth:register.regionLabel')}
+                                placeholder={i18n.t('auth:register.regionPlaceholder')}
                                 options={regionOptions}
                                 value={formData.region}
                                 onSelect={val => updateForm('region', val)}
@@ -236,16 +237,16 @@ export default function RegisterPage() {
 
                         <div className="flex flex-row gap-3">
                             <Input
-                                label="FIRST NAME (OPT)"
-                                placeholder="John"
+                                label={i18n.t('auth:register.firstNameLabel')}
+                                placeholder={i18n.t('auth:register.firstNamePlaceholder')}
                                 value={formData.firstName}
                                 onChange={e => updateForm('firstName', e.target.value)}
                                 autoComplete="given-name"
                                 containerClassName="flex-1 min-w-0"
                             />
                             <Input
-                                label="LAST NAME (OPT)"
-                                placeholder="Doe"
+                                label={i18n.t('auth:register.lastNameLabel')}
+                                placeholder={i18n.t('auth:register.lastNamePlaceholder')}
                                 value={formData.lastName}
                                 onChange={e => updateForm('lastName', e.target.value)}
                                 autoComplete="family-name"
@@ -256,11 +257,11 @@ export default function RegisterPage() {
                 </div>
 
                 {/* ── Security ── */}
-                <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl p-4">
-                    <SectionLabel icon={<Lock size={13} />} title="Security" />
+                <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl p-4">
+                    <SectionLabel icon={<Lock size={13} />} title={i18n.t('auth:register.sectionSecurity')} />
                     <div className="flex flex-col gap-4">
                         <Input
-                            label="PASSWORD"
+                            label={i18n.t('auth:passwordLabel')}
                             placeholder="••••••••"
                             value={formData.password}
                             onChange={e => updateForm('password', e.target.value)}
@@ -268,13 +269,13 @@ export default function RegisterPage() {
                             autoComplete="new-password"
                             leftIcon={<Lock size={20} />}
                             rightIcon={showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                            rightIconLabel={showPassword ? 'Hide password' : 'Show password'}
+                            rightIconLabel={showPassword ? i18n.t("web:copy.hidePassword") : i18n.t("web:copy.showPassword")}
                             onRightIconClick={() => setShowPassword(!showPassword)}
                             error={errors.password}
                         />
 
                         <Input
-                            label="CONFIRM PASSWORD"
+                            label={i18n.t('auth:register.confirmPasswordLabel')}
                             placeholder="••••••••"
                             value={formData.confirmPassword}
                             onChange={e => updateForm('confirmPassword', e.target.value)}
@@ -286,18 +287,17 @@ export default function RegisterPage() {
                     </div>
                 </div>
 
-                <Button type="submit" loading={isLoading} size="lg" className="mt-1 h-16 rounded-2xl shadow-lg shadow-primary/30">
+                <Button type="submit" loading={isLoading} size="lg" className="mt-1 h-12 rounded-xl">
                     <span className="flex flex-row items-center justify-center gap-2">
-                        <span className="text-primary-foreground font-black text-lg">Create Account</span>
+                        <span className="text-primary-foreground font-semibold text-sm">{i18n.t('auth:register.createAccount')} </span>
                         <ChevronRight size={18} />
                     </span>
                 </Button>
 
                 <div className="flex flex-row items-center justify-center mt-2 mb-4">
-                    <span className="text-slate-500">Already have an account?&nbsp;</span>
-                    <Link to="/login" className="text-primary font-black hover:text-primary-bright transition-colors">
-                        Log In
-                    </Link>
+                    <span className="text-slate-500">{i18n.t('auth:register.haveAccount')}</span>
+                    <Link to="/login" className="text-primary font-semibold hover:text-primary-bright transition-colors">
+                        {i18n.t('auth:register.logIn')} </Link>
                 </div>
             </form>
 

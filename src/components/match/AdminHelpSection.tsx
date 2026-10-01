@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, ChevronRight, Hand, Loader2 } from 'lucide-react';
 import { authenticatedFetch, ENDPOINTS, getErrorMessage } from '../../lib/api';
@@ -43,6 +45,7 @@ export function AdminHelpSection({
     canResolve,
     onChanged,
 }: AdminHelpSectionProps) {
+    useTranslation();
     // Local mirror so the card flips to "requested" instantly after the POST, before the parent
     // refetches the match details.
     const [localRequested, setLocalRequested] = useState(requested);
@@ -67,7 +70,7 @@ export function AdminHelpSection({
             });
             if (!response.ok) {
                 const text = await response.text().catch(() => '');
-                throw new Error(text || 'Failed to notify admins');
+                throw new Error(text || i18n.t("match:adminHelp.notifyFailed"));
             }
             setLocalRequested(true);
             setLocalByMe(true);
@@ -75,7 +78,7 @@ export function AdminHelpSection({
             if (onChanged) onChanged();
         } catch (err: any) {
             // Prefer the server's message so users see "Only match participants…" etc.
-            setError(extractErrorMessage(err, 'Could not notify the admins. Please try again.'));
+            setError(extractErrorMessage(err, i18n.t("match:adminHelp.notifyFailedHint")));
             setShowConfirm(false);
         } finally {
             setIsSubmitting(false);
@@ -92,13 +95,13 @@ export function AdminHelpSection({
             });
             if (!response.ok) {
                 const text = await response.text().catch(() => '');
-                throw new Error(text || 'Failed to resolve');
+                throw new Error(text || i18n.t("match:adminHelp.resolveFailed"));
             }
             setLocalRequested(false);
             setLocalByMe(false);
             if (onChanged) onChanged();
         } catch (err: any) {
-            setError(extractErrorMessage(err, 'Could not resolve the request. Please try again.'));
+            setError(extractErrorMessage(err, i18n.t("match:adminHelp.resolveFailedHint")));
         } finally {
             setIsResolving(false);
         }
@@ -119,10 +122,9 @@ export function AdminHelpSection({
                         {isSubmitting ? <Loader2 size={18} className="animate-spin" /> : <Hand size={18} />}
                     </span>
                     <span className="flex-1 min-w-0">
-                        <span className="block text-[11px] font-black text-warning uppercase tracking-[2px]">Need Help?</span>
+                        <span className="block text-[11px] font-semibold text-warning uppercase tracking-[2px]">{i18n.t("match:adminHelp.needHelp")}</span>
                         <span className="block text-[11px] text-slate-400 mt-0.5">
-                            Problem with this match? Notify the tournament admins.
-                        </span>
+                            {i18n.t("match:adminHelp.needHelpHint")}{' '}</span>
                     </span>
                     <ChevronRight size={16} className="text-warning shrink-0" />
                 </button>
@@ -131,9 +133,9 @@ export function AdminHelpSection({
                     visible={showConfirm}
                     onClose={() => setShowConfirm(false)}
                     onConfirm={submitRequest}
-                    title="Request Admin Help"
-                    message="Tournament admins and the hub owner will be notified and can join your match chat to sort things out."
-                    confirmText="Notify Admins"
+                    title={i18n.t("match:adminHelp.requestTitle")}
+                    message={i18n.t("match:adminHelp.requestMessage")}
+                    confirmText={i18n.t("match:adminHelp.notifyAdmins")}
                     isDestructive={false}
                     isLoading={isSubmitting}
                 />
@@ -148,13 +150,13 @@ export function AdminHelpSection({
                     <AlertCircle size={20} />
                 </span>
                 <div className="flex-1 min-w-0">
-                    <p className="text-[11px] font-black text-warning uppercase tracking-[2px]">Admin Help Requested</p>
+                    <p className="text-[11px] font-semibold text-warning uppercase tracking-[2px]">{i18n.t("match:adminHelp.helpRequested")}</p>
                     <p className="text-[11px] text-slate-400 mt-0.5">
                         {canResolve
-                            ? 'A player asked for help here. Check the match chat and mark it resolved when done.'
+                            ? i18n.t("match:adminHelp.adminView")
                             : localByMe
-                                ? 'Admins have been notified — they can join your match chat.'
-                                : 'An admin has been called to this match.'}
+                                ? i18n.t("match:adminHelp.requesterView")
+                                : i18n.t("match:adminHelp.otherView")}
                     </p>
                 </div>
             </div>
@@ -170,7 +172,7 @@ export function AdminHelpSection({
                     ) : (
                         <>
                             <CheckCircle2 size={16} />
-                            <span className="text-xs font-black uppercase tracking-wider">Mark Resolved</span>
+                            <span className="text-xs font-semibold uppercase tracking-wider">{i18n.t("match:details.markResolved")}</span>
                         </>
                     )}
                 </button>

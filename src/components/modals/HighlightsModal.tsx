@@ -1,11 +1,11 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Globe2, Loader2, X } from 'lucide-react';
-import { FeedCard } from '../cards/FeedCard';
+import { HomeActivityFeed } from '../home/HomeActivityFeed';
 import type { DashboardActivityDto } from '../../types/dashboard';
 import { authenticatedFetch, ENDPOINTS } from '../../lib/api';
-import { formatLocalDateTime } from '../../lib/utils';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 
 interface HighlightsModalProps {
@@ -26,7 +26,7 @@ interface ActivityPage {
  * onEndReached becomes an IntersectionObserver sentinel.
  */
 export function HighlightsModal({ visible, onClose }: HighlightsModalProps) {
-    const navigate = useNavigate();
+    useTranslation();
 
     const query = useInfiniteQuery<ActivityPage>({
         queryKey: ['all-hub-activity'],
@@ -34,7 +34,7 @@ export function HighlightsModal({ visible, onClose }: HighlightsModalProps) {
         queryFn: async ({ pageParam }) => {
             const page = pageParam as number;
             const response = await authenticatedFetch(ENDPOINTS.GET_ALL_HUB_ACTIVITY(page));
-            if (!response.ok) throw new Error('Failed to load highlights');
+            if (!response.ok) throw new Error(i18n.t("web:copy.loadHighlightsFailed"));
             const data = await response.json();
             const itemsList: any[] = data.items || data.Items || [];
 
@@ -74,17 +74,11 @@ export function HighlightsModal({ visible, onClose }: HighlightsModalProps) {
 
     if (!visible) return null;
 
-    const openTournament = (tournamentId?: string) => {
-        if (!tournamentId) return;
-        onClose();
-        navigate(`/tournament/${tournamentId}`);
-    };
-
     return (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 animate-fade-in" role="dialog" aria-modal="true" aria-label="All Highlights">
-            <button type="button" aria-label="Close" className="absolute inset-0 cursor-default" onClick={onClose} />
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 animate-fade-in" role="dialog" aria-modal="true" aria-label={i18n.t("common:app.allHighlights")}>
+            <button type="button" aria-label={i18n.t("common:close")} className="absolute inset-0 cursor-default" onClick={onClose} />
 
-            <div className="relative w-full sm:max-w-2xl h-[calc(100vh-5rem)] sm:h-[80vh] bg-background rounded-t-3xl sm:rounded-3xl border-t sm:border border-border/50 flex flex-col overflow-hidden animate-scale-in">
+            <div className="relative w-full sm:max-w-2xl h-[calc(100vh-5rem)] sm:h-[80vh] bg-background rounded-t-3xl sm:rounded-2xl border-t sm:border border-border/50 flex flex-col overflow-hidden animate-scale-in">
                 {/* Header */}
                 <div className="flex flex-row items-center justify-between p-6 border-b border-border/30">
                     <div className="flex flex-row items-center gap-3 min-w-0">
@@ -92,16 +86,16 @@ export function HighlightsModal({ visible, onClose }: HighlightsModalProps) {
                             <Globe2 size={24} />
                         </span>
                         <div className="min-w-0">
-                            <h2 className="text-xl font-bold text-foreground">All Highlights</h2>
+                            <h2 className="text-xl font-bold text-foreground">{i18n.t("common:app.allHighlights")}</h2>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                                {activities.length} {activities.length === 1 ? 'activity' : 'activities'}
+                                {i18n.t('common:app.activitiesCount', { count: activities.length })}
                             </p>
                         </div>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={i18n.t("common:close")}
                         className="w-10 h-10 shrink-0 rounded-full bg-secondary flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                     >
                         <X size={24} />
@@ -119,24 +113,13 @@ export function HighlightsModal({ visible, onClose }: HighlightsModalProps) {
                             <span className="bg-muted/10 p-6 rounded-full mb-4 text-[#71717A]">
                                 <Globe2 size={48} />
                             </span>
-                            <p className="text-foreground font-bold text-lg">No Highlights Yet</p>
+                            <p className="text-foreground font-bold text-lg">{i18n.t("common:app.noHighlightsYet")}</p>
                             <p className="text-muted-foreground text-sm mt-2 px-8">
-                                Hub activities and tournament updates will appear here
-                            </p>
+                                {i18n.t("common:app.noHighlightsHint")}{' '}</p>
                         </div>
                     ) : (
                         <div className="flex flex-col gap-3">
-                            {activities.map((item, index) => (
-                                <FeedCard
-                                    key={`${item.createdOn || ''}-${item.hubName || ''}-${index}`}
-                                    hubName={item.hubName}
-                                    hubAvatar={item.hubAvatarUrl || item.hubAvatar}
-                                    message={item.message}
-                                    tournamentName={item.tournamentName}
-                                    timestamp={formatLocalDateTime(item.createdOn)}
-                                    onClick={item.tournamentId ? () => openTournament(item.tournamentId) : undefined}
-                                />
-                            ))}
+                            <HomeActivityFeed activities={activities} onNavigate={onClose} />
 
                             <div ref={sentinelRef} aria-hidden />
 
@@ -147,8 +130,7 @@ export function HighlightsModal({ visible, onClose }: HighlightsModalProps) {
                             )}
                             {!query.hasNextPage && (
                                 <p className="text-center text-muted-foreground py-4 text-xs font-medium">
-                                    No more activities to load
-                                </p>
+                                    {i18n.t("common:app.noMoreActivities")}{' '}</p>
                             )}
                         </div>
                     )}

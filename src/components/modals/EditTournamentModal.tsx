@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TournamentFormModal } from '../tournament/form/TournamentFormModal';
 import { TournamentFormSections } from '../tournament/form/TournamentFormSections';
 import {
@@ -30,6 +31,7 @@ interface EditTournamentModalProps {
  *  - The bottom sheet becomes the same centred dialog the create form uses.
  */
 export function EditTournamentModal({ visible, onClose, tournament, onSaveSuccess }: EditTournamentModalProps) {
+    const { t } = useTranslation('tournament');
     const form = useTournamentForm('edit', tournamentToFormValues(tournament));
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -39,6 +41,9 @@ export function EditTournamentModal({ visible, onClose, tournament, onSaveSucces
     const canEditAll = tStatus === 0 || tStatus === 1 || tStatus === 2;
     // The deadline cannot be changed once registration is closed (status 2).
     const canEditDeadline = tStatus === 0 || tStatus === 1;
+    // A tournament in Draft with a stored opening time is one waiting to open — the only state in
+    // which the schedule can still be moved. Once registration is live the field is history.
+    const isScheduled = tStatus === 0 && !!(tournament?.registrationOpensAt || tournament?.RegistrationOpensAt);
 
     // Re-sync whenever the modal opens or the tournament prop changes — the form state is
     // initialised once, so without this it keeps showing stale values after a parent refetch.
@@ -50,7 +55,7 @@ export function EditTournamentModal({ visible, onClose, tournament, onSaveSucces
     }, [visible, tournament]);
 
     const handleSave = async () => {
-        const validationError = validateTournamentForm('edit', form.values, form.derived, canEditAll);
+        const validationError = validateTournamentForm('edit', form.values, form.derived, canEditAll, isScheduled);
         if (validationError) {
             setError(validationError);
             return;
@@ -74,13 +79,13 @@ export function EditTournamentModal({ visible, onClose, tournament, onSaveSucces
 
             if (!response.ok) {
                 const text = await response.text().catch(() => '');
-                throw new Error(getErrorMessage(text) || 'Failed to update tournament');
+                throw new Error(getErrorMessage(text) || t('validation.updateFailed'));
             }
 
             onSaveSuccess();
             onClose();
         } catch (err) {
-            setError(getErrorMessage(err) || 'An unexpected error occurred');
+            setError(getErrorMessage(err) || t('common:unexpectedError'));
         } finally {
             setIsSubmitting(false);
         }
@@ -90,9 +95,9 @@ export function EditTournamentModal({ visible, onClose, tournament, onSaveSucces
         <TournamentFormModal
             visible={visible}
             onClose={onClose}
-            eyebrow="Manage Tournament"
-            title="Edit Tournament"
-            submitLabel="Save Changes"
+            eyebrow={t('form.manageTournament')}
+            title={t('form.editTournament')}
+            submitLabel={t('form.saveChanges')}
             isSubmitting={isSubmitting}
             error={error}
             onSubmit={handleSave}
@@ -102,6 +107,7 @@ export function EditTournamentModal({ visible, onClose, tournament, onSaveSucces
                 form={form}
                 canEditAll={canEditAll}
                 canEditDeadline={canEditDeadline}
+                isScheduled={isScheduled}
             />
         </TournamentFormModal>
     );

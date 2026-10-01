@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -81,6 +83,7 @@ export function BracketTab({
     onSwapSeeds,
     swappableTeamCount,
 }: BracketTabProps) {
+    useTranslation();
     const [selectedStageIndex, setSelectedStageIndex] = useState(0);
     const [selectedGroupIndex, setSelectedGroupIndex] = useState(0);
     const [isThirdPlaceExpanded, setIsThirdPlaceExpanded] = useState(false);
@@ -113,11 +116,11 @@ export function BracketTab({
     if (isOffline) {
         return (
             <div className="flex flex-col items-center justify-center py-20 px-6">
-                <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center mb-4">
+                <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
                     <WifiOff size={28} className="text-warning" />
                 </div>
-                <p className="text-sm text-amber-400 text-center font-semibold mb-1">You appear to be offline</p>
-                <p className="text-xs text-slate-600 text-center">The bracket will load as soon as the connection is back.</p>
+                <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
             </div>
         );
     }
@@ -126,7 +129,7 @@ export function BracketTab({
         return (
             <div className="flex flex-col items-center justify-center py-20">
                 <Loader2 size={24} className="animate-spin text-primary" />
-                <p className="text-sm text-slate-500 mt-3">Loading bracket...</p>
+                <p className="text-sm text-slate-500 mt-3">{i18n.t("web:copy.loadingBracket")}</p>
             </div>
         );
     }
@@ -135,8 +138,8 @@ export function BracketTab({
         return (
             <div className="flex flex-col items-center justify-center py-20 px-6">
                 <AlertCircle size={32} className="text-destructive" />
-                <p className="text-sm text-slate-400 mt-3 text-center">Failed to load bracket structure</p>
-                <Button onClick={onRetry} variant="outline" className="mt-5">Try Again</Button>
+                <p className="text-sm text-slate-400 mt-3 text-center">{i18n.t("tournament:details.bracketLoadFailed")}</p>
+                <Button onClick={onRetry} variant="outline" className="mt-5">{i18n.t("common:app.tryAgain")}</Button>
             </div>
         );
     }
@@ -151,15 +154,14 @@ export function BracketTab({
                 <p className="text-muted-foreground mt-4 text-center max-w-sm">
                     {canManage
                         ? (isRegClosed
-                            ? 'Registration is closed! You can now generate the bracket.'
-                            : 'The bracket can be generated once registration is closed.')
-                        : 'Bracket not available yet'}
+                            ? i18n.t("tournament:details.bracketReadyHint")
+                            : i18n.t("tournament:details.bracketNotReadyHint"))
+                        : i18n.t("tournament:details.bracketNotAvailable")}
                 </p>
 
                 {canManage && isRegClosed && (
                     <Button className="mt-6 w-full sm:w-auto sm:min-w-[16rem]" onClick={onCreateBracket} loading={isCreatingBracket}>
-                        Create Bracket
-                    </Button>
+                        {i18n.t("tournament:details.createBracket")}{' '}</Button>
                 )}
             </div>
         );
@@ -238,7 +240,7 @@ export function BracketTab({
      * screen — in double-elimination the WB and LB share round numbers.
      */
     const editDeadline = (
-        round: BracketRound | { roundNumber: number; roundDeadline?: string | null; roundOpenAt?: string | null },
+        round: BracketRound | { roundNumber: number; roundDeadline?: string | null; roundOpenAt?: string | null; matches?: BracketMatchData[] },
     ) => {
         const matches = (round as BracketRound).matches;
         const roundOpenAt = round.roundOpenAt
@@ -248,6 +250,8 @@ export function BracketTab({
         onEditDeadline({
             roundNumber: round.roundNumber,
             currentDeadline: round.roundDeadline ?? null,
+            bestOf: Number(matches?.[0]?.bestOf ?? tournament.bestOf ?? 1) === Number(tournament.bestOf ?? 1) ? null : Number(matches?.[0]?.bestOf),
+            tiebreakBestOf: matches?.[0]?.tiebreakBestOf == null ? null : Number(matches[0].tiebreakBestOf),
             roundOpenAt,
             stageId: currentStage.stageId ?? null,
         });
@@ -279,8 +283,7 @@ export function BracketTab({
                 <div className="px-4 mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                     {showDraw && (
                         <Button className="w-full sm:w-auto sm:min-w-[14rem]" onClick={onDrawBracket} loading={isResettingBracket}>
-                            Draw Bracket
-                        </Button>
+                            {i18n.t("tournament:details.drawBracket")}{' '}</Button>
                     )}
                     {canSwap && (
                         <button
@@ -289,7 +292,7 @@ export function BracketTab({
                             className="w-full sm:w-auto flex flex-row items-center justify-center gap-2 py-3 px-5 rounded-2xl border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 transition-colors"
                         >
                             <ArrowLeftRight size={16} className="text-indigo-400" />
-                            <span className="text-sm font-bold text-indigo-300">Swap Seeds</span>
+                            <span className="text-sm font-bold text-indigo-300">{i18n.t("tournament:details.swapSeeds")}</span>
                         </button>
                     )}
                     {showReset && (
@@ -303,11 +306,10 @@ export function BracketTab({
                                 {isResettingBracket
                                     ? <Loader2 size={16} className="animate-spin text-red-400" />
                                     : <RefreshCw size={16} className="text-red-400" />}
-                                <span className="text-sm font-bold text-red-400">Reset Bracket</span>
+                                <span className="text-sm font-bold text-red-400">{i18n.t("tournament:details.resetBracketAction")}</span>
                             </button>
                             <p className="text-[11px] text-slate-500 text-center sm:text-left sm:basis-full">
-                                Clears the knockout so you can correct a group result. Group standings are kept.
-                            </p>
+                                {i18n.t("tournament:details.resetBracketHint")}{' '}</p>
                         </>
                     )}
                 </div>
@@ -331,7 +333,7 @@ export function BracketTab({
                                         : 'bg-white/[0.03] border-white/[0.06] text-muted-foreground hover:bg-white/[0.06]',
                                 )}
                             >
-                                {stage.name || `Stage ${idx + 1}`}
+                                {stage.name || i18n.t("tournament:details.stageNumber", { number: idx + 1 })}
                             </button>
                         ))}
                     </div>
@@ -343,7 +345,7 @@ export function BracketTab({
 
                         {grandFinalMatch && (
                             <SideMatch
-                                title="Grand Final"
+                                title={i18n.t("tournament:details.grandFinal")}
                                 icon={<Trophy size={16} style={{ color: '#FBBF24' }} />}
                                 match={grandFinalMatch}
                                 tournament={tournament}
@@ -355,7 +357,7 @@ export function BracketTab({
 
                         {grandFinalResetMatch && (
                             <SideMatch
-                                title="Grand Final (Reset)"
+                                title={i18n.t("tournament:details.grandFinalReset")}
                                 icon={<Trophy size={16} style={{ color: '#FBBF24' }} />}
                                 match={grandFinalResetMatch}
                                 tournament={tournament}
@@ -375,7 +377,7 @@ export function BracketTab({
                                 >
                                     <span className="flex flex-row items-center gap-1.5">
                                         <Medal size={16} style={{ color: '#CD7F32' }} />
-                                        <span className="text-sm font-bold text-white">Third Place Match</span>
+                                        <span className="text-sm font-bold text-white">{i18n.t("tournament:form.thirdPlaceMatch")}</span>
                                     </span>
                                     <span className="text-slate-400">
                                         {isThirdPlaceExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -424,7 +426,7 @@ export function BracketTab({
                                                     : 'bg-white/[0.03] border-white/[0.05] text-muted-foreground hover:bg-white/[0.06]',
                                             )}
                                         >
-                                            {group.name || `Group ${String.fromCharCode(65 + idx)}`}
+                                            {group.name || i18n.t("common:groupN", { label: String.fromCharCode(65 + idx) })}
                                         </button>
                                     ))}
                                 </div>
@@ -451,16 +453,15 @@ export function BracketTab({
                         <Clock size={32} className="text-slate-600" />
                         <p className="text-sm font-bold text-slate-400 mt-3 text-center">
                             {stageType === StageType.PlayIn
-                                ? 'Waiting for the Swiss rounds to finish'
+                                ? i18n.t("tournament:details.waitingSwiss")
                                 : stageType === StageType.SingleEliminationBracket && stages.length > 1
                                     ? (stages.some(s => (s.type ?? s.Type) === StageType.PlayIn)
-                                        ? 'Waiting for the play-in matches to finish'
-                                        : 'Waiting for the previous stage to finish')
-                                    : 'No rounds or groups found for this stage'}
+                                        ? i18n.t("tournament:details.waitingPlayIn")
+                                        : i18n.t("tournament:details.waitingPreviousStage"))
+                                    : i18n.t("tournament:details.noRoundsOrGroups")}
                         </p>
                         <p className="text-xs text-slate-600 mt-1 text-center">
-                            Matches will appear here once the previous stage completes.
-                        </p>
+                            {i18n.t("tournament:details.matchesAppearLater")}{' '}</p>
                     </div>
                 )}
             </div>
@@ -489,6 +490,7 @@ function SideMatch({
     canManage: boolean;
     onMatchClick?: (match: BracketMatchData) => void;
 }) {
+    useTranslation();
     return (
         <div className="px-4 mt-6">
             <div className="flex flex-row items-center gap-1.5 mb-3">

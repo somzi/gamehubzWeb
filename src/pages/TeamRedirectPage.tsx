@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -15,7 +17,8 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
  * that goes stale the moment the captain renames the squad.
  */
 export default function TeamRedirectPage() {
-    useDocumentTitle('Team');
+    useTranslation();
+    useDocumentTitle(i18n.t("team:modeTeam"));
     const { teamId = '' } = useParams();
     const navigate = useNavigate();
     const handled = useRef(false);
@@ -40,10 +43,9 @@ export default function TeamRedirectPage() {
     if (failed) {
         return (
             <div className="flex flex-col items-center justify-center py-24 px-6">
-                <p className="text-white font-black text-lg text-center">Team not found</p>
+                <p className="text-white font-semibold text-lg text-center">{i18n.t("team:dashboard.teamNotFound")}</p>
                 <p className="text-slate-500 mt-2 text-center text-sm">
-                    This link may have expired, or the team was removed.
-                </p>
+                    {i18n.t("web:copy.expiredTeamLink")}{' '}</p>
             </div>
         );
     }

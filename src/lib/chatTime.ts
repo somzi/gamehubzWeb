@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 import { parseUtcDate } from './utils';
 
 /**
@@ -16,7 +17,7 @@ export function formatChatTime(iso: string): string {
     const dayMs = 86400000;
     const t = d.getTime();
     if (t >= startOfToday) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    if (t >= startOfToday - dayMs) return 'Yesterday';
+    if (t >= startOfToday - dayMs) return i18n.t("match:chat.yesterday");
     if (t >= startOfToday - 6 * dayMs) return d.toLocaleDateString([], { weekday: 'short' });
     return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
 }
@@ -38,8 +39,8 @@ export function formatDayLabel(iso: string): string {
         const diffDays = Math.floor(
             (new Date(now.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 86400000,
         );
-        if (diffDays === 0) return 'Today';
-        if (diffDays === 1) return 'Yesterday';
+        if (diffDays === 0) return i18n.t("match:chat.today");
+        if (diffDays === 1) return i18n.t("match:chat.yesterday");
         return d.toLocaleDateString();
     } catch {
         return '';

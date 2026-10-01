@@ -43,7 +43,7 @@ export function SegmentedToggle({ options, value, onChange, disabled = false, la
                     >
                         <span
                             className={cn(
-                                'text-xs font-black tracking-wide uppercase w-full text-center truncate px-1',
+                                'text-xs font-semibold tracking-wide uppercase w-full text-center truncate px-1',
                                 active ? 'text-primary-foreground' : 'text-slate-500',
                             )}
                         >

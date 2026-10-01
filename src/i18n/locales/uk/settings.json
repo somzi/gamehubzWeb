@@ -1,0 +1,49 @@
+{
+  "aboutUs": "Про нас",
+  "contactUs": "Зв’язатися з нами",
+  "deleteAccount": "Видалити акаунт",
+  "deleteConfirm": {
+    "message": "Точно видалити акаунт? Цю дію не можна скасувати.",
+    "title": "Видалити акаунт"
+  },
+  "deleteFailed": {
+    "message": "Не вдалося видалити акаунт. Спробуй пізніше.",
+    "title": "Не вдалося видалити"
+  },
+  "deleteSuccess": {
+    "message": "Акаунт успішно видалено.",
+    "title": "Акаунт видалено"
+  },
+  "editProfile": "Редагувати профіль",
+  "helpCenter": "Довідковий центр",
+  "language": "Мова",
+  "languagePicker": {
+    "subtitle": "Обери мову застосунку",
+    "title": "Мова"
+  },
+  "logOut": "Вийти",
+  "logOutConfirm": {
+    "message": "Точно вийти з акаунта?",
+    "title": "Вихід"
+  },
+  "manageSocials": "Керування соцмережами",
+  "notifications": {
+    "moderatedChats": "Чати, які я модерую",
+    "moderatedChatsHint": "Сповіщати, коли гравці пишуть у чаті матчу, де ти береш участь як організатор.",
+    "push": "Пуш-сповіщення",
+    "pushOff": "Вимк.",
+    "pushOn": "Увімк.",
+    "saveFailedMessage": "Налаштування сповіщень не збереглося. Спробуй ще раз за хвилину.",
+    "saveFailedTitle": "Не вдалося зберегти",
+    "title": "Сповіщення"
+  },
+  "passwordSecurity": "Пароль і безпека",
+  "sections": {
+    "account": "Акаунт",
+    "accountActions": "Дії з акаунтом",
+    "preferences": "Параметри",
+    "support": "Підтримка"
+  },
+  "title": "Налаштування",
+  "version": "GameHubz Mobile v{{version}}"
+}

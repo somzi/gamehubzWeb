@@ -1,17 +1,18 @@
+import { JoinByCodeModal } from '../components/modals/JoinByCodeModal';
 import { useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { AlertCircle, CheckCircle2, Clock, Loader2, PlusCircle, Radio, RefreshCw, Trophy, WifiOff } from 'lucide-react';
 import { PremiumTabs } from '../components/ui/PremiumTabs';
 import type { PremiumTabItem } from '../components/ui/PremiumTabs';
 import { SearchInput } from '../components/ui/SearchInput';
 import { EmptyState } from '../components/ui/EmptyState';
-import { TournamentCard } from '../components/cards/TournamentCard';
+import { TournamentTable } from '../components/tournament/TournamentTable';
 import { useAuth } from '../context/AuthContext';
 import { useBadges } from '../context/BadgesContext';
 import { ENDPOINTS, authenticatedFetch } from '../lib/api';
 import { COLORS } from '../lib/theme';
-import { cn, formatDateSafe, getCurrencySymbol } from '../lib/utils';
+import { cn, formatDateSafe, formatLocalDateTime, getCurrencySymbol } from '../lib/utils';
 import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
 import { getTournamentRegionName, getTournamentStatus } from '../types/tournament';
 import type { TournamentListItem } from '../types/tournament';
@@ -37,14 +38,17 @@ const tournamentId = (t: TournamentListItem) => t.Id || t.id || t.tournamentId |
 
 /** Web port of gamehubz-mobile/src/screens/TournamentsScreen.tsx. */
 export default function TournamentsPage() {
-    useDocumentTitle('Tournaments');
-    const navigate = useNavigate();
+    const { t } = useTranslation('tournament');
+    const { t: tCommon } = useTranslation('common');
+    const { t: tw } = useTranslation('web');
+    useDocumentTitle(tCommon('nav.tournaments'));
     const { user } = useAuth();
     const { tournamentApprovals } = useBadges();
     const queryClient = useQueryClient();
 
+    const [showJoinCode, setShowJoinCode] = useState(false);
     const [activeTab, setActiveTab] = useState('live');
-    // Not on mobile: GET_USER_TOURNAMENTS takes no search parameter, so this narrows the
+    // Not on mobile: GET_USER_TOURNAMENTS_V2 takes no search parameter, so this narrows the
     // pages already loaded rather than re-querying. Kept debounce-free for that reason.
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -57,11 +61,13 @@ export default function TournamentsPage() {
         queryFn: async ({ pageParam }) => {
             const page = pageParam as number;
             const status = TAB_TO_STATUS[activeTab] ?? 2;
-            const url = ENDPOINTS.GET_USER_TOURNAMENTS(user!.id, status, page, PAGE_SIZE);
+            // v2: same payload as v1 plus tournaments waiting for a scheduled registration opening
+            // in the "open" tab (status 0 + registrationOpensAt), rendered as "Opens …".
+            const url = ENDPOINTS.GET_USER_TOURNAMENTS_V2(user!.id, status, page, PAGE_SIZE);
             const response = await authenticatedFetch(url);
             if (!response.ok) {
                 const text = await response.text().catch(() => 'No body');
-                throw new Error(`Failed to fetch tournaments (${response.status}): ${text}`);
+                throw new Error(t('list.fetchFailed', { status: response.status, text }));
             }
             const data = await response.json();
             // Backend response has been through several revisions — this accepts each
@@ -121,91 +127,80 @@ export default function TournamentsPage() {
     const isOffline = tournamentsQuery.fetchStatus === 'paused' && tournaments.length === 0;
 
     const tabs: PremiumTabItem[] = [
-        { label: 'Live', value: 'live', icon: <Radio size={12} /> },
-        { label: 'Upcoming', value: 'upcoming', icon: <Clock size={12} /> },
-        { label: 'Open', value: 'open', icon: <PlusCircle size={12} /> },
-        { label: 'Completed', value: 'completed', icon: <CheckCircle2 size={12} /> },
+        { label: t('list.tabLive'), value: 'live', icon: <Radio size={12} /> },
+        { label: t('list.tabUpcoming'), value: 'upcoming', icon: <Clock size={12} /> },
+        { label: t('list.tabOpen'), value: 'open', icon: <PlusCircle size={12} /> },
+        { label: t('list.tabCompleted'), value: 'completed', icon: <CheckCircle2 size={12} /> },
     ];
 
     return (
-        <div className="pb-8">
+        <div className="web-page">
+            <JoinByCodeModal visible={showJoinCode} onClose={() => setShowJoinCode(false)} />
             {/* Premium header */}
-            <div className="px-6 pt-4 pb-2">
-                <div className="flex flex-row items-center justify-between gap-3">
+            <div className="web-page-heading">
+                <div className="flex w-full flex-wrap items-center justify-between gap-4">
                     <div className="min-w-0">
-                        <h1 className="text-2xl font-black text-white tracking-tight">Tournaments</h1>
-                        <p className="text-xs text-slate-600 font-medium mt-0.5">Compete &amp; Conquer</p>
+                        <h1 className="web-page-title">{tCommon('nav.tournaments')}</h1>
+                        <p className="web-page-description">{t('list.competeConquer')}</p>
                     </div>
                     <div className="flex flex-row items-center gap-2 shrink-0">
+                        <button type="button" onClick={() => setShowJoinCode(true)} className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-bright">{t('joinCode.button')}</button>
                         {/* Pull-to-refresh has no web equivalent — an explicit button takes its place. */}
                         <button
                             type="button"
                             onClick={onRefresh}
-                            aria-label="Refresh"
+                            aria-label={tw('refresh')}
                             className="w-8 h-8 rounded-full flex items-center justify-center bg-white/[0.04] border border-white/[0.06] text-slate-400 hover:text-foreground transition-colors"
                         >
                             <RefreshCw size={14} className={cn(tournamentsQuery.isRefetching && 'animate-spin')} />
                         </button>
-                        <span className="w-10 h-10 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
+                        <span className="hidden">
                             <Trophy size={18} className="text-indigo-400" />
                         </span>
                     </div>
                 </div>
             </div>
 
-            {/* Search + tabs. On wide screens they sit on one row instead of stacking. */}
-            <div className="px-5 pb-3 pt-2 flex flex-col lg:flex-row lg:items-center gap-3">
-                <SearchInput
-                    value={searchQuery}
-                    onChange={setSearchQuery}
-                    placeholder="Search tournaments..."
-                    className="flex-1 min-w-0 lg:order-2"
-                />
-                {/* 26rem across four icon+label tabs truncated "Upcoming" and "Completed" to
-                    "UPCOMIN…" / "COMPLE…". Sized to the longest label instead. */}
-                <PremiumTabs
-                    tabs={tabs}
-                    activeTab={activeTab}
-                    onTabChange={setActiveTab}
-                    className="lg:order-1 lg:w-[34rem] shrink-0"
-                />
+            <div className="mx-5 mb-7 flex flex-col justify-between gap-4 border-b border-white/10 sm:mx-8 xl:flex-row xl:items-end">
+                <PremiumTabs variant="underline" tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
+                <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder={tw('searchTournaments')} className="mb-3 w-full xl:w-72" />
             </div>
 
-            <div className="px-5">
+            <div className="px-5 sm:px-8">
                 {/* react-query's default networkMode parks a query in fetchStatus 'paused' — not
                     'error' — when it can't reach the network at all, and resumes it once the
                     connection is back. Without this branch that state renders as a spinner that
                     never resolves, so say what's actually happening instead. */}
                 {isOffline ? (
                     <div className="flex flex-col items-center justify-center py-24 px-6">
-                        <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center mb-4">
+                        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
                             <WifiOff size={28} className="text-warning" />
                         </div>
-                        <p className="text-sm text-amber-400 text-center font-semibold mb-1">You appear to be offline</p>
-                        <p className="text-xs text-slate-600 text-center">Tournaments will load as soon as the connection is back.</p>
+                        <p className="text-sm text-amber-400 text-center font-semibold mb-1">{tw('offline.title')}</p>
+                        <p className="text-xs text-slate-600 text-center">{tw('offline.tournamentsHint')}</p>
                     </div>
                 ) : tournamentsQuery.isPending && tournaments.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-24">
                         <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 flex items-center justify-center mb-4">
                             <Loader2 size={20} className="animate-spin text-indigo-400" />
                         </div>
-                        <p className="text-sm font-semibold text-slate-500 tracking-wide">Loading tournaments...</p>
+                        <p className="text-sm font-semibold text-slate-500 tracking-wide">{t('list.loading')}</p>
                     </div>
                 ) : tournamentsQuery.isError && tournaments.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-24 px-6">
-                        <div className="w-16 h-16 rounded-3xl bg-red-500/10 flex items-center justify-center mb-4">
+                        <div className="w-16 h-16 rounded-2xl bg-red-500/10 flex items-center justify-center mb-4">
                             <AlertCircle size={28} className="text-destructive" />
                         </div>
-                        <p className="text-sm text-red-400 text-center font-semibold mb-1">Something went wrong</p>
+                        <p className="text-sm text-red-400 text-center font-semibold mb-1">{t('list.somethingWentWrong')}</p>
                         <p className="text-xs text-slate-600 text-center mb-5">
-                            {(tournamentsQuery.error as Error)?.message ?? 'An unexpected error occurred'}
+                            {(tournamentsQuery.error as Error)?.message ?? tCommon('unexpectedError')}
                         </p>
                         <button
                             type="button"
                             onClick={() => tournamentsQuery.refetch()}
                             className="px-5 py-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 transition-colors"
                         >
-                            <span className="text-xs font-bold text-indigo-400 tracking-wide">Try Again</span>
+                            <span className="text-xs font-bold text-indigo-400 tracking-wide">{t('list.tryAgain')}</span>
                         </button>
                     </div>
                 ) : (
@@ -215,32 +210,28 @@ export default function TournamentsPage() {
                                 variant="plain"
                                 icon={<Trophy size={26} />}
                                 color={COLORS.info}
-                                title="No tournaments found"
-                                description={searchQuery.trim() ? 'Try a different search' : 'Check back later for new events'}
+                                title={t('list.noneFound')}
+                                description={searchQuery.trim() ? tw('tryDifferentSearch') : t('list.noneFoundHint')}
                             />
                         ) : (
-                            /* Desktop gets a card grid; the mobile single column is the sm-and-below case. */
-                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                                {visibleTournaments.map((tournament, index) => {
-                                    const id = tournamentId(tournament);
-                                    return (
-                                        <TournamentCard
-                                            key={`${id || 'tournament'}-${index}`}
-                                            name={tournament.Name || tournament.name || ''}
-                                            description={tournament.Description || tournament.description}
-                                            status={getTournamentStatus(tournament.Status ?? tournament.status)}
-                                            date={formatDateSafe(tournament.StartDate || tournament.startDate)}
-                                            region={getTournamentRegionName(tournament.Region ?? tournament.region)}
-                                            prizePool={`${getCurrencySymbol(tournament.PrizeCurrency ?? tournament.prizeCurrency)}${tournament.Prize ?? tournament.prize}`}
-                                            index={index}
-                                            hubName={tournament.HubName || tournament.hubName}
-                                            hubAvatarUrl={tournament.HubAvatarUrl || tournament.hubAvatarUrl}
-                                            badgeCount={tournamentApprovals(id)?.total ?? 0}
-                                            onClick={() => navigate(`/tournament/${id}`)}
-                                        />
-                                    );
-                                })}
-                            </div>
+                            <TournamentTable rows={visibleTournaments.map(tournament => {
+                                const id = tournamentId(tournament);
+                                const opensAt = tournament.RegistrationOpensAt || tournament.registrationOpensAt || null;
+                                const status = getTournamentStatus(tournament.Status ?? tournament.status, opensAt);
+                                return {
+                                    id,
+                                    name: tournament.Name || tournament.name || '',
+                                    description: tournament.Description || tournament.description,
+                                    status,
+                                    date: status === 'scheduled' ? formatLocalDateTime(opensAt) : formatDateSafe(tournament.StartDate || tournament.startDate),
+                                    region: getTournamentRegionName(tournament.Region ?? tournament.region),
+                                    prizePool: `${getCurrencySymbol(tournament.PrizeCurrency ?? tournament.prizeCurrency)}${tournament.Prize ?? tournament.prize}`,
+                                    hubName: tournament.HubName || tournament.hubName,
+                                    hubAvatarUrl: tournament.HubAvatarUrl || tournament.hubAvatarUrl,
+                                    isPrivate: !!(tournament.isPrivate ?? tournament.IsPrivate),
+                                    badgeCount: tournamentApprovals(id)?.total ?? 0,
+                                };
+                            })} />
                         )}
 
                         {/* Stays mounted even when the client-side filter empties the grid, so the

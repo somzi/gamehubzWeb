@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { shareHub } from '../../lib/share';
 import { getOptimizedCloudinaryUrl } from '../../lib/image';
 import { loadShareImage } from '../../lib/posterCanvas';
@@ -51,7 +53,7 @@ function hubPoster(data: HubPosterData, avatar: HTMLImageElement | null): Poster
     const ownerPill = ownerName
         ? {
             value: ownerName,
-            label: 'HUB OWNER',
+            label: i18n.t("common:app.hubOwner"),
             background: 'rgba(52,211,153,0.08)',
             border: 'rgba(52,211,153,0.22)',
             valueColor: '#34D399',
@@ -102,14 +104,14 @@ function hubPoster(data: HubPosterData, avatar: HTMLImageElement | null): Poster
                     icon: 'trophy' as const,
                     iconColor: 'rgba(251,191,36,0.8)',
                     value: stats.tournaments,
-                    label: 'TOURNAMENTS',
+                    label: i18n.t("common:share.statTournaments"),
                     valueColor: '#FBBF24',
                 };
                 const accessStat = {
                     icon: (isPublic ? 'globe' : 'lock') as 'globe' | 'lock',
                     iconColor: 'rgba(52,211,153,0.75)',
-                    value: isPublic ? 'Public' : 'Private',
-                    label: 'ACCESS',
+                    value: i18n.t(isPublic ? 'hub:profile.public' : 'hub:profile.private'),
+                    label: i18n.t("hub:profile.accessLabel"),
                     valueSize: 18,
                 };
                 y += 26;
@@ -120,7 +122,7 @@ function hubPoster(data: HubPosterData, avatar: HTMLImageElement | null): Poster
                         width: STAT_RING_SIZE,
                         marginX: 8,
                         height: STAT_RING_SIZE,
-                        draw: (cp, cx, _cw, ct) => drawStatRing(cp, cx, ct, stats.followers.toLocaleString(), 'MEMBERS', ['#34D399', '#2DD4ED']),
+                        draw: (cp, cx, _cw, ct) => drawStatRing(cp, cx, ct, stats.followers.toLocaleString(), i18n.t('common:share.statMembers'), ['#34D399', '#2DD4ED']),
                     },
                     { kind: 'flex', height: sideStatHeight(accessStat), draw: (cp, cx, cw, ct) => drawSideStat(cp, accessStat, cx, cw, ct) },
                 ]);
@@ -136,6 +138,7 @@ function hubPoster(data: HubPosterData, avatar: HTMLImageElement | null): Poster
 }
 
 export function ShareHubCardModal({ visible, onClose, hubId, ...data }: ShareHubCardModalProps) {
+    useTranslation();
     const { name, avatarUrl, isVerified, isPublic, ownerName, stats } = data;
 
     // No memoization: the shell reads this through a ref and only calls it when the modal opens,
@@ -151,9 +154,9 @@ export function ShareHubCardModal({ visible, onClose, hubId, ...data }: ShareHub
         <ShareCardShell
             visible={visible}
             onClose={onClose}
-            headerTitle="Hub Card"
-            dialogTitle={`${name} — GameHubz hub`}
-            fileName={name || 'hub'}
+            headerTitle={i18n.t("common:app.hubCard")}
+            dialogTitle={i18n.t("common:app.hubDialogTitle", { name: name })}
+            fileName={name || i18n.t("hub:profile.headerHub")}
             onShareLink={() => shareHub(hubId, name)}
             buildPoster={buildPoster}
         />

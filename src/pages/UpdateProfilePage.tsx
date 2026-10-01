@@ -1,12 +1,12 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Camera, ChevronRight, Globe, IdCard, Loader2, User as UserIcon } from 'lucide-react';
-import { PageHeader } from '../components/layout/PageHeader';
+import { Camera, Globe, IdCard, Loader2, User as UserIcon } from 'lucide-react';
+import { SettingsWorkspace } from '../components/settings/SettingsWorkspace';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { PlayerAvatar } from '../components/ui/PlayerAvatar';
 import { CountryPicker } from '../components/ui/CountryPicker';
-import { SectionLabel } from '../components/ui/SectionLabel';
 import { StatusModal } from '../components/modals/StatusModal';
 import { useAuth } from '../context/AuthContext';
 import { ENDPOINTS, authenticatedFetch, getErrorMessage } from '../lib/api';
@@ -31,9 +31,8 @@ type StatusConfig = {
  *  - The sticky footer button becomes a normal one at the end of the form — there is no keyboard
  *    covering the page to dodge.
  */
-export default function UpdateProfilePage() {
-    useDocumentTitle('Edit Profile');
-    const navigate = useNavigate();
+export function ProfileSettingsForm() {
+    useTranslation();
     const { user, updateProfile, refreshUser, isLoading } = useAuth();
 
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -69,8 +68,8 @@ export default function UpdateProfilePage() {
         if (!isFileSizeValid(file)) {
             setStatusModal({
                 type: 'error',
-                title: 'File Too Large',
-                message: `Maximum allowed image size is ${formatFileSize(MAX_FILE_SIZE)}. Your image is ${formatFileSize(file.size)}.`,
+                title: i18n.t("profile:edit.fileTooLarge"),
+                message: i18n.t("profile:edit.fileTooLargeMessage", { max: formatFileSize(MAX_FILE_SIZE), actual: formatFileSize(file.size) }),
             });
             return;
         }
@@ -91,15 +90,15 @@ export default function UpdateProfilePage() {
 
             setStatusModal({
                 type: 'success',
-                title: 'Avatar Updated',
-                message: 'Your profile picture has been updated successfully.',
+                title: i18n.t("profile:edit.avatarUpdated"),
+                message: i18n.t("profile:edit.avatarUpdatedMessage"),
             });
             await refreshUser();
         } catch (error) {
             setStatusModal({
                 type: 'error',
-                title: 'Upload Failed',
-                message: getErrorMessage(error) || 'Failed to update profile picture',
+                title: i18n.t("profile:edit.uploadFailed"),
+                message: getErrorMessage(error) || i18n.t("profile:edit.uploadFailedMessage"),
             });
         } finally {
             setIsUploadingAvatar(false);
@@ -107,8 +106,9 @@ export default function UpdateProfilePage() {
     };
 
     const handleSave = async () => {
+        if (isLoading || isUploadingAvatar) return;
         if (!username.trim()) {
-            setStatusModal({ type: 'error', title: 'Empty Username', message: 'Username cannot be empty' });
+            setStatusModal({ type: 'error', title: i18n.t("profile:edit.emptyUsername"), message: i18n.t("profile:edit.emptyUsernameMessage") });
             return;
         }
 
@@ -123,94 +123,31 @@ export default function UpdateProfilePage() {
         setStatusModal(success
             ? {
                 type: 'success',
-                title: 'Profile Updated',
-                message: 'Profile updated successfully',
-                onDismiss: () => navigate(-1),
+                title: i18n.t("profile:edit.profileUpdated"),
+                message: i18n.t("profile:edit.profileUpdatedMessage"),
             }
-            : { type: 'error', title: 'Update Failed', message: 'Failed to update profile' });
+            : { type: 'error', title: i18n.t("profile:edit.updateFailed"), message: i18n.t("profile:edit.updateFailedMessage") });
     };
 
-    return (
-        <div className="pb-8">
-            <PageHeader title="Edit Profile Info" showBack backTo="/settings" />
-
-            <div className="px-5 py-6 max-w-2xl">
-                {/* Avatar */}
-                <div className="flex flex-col items-center mb-8">
-                    <div className="relative">
-                        <PlayerAvatar
-                            name={user?.username || 'User'}
-                            src={user?.avatarUrl}
-                            size="xl"
-                            className="w-24 h-24 border-4 border-primary/20"
-                        />
-                        <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            disabled={isUploadingAvatar}
-                            aria-label="Change profile photo"
-                            className="absolute bottom-0 right-0 bg-primary w-8 h-8 rounded-full flex items-center justify-center border-2 border-background text-white disabled:opacity-60"
-                        >
-                            {isUploadingAvatar ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}
-                        </button>
-                        <input
-                            ref={fileInputRef}
-                            type="file"
-                            accept="image/*"
-                            onChange={handleAvatarChange}
-                            className="hidden"
-                        />
-                    </div>
-                    <p className="text-sm font-medium text-muted-foreground mt-3">Change Profile Photo</p>
+    const form = (
+        <>
+            <header className="mb-8"><h2 className="text-2xl font-medium tracking-tight text-white">{i18n.t("profile:edit.sectionBasicInfo")}</h2><p className="mt-2 text-sm leading-6 text-slate-400">{i18n.t("web:redesign.profileSettingsHint")}</p></header>
+            <form className="max-w-3xl" onSubmit={event => { event.preventDefault(); void handleSave(); }}>
+                <div className="mb-8 flex items-center gap-5 border-b border-white/10 pb-8">
+                    <PlayerAvatar name={user?.username || i18n.t("profile:edit.userFallback")} src={user?.avatarUrl} size="xl" className="h-20 w-20 border border-white/15" />
+                    <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isUploadingAvatar} className="desktop-secondary-button">{isUploadingAvatar ? <Loader2 size={15} className="animate-spin" /> : <Camera size={15} />}{i18n.t("profile:edit.changePhoto")}</button>
+                    <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" />
                 </div>
-
-                <div className="mb-8 bg-white/[0.02] border border-white/[0.05] rounded-3xl p-5">
-                    <SectionLabel icon={<UserIcon size={13} />} title="Basic Info" />
-                    <div className="flex flex-col gap-4">
-                        <Input
-                            label="USERNAME"
-                            value={username}
-                            onChange={e => setUsername(e.target.value)}
-                            placeholder="Enter username"
-                            leftIcon={<UserIcon size={18} />}
-                        />
-                        <Input
-                            label="NICKNAME"
-                            value={nickName}
-                            onChange={e => setNickName(e.target.value)}
-                            placeholder="In-game nick"
-                            leftIcon={<IdCard size={18} />}
-                        />
-                        <div>
-                            <CountryPicker
-                                label="COUNTRY"
-                                value={country}
-                                onSelect={setCountry}
-                                locked={countryLocked}
-                            />
-                            {!countryLocked && country && (
-                                <div className="flex flex-row items-center mt-2 ml-1 text-slate-500">
-                                    <Globe size={13} />
-                                    <span className="text-xs font-medium ml-1.5">
-                                        Region: {getRegionName(user?.region)} → updates to match your country
-                                    </span>
-                                </div>
-                            )}
-                        </div>
+                <div className="grid gap-6 sm:grid-cols-2">
+                    <Input label={i18n.t("profile:edit.usernameLabel")} value={username} onChange={e => setUsername(e.target.value)} placeholder={i18n.t("profile:edit.usernamePlaceholder")} leftIcon={<UserIcon size={16} />} />
+                    <Input label={i18n.t("profile:edit.nicknameLabel")} value={nickName} onChange={e => setNickName(e.target.value)} placeholder={i18n.t("profile:edit.nicknamePlaceholder")} leftIcon={<IdCard size={16} />} />
+                    <div>
+                        <CountryPicker label={i18n.t("profile:edit.countryLabel")} value={country} onSelect={setCountry} locked={countryLocked} />
+                        {!countryLocked && country && <p className="mt-3 flex items-center gap-2 text-xs text-slate-500"><Globe size={13} />{i18n.t("web:copy.region")} {getRegionName(user?.region)} {i18n.t("web:copy.countryRegionHint")}</p>}
                     </div>
                 </div>
-
-                <Button
-                    onClick={handleSave}
-                    loading={isLoading}
-                    size="lg"
-                    className="w-full h-14 rounded-2xl gap-2"
-                >
-                    <span className="text-primary-foreground font-black text-base">Save Changes</span>
-                    <ChevronRight size={16} className="text-primary-foreground" />
-                </Button>
-            </div>
-
+                <div className="mt-9 flex justify-end border-t border-white/10 pt-6"><Button type="submit" loading={isLoading} disabled={isUploadingAvatar}>{i18n.t("profile:edit.saveChanges")}</Button></div>
+            </form>
             <StatusModal
                 visible={!!statusModal}
                 onClose={() => {
@@ -222,6 +159,13 @@ export default function UpdateProfilePage() {
                 title={statusModal?.title ?? ''}
                 message={statusModal?.message ?? ''}
             />
-        </div>
+        </>
     );
+    return form;
+}
+
+export default function UpdateProfilePage() {
+    useTranslation();
+    useDocumentTitle(i18n.t("profile:socialModal.title"));
+    return <SettingsWorkspace><ProfileSettingsForm /></SettingsWorkspace>;
 }

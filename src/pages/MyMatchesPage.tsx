@@ -1,5 +1,7 @@
+import { dateLocale } from '../i18n';
 import { useCallback, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { AlertCircle, CalendarDays, Clock, Gamepad2, LayoutGrid, Loader2, RefreshCw, WifiOff } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { PremiumTabs } from '../components/ui/PremiumTabs';
@@ -40,7 +42,10 @@ function matchStatus(match: MatchOverviewDto): MatchStatus {
  *    its own `tabs` array — so it is not ported.
  */
 export default function MyMatchesPage() {
-    useDocumentTitle('My Matches');
+    const { t } = useTranslation('match');
+    const { t: tCommon } = useTranslation('common');
+    const { t: tw } = useTranslation('web');
+    useDocumentTitle(t('myMatches.title'));
     const { user } = useAuth();
     const queryClient = useQueryClient();
     const [activeTab, setActiveTab] = useState<MatchesTab>('all');
@@ -67,9 +72,9 @@ export default function MyMatchesPage() {
     }, []);
 
     const tabs: PremiumTabItem[] = [
-        { value: 'all', label: 'All', icon: <LayoutGrid size={12} /> },
-        { value: 'pending', label: 'Pending', icon: <Clock size={12} />, badge: pendingCount || undefined },
-        { value: 'scheduled', label: 'Scheduled', icon: <CalendarDays size={12} /> },
+        { value: 'all', label: t('myMatches.tabAll'), icon: <LayoutGrid size={12} /> },
+        { value: 'pending', label: t('myMatches.tabPending'), icon: <Clock size={12} />, badge: pendingCount || undefined },
+        { value: 'scheduled', label: t('myMatches.tabScheduled'), icon: <CalendarDays size={12} /> },
     ];
 
     // react-query parks a query in fetchStatus 'paused' — not 'error' — when it can't reach the
@@ -79,14 +84,14 @@ export default function MyMatchesPage() {
     return (
         <div className="pb-8">
             <PageHeader
-                title="My Matches"
+                title={t('myMatches.title')}
                 showBack
                 backTo="/home"
                 rightElement={
                     <button
                         type="button"
                         onClick={onRefresh}
-                        aria-label="Refresh"
+                        aria-label={tw('refresh')}
                         className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors"
                     >
                         <RefreshCw size={18} className={cn(matchesQuery.isFetching && 'animate-spin')} />
@@ -106,28 +111,28 @@ export default function MyMatchesPage() {
             <div className="px-4">
                 {isOffline ? (
                     <div className="flex flex-col items-center justify-center py-24 px-6">
-                        <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center mb-4">
+                        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
                             <WifiOff size={28} className="text-warning" />
                         </div>
-                        <p className="text-sm text-amber-400 text-center font-semibold mb-1">You appear to be offline</p>
-                        <p className="text-xs text-slate-600 text-center">Your matches will load as soon as the connection is back.</p>
+                        <p className="text-sm text-amber-400 text-center font-semibold mb-1">{tw('offline.title')}</p>
+                        <p className="text-xs text-slate-600 text-center">{tw('offline.matchesHint')}</p>
                     </div>
                 ) : matchesQuery.isPending ? (
                     <div className="flex flex-col items-center justify-center py-24">
                         <Loader2 size={32} className="animate-spin text-primary" />
-                        <p className="text-muted-foreground mt-4">Loading matches...</p>
+                        <p className="text-muted-foreground mt-4">{tw('loadingMatches')}</p>
                     </div>
                 ) : matchesQuery.isError && matches.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-24 px-6">
                         <AlertCircle size={48} className="text-destructive" />
                         <p className="text-destructive mt-4 text-center font-medium">{getErrorMessage(matchesQuery.error)}</p>
-                        <Button onClick={() => matchesQuery.refetch()} className="mt-6">Retry</Button>
+                        <Button onClick={() => matchesQuery.refetch()} className="mt-6">{tCommon('retry')}</Button>
                     </div>
                 ) : filteredMatches.length === 0 ? (
                     <EmptyState
                         icon={<Gamepad2 size={26} />}
-                        title="No matches found"
-                        description="Check back later or join a tournament"
+                        title={t('myMatches.noneFound')}
+                        description={t('myMatches.noneFoundHint')}
                     />
                 ) : (
                     <div className="grid gap-3 xl:grid-cols-2 2xl:grid-cols-3">
@@ -145,11 +150,15 @@ export default function MyMatchesPage() {
                                     status={status}
                                     scheduledTime={
                                         match.scheduledTime
-                                            ? parseUtcDate(match.scheduledTime).toLocaleString(undefined, {
+                                            ? parseUtcDate(match.scheduledTime).toLocaleString(dateLocale(), {
                                                 day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
                                             })
                                             : undefined
                                     }
+                                    deadline={match.roundDeadline}
+                                    bestOf={match.bestOf}
+                                            opponentNickname={match.opponentNickname}
+                                            checkIn={match.checkIn}
                                     unreadMessages={match.unreadMessages}
                                     onClick={() => openMatch(match, status)}
                                 />
@@ -172,7 +181,7 @@ export default function MyMatchesPage() {
                     deadline={selectedMatch.match.roundDeadline ?? undefined}
                     scheduledTime={
                         selectedMatch.match.scheduledTime
-                            ? parseUtcDate(selectedMatch.match.scheduledTime).toLocaleString(undefined, {
+                            ? parseUtcDate(selectedMatch.match.scheduledTime).toLocaleString(dateLocale(), {
                                 day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
                             })
                             : undefined

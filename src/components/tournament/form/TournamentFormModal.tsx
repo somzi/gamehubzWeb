@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { Button } from '../../ui/Button';
 
@@ -35,6 +36,7 @@ export function TournamentFormModal({
     onSubmit,
     children,
 }: TournamentFormModalProps) {
+    const { t } = useTranslation('common');
     useEffect(() => {
         if (!visible) return;
         const onKey = (e: KeyboardEvent) => {
@@ -55,22 +57,22 @@ export function TournamentFormModal({
         >
             <button
                 type="button"
-                aria-label="Close"
+                aria-label={t('close')}
                 className="absolute inset-0 cursor-default"
                 onClick={isSubmitting ? undefined : onClose}
             />
 
-            <div className="relative bg-background w-full max-w-3xl max-h-full rounded-[32px] sm:rounded-[40px] border border-white/10 shadow-2xl overflow-hidden flex flex-col animate-scale-in">
+            <div className="relative bg-background w-full max-w-3xl max-h-full rounded-2xl sm:rounded-2xl border border-white/10 shadow-2xl overflow-hidden flex flex-col animate-scale-in">
                 <div className="flex flex-row justify-between items-center gap-4 p-6 border-b border-white/5 shrink-0">
                     <div className="min-w-0">
-                        <p className="text-[10px] font-black uppercase tracking-[2px] text-primary mb-0.5">{eyebrow}</p>
-                        <h2 className="text-xl font-black text-white truncate">{title}</h2>
+                        <p className="text-[10px] font-semibold uppercase tracking-[2px] text-primary mb-0.5">{eyebrow}</p>
+                        <h2 className="text-xl font-semibold text-white truncate">{title}</h2>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
                         disabled={isSubmitting}
-                        aria-label="Close"
+                        aria-label={t('close')}
                         className="bg-white/5 p-2 rounded-full text-slate-400 hover:text-foreground transition-colors shrink-0"
                     >
                         <X size={20} />

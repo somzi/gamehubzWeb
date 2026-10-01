@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { Check, CircleCheck, CirclePlus, Clock, Loader2, LockOpen } from 'lucide-react';
 import { PlayerAvatar } from '../ui/PlayerAvatar';
 import { SocialLinks } from '../profile/SocialLinks';
@@ -39,6 +41,7 @@ export function HubHero({
     isBusy,
     onFollowToggle,
 }: HubHeroProps) {
+    useTranslation();
     const links = mapSocialsToLinks(
         socials.map(s => ({
             socialType: s.socialType ?? s.SocialType,
@@ -51,19 +54,19 @@ export function HubHero({
     // Four mutually exclusive states, in the mobile screen's own precedence order.
     const button = (() => {
         if (isFollowing) {
-            return { label: 'Following', icon: <CircleCheck size={17} />, wrap: 'bg-white/5 border border-white/10', text: 'text-slate-400' };
+            return { label: i18n.t("hub:profile.following"), icon: <CircleCheck size={17} />, wrap: 'bg-white/5 border border-white/10', text: 'text-slate-400' };
         }
         if (hasPendingRequest) {
-            return { label: 'Request Pending', icon: <Clock size={17} />, wrap: 'bg-amber-500/15 border border-amber-500/30', text: 'text-amber-400' };
+            return { label: i18n.t("hub:profile.requestPending"), icon: <Clock size={17} />, wrap: 'bg-amber-500/15 border border-amber-500/30', text: 'text-amber-400' };
         }
         if (isPublic) {
-            return { label: 'Follow Hub', icon: <CirclePlus size={17} />, wrap: 'bg-primary', text: 'text-white' };
+            return { label: i18n.t("hub:profile.followHub"), icon: <CirclePlus size={17} />, wrap: 'bg-primary', text: 'text-white' };
         }
-        return { label: 'Request to Join', icon: <LockOpen size={17} />, wrap: 'bg-amber-500', text: 'text-white' };
+        return { label: i18n.t("hub:profile.requestToJoin"), icon: <LockOpen size={17} />, wrap: 'bg-amber-500', text: 'text-white' };
     })();
 
     return (
-        <div className="bg-card rounded-[28px] border border-white/5 overflow-hidden">
+        <div className="bg-card rounded-2xl border border-white/5 overflow-hidden">
             {/* Accent bar */}
             <div className="h-1.5 bg-primary" />
 
@@ -76,7 +79,7 @@ export function HubHero({
                     </div>
                     <div className="flex-1 min-w-0">
                         <div className="flex flex-row items-center gap-2">
-                            <h2 className="text-2xl font-black text-white leading-tight line-clamp-2 min-w-0">{name}</h2>
+                            <h2 className="text-2xl font-semibold text-white leading-tight line-clamp-2 min-w-0">{name}</h2>
                             {isVerified && (
                                 <span className="w-6 h-6 shrink-0 rounded-full bg-sky-500 flex items-center justify-center text-white">
                                     <Check size={16} />
@@ -107,7 +110,7 @@ export function HubHero({
                         <span className={button.text}>
                             {isBusy ? <Loader2 size={17} className="animate-spin" /> : button.icon}
                         </span>
-                        <span className={cn('font-black text-sm tracking-wide', button.text)}>{button.label}</span>
+                        <span className={cn('font-semibold text-sm tracking-wide', button.text)}>{button.label}</span>
                     </button>
                 )}
             </div>

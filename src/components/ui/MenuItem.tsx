@@ -4,7 +4,9 @@ import { cn } from '../../lib/utils';
 
 interface MenuItemProps {
     /** Rendered lucide icon, e.g. <UserPlus size={17} />. Colour is applied by this component. */
-    icon: ReactNode;
+    icon?: ReactNode;
+    /** Leading glyph rendered in place of `icon` — e.g. a flag in the language picker. */
+    emoji?: string;
     label: string;
     onClick: () => void;
     destructive?: boolean;
@@ -23,6 +25,7 @@ interface MenuItemProps {
  */
 export function MenuItem({
     icon,
+    emoji,
     label,
     onClick,
     destructive = false,
@@ -51,7 +54,7 @@ export function MenuItem({
                             : 'bg-white/[0.04] border-white/[0.06] text-slate-300',
                     )}
                 >
-                    {icon}
+                    {emoji ? <span className="text-[17px] leading-none">{emoji}</span> : icon}
                 </span>
                 <span className={cn('font-semibold text-[15px] truncate', destructive ? 'text-red-400' : 'text-white')}>
                     {label}

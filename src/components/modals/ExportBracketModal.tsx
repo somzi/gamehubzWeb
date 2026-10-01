@@ -1,9 +1,14 @@
+import i18n from '../../i18n';
+import { useTranslation } from 'react-i18next';
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { CalendarDays, ChevronRight, FileText, ListOrdered } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 interface ExportBracketModalProps {
+    onCsvSelect?: (dataset: 'standings' | 'matches') => void;
+    includeScheduleOption?: boolean;
+    includeStandingsOption?: boolean;
     visible: boolean;
     onClose: () => void;
     /** Called with the chosen mode, after the sheet has dismissed. */
@@ -29,11 +34,12 @@ function ExportOption({
     badge?: string;
     onClick: () => void;
 }) {
+    useTranslation();
     return (
         <button
             type="button"
             onClick={onClick}
-            className="w-full flex flex-row items-center gap-4 rounded-3xl border p-4 mb-3 text-left transition-transform active:scale-[0.99] hover:brightness-125"
+            className="w-full flex flex-row items-center gap-4 rounded-2xl border p-4 mb-3 text-left transition-transform active:scale-[0.99] hover:brightness-125"
             style={{ backgroundColor: accentBg, borderColor: accentBorder }}
         >
             <span
@@ -45,7 +51,7 @@ function ExportOption({
 
             <span className="flex-1 min-w-0">
                 <span className="flex flex-row items-center gap-2">
-                    <span className="text-white text-[15px] font-black truncate">{title}</span>
+                    <span className="text-white text-[15px] font-semibold truncate">{title}</span>
                     {badge && (
                         <span
                             className="shrink-0 px-2 py-0.5 rounded-full border text-[9px] font-extrabold tracking-[0.6px]"
@@ -72,7 +78,8 @@ function ExportOption({
  *
  * Bottom sheet on phones (as on mobile), centered dialog from `sm` up.
  */
-export function ExportBracketModal({ visible, onClose, onSelect }: ExportBracketModalProps) {
+export function ExportBracketModal({ visible, onClose, onSelect, onCsvSelect, includeScheduleOption = true, includeStandingsOption = true }: ExportBracketModalProps) {
+    const { t } = useTranslation('tournament');
     useEffect(() => {
         if (!visible) return;
         const onKey = (e: KeyboardEvent) => {
@@ -94,14 +101,14 @@ export function ExportBracketModal({ visible, onClose, onSelect }: ExportBracket
             className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 animate-fade-in"
             role="dialog"
             aria-modal="true"
-            aria-label="Export PDF"
+            aria-label={t('export.title')}
         >
-            <button type="button" aria-label="Close" className="absolute inset-0 cursor-default" onClick={onClose} />
+            <button type="button" aria-label={i18n.t("common:close")} className="absolute inset-0 cursor-default" onClick={onClose} />
 
             <div
                 className={cn(
                     'relative w-full sm:max-w-md bg-card border-t sm:border border-white/[0.08]',
-                    'rounded-t-[32px] sm:rounded-[32px] px-5 pt-3 pb-6 animate-scale-in',
+                    'rounded-t-[32px] sm:rounded-2xl px-5 pt-3 pb-6 animate-scale-in',
                 )}
             >
                 {/* Grab handle — phone only, where this is a sheet. */}
@@ -112,38 +119,39 @@ export function ExportBracketModal({ visible, onClose, onSelect }: ExportBracket
                         <FileText size={20} />
                     </span>
                     <div className="flex-1 min-w-0">
-                        <h2 className="text-white text-lg font-black truncate">Export PDF</h2>
-                        <p className="text-slate-500 text-xs mt-0.5 truncate">Choose what to include</p>
+                        <h2 className="text-white text-lg font-semibold truncate">{t('export.title')}</h2>
+                        <p className="text-slate-500 text-xs mt-0.5 truncate">{t('export.subtitle')}</p>
                     </div>
                 </div>
 
                 <ExportOption
                     icon={<ListOrdered size={24} />}
-                    title="Standings & bracket"
-                    subtitle="Final tables and the bracket diagram"
+                    title={t('export.standingsBracket')}
+                    subtitle={t('export.standingsBracketSub')}
                     accent="#94A3B8"
                     accentBg="rgba(255,255,255,0.02)"
                     accentBorder="rgba(255,255,255,0.08)"
                     onClick={() => choose(false)}
                 />
 
-                <ExportOption
+                {includeScheduleOption && <ExportOption
                     icon={<CalendarDays size={24} />}
-                    title="With schedule"
-                    subtitle="Adds every round's fixtures, deadlines & results"
+                    title={t('export.withSchedule')}
+                    subtitle={t('export.withScheduleSub')}
                     accent="#10B981"
                     accentBg="rgba(16,185,129,0.06)"
                     accentBorder="rgba(16,185,129,0.22)"
-                    badge="DETAILED"
+                    badge={i18n.t("web:copy.detailed")}
                     onClick={() => choose(true)}
-                />
+                />}
+                {onCsvSelect && (['standings', 'matches'] as const).filter(dataset => dataset !== 'standings' || includeStandingsOption).map(dataset => <ExportOption key={dataset} icon={<FileText size={24} />} title={t(dataset === 'standings' ? 'export.rankingsCsv' : 'export.resultsCsv')} subtitle="CSV" accent="#94A3B8" accentBg="rgba(255,255,255,0.02)" accentBorder="rgba(255,255,255,0.08)" onClick={() => { onClose(); onCsvSelect(dataset); }} />)}
 
                 <button
                     type="button"
                     onClick={onClose}
                     className="w-full h-14 rounded-2xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center mt-1 text-white font-bold text-[15px] hover:bg-white/[0.08] transition-colors"
                 >
-                    Cancel
+                    {t('common:cancel')}
                 </button>
             </div>
         </div>

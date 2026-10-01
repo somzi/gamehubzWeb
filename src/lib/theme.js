@@ -1,14 +1,13 @@
-// Single source of truth for the app palette — ported verbatim from the mobile app
-// (gamehubz-mobile/src/lib/theme.js) so web and mobile can never drift apart.
+// Web palette: quiet graphite surfaces, high-contrast type and an emerald brand accent.
 // tailwind.config.js imports this file for the className tokens; TS/TSX code imports
 // COLORS for the places a class can't reach (inline SVG fills, gradient stops, canvas).
 // Plain JS (no TS) so the tailwind config — which Node loads directly — can require it.
 export const COLORS = {
   // Surfaces
-  background: '#0F172A',
-  backgroundDeep: '#0B1120', // tab bar, chat composer, darkest chrome
-  card: '#131B2E',
-  cardElevated: '#1E293B',
+  background: '#101214',
+  backgroundDeep: '#0B0D0F',
+  card: '#181B1F',
+  cardElevated: '#22262C',
 
   // Text
   foreground: '#F8FAFC',
@@ -20,9 +19,9 @@ export const COLORS = {
   slate700: '#334155',
 
   // Brand / accents
-  primary: '#10B981',
+  primary: '#5DE4AD',
   primaryBright: '#34D399', // active-state emerald (PremiumTabs)
-  primaryForeground: '#0F172A',
+  primaryForeground: '#09241B',
   warning: '#F59E0B', // "needs attention", admin-help
   highlight: '#A78BFA', // highlights / feed accents
   info: '#818CF8', // tournaments accent

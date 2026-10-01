@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -71,6 +73,7 @@ const EMPTY_MEMBERS: HubMemberListItem[] = [];
  *    -divided column.
  */
 export default function HubProfilePage() {
+    useTranslation();
     const { id = '' } = useParams();
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -188,10 +191,10 @@ export default function HubProfilePage() {
                     patchHub({ hasPendingJoinRequest: false, HasPendingJoinRequest: false });
                 } else {
                     const text = await response.text();
-                    setErrorModal({ title: 'Unable to cancel', message: getErrorMessage(text) || 'Failed to cancel join request.' });
+                    setErrorModal({ title: i18n.t("hub:profile.unableToCancel"), message: getErrorMessage(text) || 'Failed to cancel join request.' });
                 }
             } catch (error) {
-                setErrorModal({ title: 'Unable to cancel', message: getErrorMessage(error) });
+                setErrorModal({ title: i18n.t("hub:profile.unableToCancel"), message: getErrorMessage(error) });
             } finally {
                 setIsRequestingJoin(false);
             }
@@ -211,10 +214,10 @@ export default function HubProfilePage() {
                 );
             } else {
                 const text = await response.text();
-                setErrorModal({ title: 'Unable to join', message: getErrorMessage(text) || 'Failed to join hub.' });
+                setErrorModal({ title: i18n.t("hub:profile.unableToJoin"), message: getErrorMessage(text) || i18n.t("hub:profile.joinFailed") });
             }
         } catch (error) {
-            setErrorModal({ title: 'Unable to join', message: getErrorMessage(error) });
+            setErrorModal({ title: i18n.t("hub:profile.unableToJoin"), message: getErrorMessage(error) });
         } finally {
             setIsRequestingJoin(false);
         }
@@ -230,10 +233,10 @@ export default function HubProfilePage() {
                 setShowUnfollowConfirm(false);
             } else {
                 const text = await response.text();
-                setErrorModal({ title: 'Unable to unfollow', message: getErrorMessage(text) || 'Failed to unfollow hub.' });
+                setErrorModal({ title: i18n.t("hub:profile.unableToUnfollow"), message: getErrorMessage(text) || i18n.t("hub:profile.unfollowFailed") });
             }
         } catch (error) {
-            setErrorModal({ title: 'Unable to unfollow', message: getErrorMessage(error) });
+            setErrorModal({ title: i18n.t("hub:profile.unableToUnfollow"), message: getErrorMessage(error) });
         } finally {
             setIsUnfollowing(false);
         }
@@ -251,13 +254,13 @@ export default function HubProfilePage() {
     if (hubQuery.fetchStatus === 'paused' && !hub) {
         return (
             <div>
-                <PageHeader title="Hub" showBack backTo="/hubs" />
+                <PageHeader title={i18n.t("hub:profile.headerHub")} showBack backTo="/hubs" />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
-                    <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center mb-4">
+                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
                         <WifiOff size={28} className="text-warning" />
                     </div>
-                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">You appear to be offline</p>
-                    <p className="text-xs text-slate-600 text-center">This hub will load as soon as the connection is back.</p>
+                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                    <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
                 </div>
             </div>
         );
@@ -266,10 +269,10 @@ export default function HubProfilePage() {
     if (hubQuery.isPending) {
         return (
             <div>
-                <PageHeader title="Hub" showBack backTo="/hubs" />
+                <PageHeader title={i18n.t("hub:profile.headerHub")} showBack backTo="/hubs" />
                 <div className="flex flex-col items-center justify-center py-24">
                     <Loader2 size={32} className="animate-spin text-primary" />
-                    <p className="text-muted-foreground mt-4">Loading hub...</p>
+                    <p className="text-muted-foreground mt-4">{i18n.t("hub:profile.loadingHub")}</p>
                 </div>
             </div>
         );
@@ -278,36 +281,36 @@ export default function HubProfilePage() {
     if (hubQuery.isError || !hub) {
         return (
             <div>
-                <PageHeader title="Hub" showBack backTo="/hubs" />
+                <PageHeader title={i18n.t("hub:profile.headerHub")} showBack backTo="/hubs" />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
                     <AlertCircle size={48} className="text-destructive" />
                     <p className="text-destructive mt-4 text-center font-medium">
-                        {hubQuery.error ? getErrorMessage(hubQuery.error) : 'Hub not found'}
+                        {hubQuery.error ? getErrorMessage(hubQuery.error) : i18n.t("hub:profile.hubNotFound")}
                     </p>
-                    <Button onClick={() => hubQuery.refetch()} className="mt-6">Retry</Button>
+                    <Button onClick={() => hubQuery.refetch()} className="mt-6">{i18n.t("common:retry")}</Button>
                 </div>
             </div>
         );
     }
 
     const hubTabs: PremiumTabItem[] = [
-        { label: 'Overview', value: 'overview', icon: <LayoutGrid size={12} /> },
+        { label: i18n.t("hub:profile.tabOverview"), value: 'overview', icon: <LayoutGrid size={12} /> },
         {
-            label: 'Tournaments', value: 'tournaments', icon: <Trophy size={12} />,
+            label: i18n.t("common:share.statTournaments"), value: 'tournaments', icon: <Trophy size={12} />,
             badge: hubTournamentsCount > 0 ? hubTournamentsCount : undefined,
             badgeTone: 'alert',
         },
         {
-            label: 'Members', value: 'members', icon: <Users size={12} />,
+            label: i18n.t("hub:members.tabMembers"), value: 'members', icon: <Users size={12} />,
             badge: hubJoinCount > 0 ? hubJoinCount : undefined,
             badgeTone: 'alert',
         },
     ];
 
     const tournamentFilterTabs: PremiumTabItem[] = [
-        { label: 'Live', value: 'live', icon: <Radio size={12} />, badge: liveApprovals || undefined, badgeTone: 'alert' },
-        { label: 'Upcoming', value: 'upcoming', icon: <Clock size={12} />, badge: upcomingApprovals || undefined, badgeTone: 'alert' },
-        { label: 'Past', value: 'past', icon: <CheckCircle2 size={12} />, badge: pastApprovals || undefined, badgeTone: 'alert' },
+        { label: i18n.t("hub:profile.tabLive"), value: 'live', icon: <Radio size={12} />, badge: liveApprovals || undefined, badgeTone: 'alert' },
+        { label: i18n.t("hub:profile.tabUpcoming"), value: 'upcoming', icon: <Clock size={12} />, badge: upcomingApprovals || undefined, badgeTone: 'alert' },
+        { label: i18n.t("hub:profile.tabPast"), value: 'past', icon: <CheckCircle2 size={12} />, badge: pastApprovals || undefined, badgeTone: 'alert' },
     ];
 
     // Old backends don't send userHubRole — fall back to the flags we do have.
@@ -320,7 +323,7 @@ export default function HubProfilePage() {
     return (
         <div className="pb-8">
             <PageHeader
-                title="Hub"
+                title={i18n.t("hub:profile.headerHub")}
                 showBack
                 backTo="/hubs"
                 rightElement={
@@ -329,7 +332,7 @@ export default function HubProfilePage() {
                         <button
                             type="button"
                             onClick={handleRefresh}
-                            aria-label="Refresh"
+                            aria-label={i18n.t("web:refresh")}
                             className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors"
                         >
                             <RefreshCw size={18} className={hubQuery.isFetching ? 'animate-spin' : undefined} />
@@ -337,8 +340,8 @@ export default function HubProfilePage() {
                         <button
                             type="button"
                             onClick={() => setShareCardVisible(true)}
-                            aria-label="Share hub"
-                            title="Share hub"
+                            aria-label={i18n.t("hub:profile.shareHub")}
+                            title={i18n.t("hub:profile.shareHub")}
                             className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-foreground hover:bg-white/10 transition-colors"
                         >
                             <Share2 size={18} />
@@ -347,8 +350,8 @@ export default function HubProfilePage() {
                             <button
                                 type="button"
                                 onClick={() => navigate(`/hub/${id}/manage`)}
-                                aria-label="Manage hub"
-                                title="Manage hub"
+                                aria-label={i18n.t("hub:manage.title")}
+                                title={i18n.t("hub:manage.title")}
                                 className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors"
                             >
                                 <Settings size={18} />
@@ -358,7 +361,7 @@ export default function HubProfilePage() {
                 }
             />
 
-            <div className="px-5">
+            <div className="px-5 sm:px-8">
                 <HubHero
                     name={hubName}
                     avatarUrl={hubAvatarUrl}
@@ -373,7 +376,7 @@ export default function HubProfilePage() {
                 />
             </div>
 
-            <div className="px-5 mt-6 mb-5">
+            <div className="px-5 sm:px-8 mt-6 mb-5">
                 <PremiumTabs
                     tabs={hubTabs}
                     activeTab={hubTab}
@@ -386,37 +389,37 @@ export default function HubProfilePage() {
             {hubTab === 'overview' && (
                 // Two columns from lg: General Info and About sit side by side instead of
                 // leaving half the viewport empty.
-                <div className="px-4 pb-12 grid gap-x-4 lg:grid-cols-2 items-start">
+                <div className="px-5 sm:px-8 pb-12 grid gap-6 lg:grid-cols-2 items-start">
                     <CollapsibleCard
                         icon={<Info size={17} />}
                         iconColor="#F59E0B"
-                        title="General Info"
+                        title={i18n.t("hub:profile.generalInfo")}
                         isOpen={isGeneralInfoOpen}
                         onToggle={() => setIsGeneralInfoOpen(!isGeneralInfoOpen)}
                     >
                         <InfoRow
                             icon={<Users size={15} />}
                             iconColor="#818CF8"
-                            label="Members"
+                            label={i18n.t("hub:members.tabMembers")}
                             value={(hub.numberOfUsers ?? hub.NumberOfUsers ?? 0).toLocaleString()}
                         />
                         <InfoRow
                             icon={<Trophy size={15} />}
                             iconColor="#FBBF24"
-                            label="Tournaments"
+                            label={i18n.t("common:share.statTournaments")}
                             value={String(hub.numberOfTournaments ?? hub.NumberOfTournaments ?? 0)}
                         />
                         <InfoRow
                             icon={isPublic ? <Globe size={15} /> : <Lock size={15} />}
                             iconColor={isPublic ? '#34D399' : '#F59E0B'}
-                            label="Access"
+                            label={i18n.t("hub:profile.accessLabel")}
                             value={isPublic ? 'Public' : 'Private'}
                         />
                         {(hub.createdOn || hub.CreatedOn) && (
                             <InfoRow
                                 icon={<Calendar size={15} />}
                                 iconColor="#38BDF8"
-                                label="Established"
+                                label={i18n.t("hub:profile.established")}
                                 value={formatDateSafe(hub.createdOn || hub.CreatedOn)}
                             />
                         )}
@@ -424,7 +427,7 @@ export default function HubProfilePage() {
                             <InfoRow
                                 icon={<UserIcon size={15} />}
                                 iconColor="#94A3B8"
-                                label="Your Role"
+                                label={i18n.t("hub:profile.yourRole")}
                                 value={<HubRoleBadge role={myRole} />}
                             />
                         )}
@@ -432,9 +435,9 @@ export default function HubProfilePage() {
                             <InfoRow
                                 icon={<UserIcon size={15} />}
                                 iconColor="#34D399"
-                                label="Owner"
+                                label={i18n.t("hub:role.owner")}
                                 value={
-                                    <span className="text-[14px] font-black text-emerald-300 text-right line-clamp-2">
+                                    <span className="text-[14px] font-semibold text-emerald-300 text-right line-clamp-2">
                                         {ownerName}
                                     </span>
                                 }
@@ -447,7 +450,7 @@ export default function HubProfilePage() {
                         <CollapsibleCard
                             icon={<FileText size={17} />}
                             iconColor="#FBBF24"
-                            title="About"
+                            title={i18n.t("hub:profile.about")}
                             isOpen={isAboutOpen}
                             onToggle={() => setIsAboutOpen(!isAboutOpen)}
                         >
@@ -463,7 +466,7 @@ export default function HubProfilePage() {
                     {canSeePrivate ? (
                         <>
                             <div className="lg:max-w-xl">
-                                <SocialSearchBar value={memberSearch} onChange={setMemberSearch} placeholder="Search members..." />
+                                <SocialSearchBar value={memberSearch} onChange={setMemberSearch} placeholder={i18n.t("hub:members.searchMembers")} />
                             </div>
 
                             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -503,14 +506,14 @@ export default function HubProfilePage() {
                                         <Users size={24} />
                                     </div>
                                     <p className="text-sm font-semibold text-slate-500">
-                                        {memberSearch ? 'No matches' : 'No members yet'}
+                                        {memberSearch ? i18n.t("hub:profile.noMatches") : i18n.t("hub:profile.noMembersYet")}
                                     </p>
-                                    {memberSearch ? <p className="text-xs text-slate-600 mt-1">Try a different search</p> : null}
+                                    {memberSearch ? <p className="text-xs text-slate-600 mt-1">{i18n.t("hub:profile.tryDifferentSearch")}</p> : null}
                                 </div>
                             )}
                         </>
                     ) : (
-                        <PrivateContent message="Follow this hub to see its members" />
+                        <PrivateContent message={i18n.t("hub:profile.privateMembersHint")} />
                     )}
                 </div>
             )}
@@ -531,7 +534,7 @@ export default function HubProfilePage() {
                             {tournaments.length === 0 && !tournamentsQuery.isFetching ? (
                                 <div className="bg-card rounded-[24px] p-10 border border-white/5 flex flex-col items-center">
                                     <Trophy size={48} className="text-[#1E293B]" />
-                                    <p className="text-slate-600 mt-4 text-center text-sm">No tournaments found</p>
+                                    <p className="text-slate-600 mt-4 text-center text-sm">{i18n.t("hub:profile.noTournamentsFound")}</p>
                                 </div>
                             ) : (
                                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -566,7 +569,7 @@ export default function HubProfilePage() {
                             )}
                         </>
                     ) : (
-                        <PrivateContent message="Follow this hub to see its tournaments and activities" />
+                        <PrivateContent message={i18n.t("hub:profile.privateTournamentsHint")} />
                     )}
                 </div>
             )}
@@ -590,8 +593,8 @@ export default function HubProfilePage() {
                 visible={showUnfollowConfirm}
                 onClose={() => setShowUnfollowConfirm(false)}
                 onConfirm={handleConfirmUnfollow}
-                title="Unfollow Hub"
-                message={`Are you sure you want to unfollow ${hubName}? You will lose access to its private tournaments.`}
+                title={i18n.t("hub:profile.unfollowTitle")}
+                message={i18n.t("hub:profile.unfollowMessage", { name: hubName })}
                 isDestructive
                 isLoading={isUnfollowing}
             />
@@ -602,7 +605,7 @@ export default function HubProfilePage() {
                 type="error"
                 title={errorModal?.title ?? ''}
                 message={errorModal?.message ?? ''}
-                buttonText="Got It"
+                buttonText={i18n.t("hub:list.gotIt")}
             />
         </div>
     );
@@ -610,13 +613,14 @@ export default function HubProfilePage() {
 
 /** The locked panel non-followers see instead of the members / tournaments lists. */
 function PrivateContent({ message }: { message: string }) {
+    useTranslation();
     return (
         <div className="bg-card rounded-2xl border border-white/5 overflow-hidden">
             <div className="py-12 flex flex-col items-center justify-center px-6">
                 <div className="w-16 h-16 rounded-2xl bg-background flex items-center justify-center mb-4 border border-white/5 text-[#334155]">
                     <Lock size={28} />
                 </div>
-                <p className="text-white font-black text-lg text-center">Private Content</p>
+                <p className="text-white font-semibold text-lg text-center">{i18n.t("hub:profile.privateContent")}</p>
                 <p className="text-slate-500 mt-2 text-center text-sm px-6">{message}</p>
             </div>
         </div>

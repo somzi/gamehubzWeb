@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
 
@@ -40,6 +41,16 @@ interface State {
 export class ErrorBoundary extends React.Component<Props, State> {
     state: State = { error: null };
 
+    private onLanguageChanged = () => this.forceUpdate();
+
+    componentDidMount() {
+        i18n.on('languageChanged', this.onLanguageChanged);
+    }
+
+    componentWillUnmount() {
+        i18n.off('languageChanged', this.onLanguageChanged);
+    }
+
     static getDerivedStateFromError(error: Error): State {
         return { error };
     }
@@ -64,7 +75,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
     render() {
         if (!this.state.error) return this.props.children;
 
-        const message = this.state.error.message || 'The app hit an unexpected error.';
+        const message = this.state.error.message || i18n.t("common:app.unexpectedCrash");
         const isApp = this.props.variant !== 'route';
 
         return (
@@ -76,10 +87,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
                         : 'min-h-[60vh] flex flex-col items-center justify-center px-6 py-16'
                 }
             >
-                <div className="w-16 h-16 rounded-3xl bg-destructive/10 flex items-center justify-center mb-4">
+                <div className="w-16 h-16 rounded-2xl bg-destructive/10 flex items-center justify-center mb-4">
                     <AlertTriangle size={28} className="text-destructive" />
                 </div>
-                <p className="text-lg font-black text-foreground mb-2 text-center">Something went wrong</p>
+                <p className="text-lg font-semibold text-foreground mb-2 text-center">{i18n.t("common:app.somethingWentWrong")}</p>
                 <p className="text-xs text-slate-500 text-center mb-6 leading-5 max-w-md break-words">
                     {message}
                 </p>
@@ -89,19 +100,16 @@ export class ErrorBoundary extends React.Component<Props, State> {
                         onClick={this.reset}
                         className="px-6 py-3 rounded-2xl bg-primary/15 border border-primary/30 text-sm font-bold text-primary hover:bg-primary/25 transition-colors"
                     >
-                        Try Again
-                    </button>
+                        {i18n.t("common:app.tryAgain")}{' '}</button>
                     <button
                         type="button"
                         onClick={() => window.location.reload()}
                         className="px-6 py-3 rounded-2xl bg-white/5 border border-white/10 text-sm font-bold text-slate-300 hover:text-foreground transition-colors"
                     >
-                        Reload Page
-                    </button>
+                        {i18n.t("web:copy.reload")}{' '}</button>
                 </div>
                 <p className="text-[10px] text-slate-700 text-center mt-8 leading-4">
-                    If this keeps happening, reload the page or come back in a few minutes.
-                </p>
+                    {i18n.t("web:copy.reloadHint")}{' '}</p>
             </div>
         );
     }

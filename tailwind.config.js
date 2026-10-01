@@ -1,6 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-// Token names are a 1:1 copy of the mobile app's tailwind.config.js so screens can be
-// ported across with their className strings untouched.
+// Semantic tokens shared by the web components.
 import { COLORS } from './src/lib/theme.js';
 
 export default {

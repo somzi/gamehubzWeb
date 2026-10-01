@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 import { apiClient } from './api';
 
 /** Ported from gamehubz-mobile/src/lib/translationApi.ts. */
@@ -38,7 +39,7 @@ export async function translateMessage(text: string, targetLang: string): Promis
         '';
 
     if (!translated) {
-        throw new Error('Translation response did not contain translated text.');
+        throw new Error(i18n.t("common:translationEmpty"));
     }
 
     return translated;

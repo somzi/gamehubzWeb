@@ -8,7 +8,7 @@ export function NavBadge({ count, className }: { count: number; className?: stri
         <span
             className={cn(
                 'min-w-[17px] h-[17px] px-1 rounded-full bg-destructive border-2 border-background-deep',
-                'flex items-center justify-center text-white text-[10px] font-black leading-none',
+                'flex items-center justify-center text-white text-[10px] font-semibold leading-none',
                 className,
             )}
         >

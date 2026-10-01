@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -17,6 +19,9 @@ import type {
  * Web port of gamehubz-mobile/src/context/BadgesContext.tsx. Same queries and the same
  * SignalR user hub; the mobile AppState listener becomes a `visibilitychange` listener.
  */
+import { acceptHubSummary, NOTIFICATIONS_KEY, NOTIFICATION_SUMMARY_KEY } from '../lib/notificationsApi';
+import type { NotificationSummary } from '../types/notifications';
+
 const EMPTY_BADGES: BadgeCounts = {
     friendRequests: 0,
     unreadDirectMessages: 0,
@@ -59,17 +64,18 @@ const BadgesContext = createContext<BadgesContextType | undefined>(undefined);
 
 async function fetchBadges(): Promise<BadgeCounts> {
     const res = await authenticatedFetch(ENDPOINTS.GET_BADGES);
-    if (!res.ok) throw new Error('Failed to load badges');
+    if (!res.ok) throw new Error(i18n.t("common:app.loadBadgesFailed"));
     return (await res.json()) as BadgeCounts;
 }
 
 async function fetchApprovals(): Promise<ApprovalsBreakdown> {
     const res = await authenticatedFetch(ENDPOINTS.GET_BADGE_APPROVALS);
-    if (!res.ok) throw new Error('Failed to load approvals');
+    if (!res.ok) throw new Error(i18n.t("common:app.loadApprovalsFailed"));
     return (await res.json()) as ApprovalsBreakdown;
 }
 
 export function BadgesProvider({ children }: { children: ReactNode }) {
+    useTranslation();
     const { isAuthenticated, user } = useAuth();
     const queryClient = useQueryClient();
 
@@ -93,6 +99,8 @@ export function BadgesProvider({ children }: { children: ReactNode }) {
 
     const refresh = useCallback(() => {
         queryClient.invalidateQueries({ queryKey: BADGES_QUERY_KEY });
+        queryClient.invalidateQueries({ queryKey: NOTIFICATION_SUMMARY_KEY });
+        queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
         queryClient.invalidateQueries({ queryKey: APPROVALS_QUERY_KEY });
     }, [queryClient]);
 
@@ -171,6 +179,12 @@ export function BadgesProvider({ children }: { children: ReactNode }) {
             })
             .configureLogging(LogLevel.Warning)
             .build();
+
+        connection.on('NotificationsUpdated', (next: NotificationSummary) => {
+            if (!active || !next || !acceptHubSummary(next)) return;
+            queryClient.setQueryData(NOTIFICATION_SUMMARY_KEY, next);
+            queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+        });
 
         connection.on('BadgesUpdated', (dto: BadgeCounts) => {
             if (!active || !dto) return;

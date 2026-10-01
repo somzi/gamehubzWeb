@@ -1,3 +1,4 @@
+import { updateServerClockFromDateHeader } from './serverClock';
 // Environment configuration
 //
 // Ported from gamehubz-mobile/src/lib/api.ts. The ENDPOINTS map below is a verbatim copy —
@@ -23,6 +24,7 @@ export const ENDPOINTS = {
     GET_TOURNAMENT_STRUCTURE_V3: (id: string) => `${API_BASE_URL}/api/tournament/${id}/structure/v3`,
     UPDATE_PROFILE: `${API_BASE_URL}/api/user/update`,
     GET_PLAYER_STATS: (id: string) => `${API_BASE_URL}/api/UserProfile/v2/${id}/stats`,
+    GET_HEAD_TO_HEAD: (id: string, opponentId: string) => `${API_BASE_URL}/api/UserProfile/${id}/head-to-head/${opponentId}`,
     USER_SOCIAL: `${API_BASE_URL}/api/UserSocial`,
     GET_USER_INFO: (id: string) => `${API_BASE_URL}/api/UserProfile/${id}/info`,
     // Discord bot account link (OAuth runs fully on the backend; the app just opens authorizeUrl).
@@ -36,14 +38,25 @@ export const ENDPOINTS = {
     GET_PROFILE_TOURNAMENTS: (userId: string, pageNumber: number = 0) => `${API_BASE_URL}/api/UserProfile/${userId}/tournaments?pageNumber=${pageNumber}`,
     GET_PROFILE_MATCHES: (userId: string, pageNumber: number = 0) => `${API_BASE_URL}/api/UserProfile/${userId}/matches?pageNumber=${pageNumber}`,
     CREATE_TOURNAMENT: `${API_BASE_URL}/api/tournament`,
-    GET_USER_TOURNAMENTS: (userId: string, status: number, page: number, pageSize: number = 10) =>
-        `${API_BASE_URL}/api/User/${userId}/tournaments?Status=${status}&Page=${page}&PageSize=${pageSize}`,
+    // v2 of the tournaments feed: same payload as v1 plus tournaments waiting for a scheduled
+    // registration opening in the "open" tab. They come back as status 0 with registrationOpensAt
+    // set and are rendered as "Opens …" with no join — v1 omits them precisely so already-shipped
+    // builds can't offer a Join the server rejects, which is why it stays live on the server.
+    GET_USER_TOURNAMENTS_V2: (userId: string, status: number, page: number, pageSize: number = 10) =>
+        `${API_BASE_URL}/api/User/${userId}/tournaments/v2?Status=${status}&Page=${page}&PageSize=${pageSize}`,
     GET_TOURNAMENT: (id: string) => `${API_BASE_URL}/api/tournament/${id}`,
     GET_TOURNAMENT_OVERVIEW: (id: string) => `${API_BASE_URL}/api/tournament/${id}/overview`,
     GET_TOURNAMENT_OVERVIEW_V2: (id: string) => `${API_BASE_URL}/api/tournament/${id}/overview/v2`,
     // v3: same as v2 plus HasUserRegistered so the client can render the Join / Registered state
     // without firing a second CHECK_REGISTRATION request on open.
     GET_TOURNAMENT_OVERVIEW_V3: (id: string) => `${API_BASE_URL}/api/tournament/${id}/overview/v3`,
+    // Private (invite-only) tournaments. POST { code } → the same payload as overview v3, so the
+    // join sheet can preview the tournament before sending the player into it. The code rides in
+    // the body to keep it out of URLs; the server rate-limits misses per account.
+    RESOLVE_JOIN_CODE: `${API_BASE_URL}/api/tournament/join-code`,
+    // Managers only: the private tournament's code, and a fresh one when it has leaked.
+    GET_TOURNAMENT_JOIN_CODE: (id: string) => `${API_BASE_URL}/api/tournament/${id}/join-code`,
+    REGENERATE_TOURNAMENT_JOIN_CODE: (id: string) => `${API_BASE_URL}/api/tournament/${id}/join-code/regenerate`,
     REGISTER_TOURNAMENT: `${API_BASE_URL}/api/tournamentRegistration`,
     REGISTER_TEAM_IN_TOURNAMENT: (tournamentId: string, teamId: string) => `${API_BASE_URL}/api/tournamentRegistration/tournament/${tournamentId}/team/${teamId}/register`,
     GET_PENDING_REGISTRATIONS: (tournamentId: string) => `${API_BASE_URL}/api/tournamentRegistration/tournament/${tournamentId}/pending`,
@@ -72,11 +85,18 @@ export const ENDPOINTS = {
     // Admin-only: manually swap two first-round teams' bracket positions (re-seed).
     SWAP_BRACKET: (id: string) => `${API_BASE_URL}/api/tournament/${id}/bracket/swap`,
     REPORT_MATCH_RESULT: `${API_BASE_URL}/api/tournament/matchResult`,
+    // v2 reports the whole best-of series game by game. The server derives the headline score and
+    // the winner from the games, and can park a level knockout series in TieBreakRequired — neither
+    // of which v1 can express, so every series match goes through here.
+    REPORT_MATCH_SERIES_RESULT: `${API_BASE_URL}/api/tournament/v2/matchResult`,
     APPROVE_MATCH_RESULT: `${API_BASE_URL}/api/tournament/matchResult/approve`,
     REJECT_MATCH_RESULT: `${API_BASE_URL}/api/tournament/matchResult/reject`,
     REVERT_MATCH_RESULT: `${API_BASE_URL}/api/tournament/matchResult/revert`,
     CASCADE_REVERT_PREVIEW: `${API_BASE_URL}/api/tournament/matchResult/cascadePreview`,
     DOUBLE_WALKOVER: `${API_BASE_URL}/api/tournament/matchResult/doubleWalkover`,
+    // Bulk sibling of the above: closes every still-unplayed fixture of ONE round (scoped to its
+    // stage) as a double walkover, so a passed deadline doesn't have to be cleared match by match.
+    ROUND_WALKOVER: `${API_BASE_URL}/api/tournament/matchResult/roundWalkover`,
     GET_HUB_TOURNAMENTS: (hubId: string, status: number, page: number, pageSize: number = 10) =>
         `${API_BASE_URL}/api/Hub/${hubId}/tournaments?Status=${status}&Page=${page}&PageSize=${pageSize}`,
     FOLLOW_HUB: `${API_BASE_URL}/api/userHub`,
@@ -95,6 +115,9 @@ export const ENDPOINTS = {
     DELETE_HUB_SOCIAL: (id: string) => `${API_BASE_URL}/api/HubSocial/${id}`,
     UPDATE_TOURNAMENT: `${API_BASE_URL}/api/tournament/update`,
     SET_ROUND_SCHEDULE: (id: string) => `${API_BASE_URL}/api/tournament/${id}/roundSchedule`,
+    // Per-round best-of, the format sibling of SET_ROUND_SCHEDULE. Matches already reported keep
+    // the format they were played under; the response says how many were skipped for that reason.
+    SET_ROUND_BEST_OF: (id: string) => `${API_BASE_URL}/api/tournament/${id}/roundBestOf`,
     CANCEL_TOURNAMENT: (id: string) => `${API_BASE_URL}/api/tournament/${id}/cancel`,
     HARD_DELETE_TOURNAMENT: (id: string) => `${API_BASE_URL}/api/tournament/${id}/hardDelete`,
     OPEN_REGISTRATION: (id: string) => `${API_BASE_URL}/api/tournament/${id}/openRegistration`,
@@ -104,6 +127,9 @@ export const ENDPOINTS = {
     CHANGE_HUB_MEMBER_ROLE: (hubId: string, userId: string) => `${API_BASE_URL}/api/Hub/${hubId}/members/${userId}`,
     REMOVE_HUB_MEMBER: (hubId: string, userId: string) => `${API_BASE_URL}/api/Hub/${hubId}/members/${userId}`,
     BAN_HUB_MEMBER: (hubId: string, userId: string) => `${API_BASE_URL}/api/Hub/${hubId}/members/${userId}/ban`,
+    // Owner-only. Body: { userId }. The target becomes Owner, the caller becomes Admin — from then
+    // on only the new owner can transfer it back.
+    TRANSFER_HUB_OWNERSHIP: (hubId: string) => `${API_BASE_URL}/api/Hub/${hubId}/transferOwnership`,
     GET_HUB_BANS: (hubId: string) => `${API_BASE_URL}/api/Hub/${hubId}/bans`,
     UNBAN_HUB_MEMBER: (hubId: string, userId: string) => `${API_BASE_URL}/api/Hub/${hubId}/bans/${userId}`,
     REQUEST_HUB_VERIFICATION: (hubId: string) => `${API_BASE_URL}/api/Hub/${hubId}/verification-request`,
@@ -128,6 +154,11 @@ export const ENDPOINTS = {
     },
     POST_MATCH_COMMENT: (matchId: string) => `${API_BASE_URL}/api/MatchChat/${matchId}`,
     MARK_MATCH_CHAT_READ: (matchId: string) => `${API_BASE_URL}/api/MatchChat/${matchId}/read`,
+    // Per-thread mute: GET reads the caller's flag, PUT { muted } sets it. Muting stops push,
+    // Discord DMs and the aggregate badge for that match; the thread stays in the inbox.
+    MATCH_CHAT_MUTED: (matchId: string) => `${API_BASE_URL}/api/MatchChat/${matchId}/mute`,
+    // Per-user notification switches (GET / PUT). Today: moderatedChatNotifications.
+    NOTIFICATION_SETTINGS: `${API_BASE_URL}/api/userProfile/notification-settings`,
     UPLOAD_AVATAR: `${API_BASE_URL}/api/userProfile/avatar`,
     UPLOAD_HUB_AVATAR: (id: string) => `${API_BASE_URL}/api/hub/${id}/avatar`,
     DELETE_HUB: (id: string) => `${API_BASE_URL}/api/hub/${id}`,
@@ -143,8 +174,31 @@ export const ENDPOINTS = {
     // tournaments. Omitted by default so the URL stays identical to the legacy call.
     EXPORT_BRACKET_PDF: (id: string, includeSchedule = false) =>
         `${API_BASE_URL}/api/tournament/${id}/export/pdf${includeSchedule ? '?includeSchedule=true' : ''}`,
+    // Flat CSV for spreadsheets / scripted ingest. 'standings' = the rankings tables,
+    // 'matches' = every fixture with its result. One table per file, so the two are
+    // separate downloads rather than one mixed-schema file.
+    EXPORT_TOURNAMENT_CSV: (id: string, dataset: 'standings' | 'matches') =>
+        `${API_BASE_URL}/api/tournament/${id}/export/csv?dataset=${dataset}`,
     PUSH_TOKEN: `${API_BASE_URL}/api/user/push-token`,
+    // Stored on the profile because push notifications and e-mails are written in the
+    // RECIPIENT's language, long after the request that triggered them.
+    SET_LANGUAGE: `${API_BASE_URL}/api/user/language`,
     SET_MATCH_SCHEDULED: (matchId: string) => `${API_BASE_URL}/api/match/${matchId}/schedule`,
+    // Organizer-only undo of a confirmed kick-off: clears the time AND both sides' offered
+    // hours, so the match goes back to Pending instead of instantly re-confirming the old overlap.
+    CLEAR_MATCH_SCHEDULE: (matchId: string) => `${API_BASE_URL}/api/match/${matchId}/schedule/clear`,
+    // Ready check: "I'm here" for the caller's side of a scheduled match. Idempotent — the server
+    // keeps the first stamp — and answers with the whole check-in state of the match.
+    MATCH_CHECK_IN: (matchId: string) => `${API_BASE_URL}/api/match/${matchId}/checkin`,
+
+    // ─── Result verification ────────────────────────────────────────────
+    // Biometric proof from a registered phone + the recording of the final score, bound into one
+    // server record (see lib/resultVerification). The device key is returned by REGISTER only.
+    VERIFICATION_REGISTER_DEVICE: `${API_BASE_URL}/api/match/verification/device`,
+    VERIFICATION_PANEL: (matchId: string) => `${API_BASE_URL}/api/match/${matchId}/verification`,
+    VERIFICATION_START: (matchId: string) => `${API_BASE_URL}/api/match/${matchId}/verification/start`,
+    VERIFICATION_BIOMETRIC: (verificationId: string) => `${API_BASE_URL}/api/match/verification/${verificationId}/biometric`,
+    VERIFICATION_EVIDENCE: (verificationId: string) => `${API_BASE_URL}/api/match/verification/${verificationId}/evidence`,
 
     // ─── Match streaming ────────────────────────────────────────────────
     GET_MATCH_STREAM: (matchId: string) => `${API_BASE_URL}/api/match/${matchId}/stream`,
@@ -191,6 +245,18 @@ export const ENDPOINTS = {
     GET_BADGES: `${API_BASE_URL}/api/v2/badges`,
     GET_BADGE_APPROVALS: `${API_BASE_URL}/api/v2/badges/approvals`,
 
+    // ─── Notification inbox ─────────────────────────────────────────────
+    GET_NOTIFICATIONS: (filter: string, before?: string | null, take: number = 30) =>
+        `${API_BASE_URL}/api/v2/notifications?take=${take}${filter !== 'all' ? `&category=${filter}` : ''}${before ? `&before=${encodeURIComponent(before)}` : ''}`,
+    GET_NOTIFICATION_SUMMARY: `${API_BASE_URL}/api/v2/notifications/summary`,
+    MARK_NOTIFICATIONS_SEEN: `${API_BASE_URL}/api/v2/notifications/seen`,
+    MARK_NOTIFICATION_READ: (id: string) => `${API_BASE_URL}/api/v2/notifications/${id}/read`,
+    MARK_ALL_NOTIFICATIONS_READ: (filter: string = 'all') =>
+        `${API_BASE_URL}/api/v2/notifications/read-all${filter !== 'all' ? `?category=${filter}` : ''}`,
+
+    // ─── Client diagnostics ─────────────────────────────────────────────
+    REPORT_EMERGENCY_LAUNCH: `${API_BASE_URL}/api/v2/diagnostics/emergency-launch`,
+
     // ─── SignalR hub URLs ───────────────────────────────────────────────
     SIGNALR_DM_HUB: `${API_BASE_URL}/hubs/dm`,
     SIGNALR_USER_HUB: `${API_BASE_URL}/hubs/user`,
@@ -198,6 +264,7 @@ export const ENDPOINTS = {
 
 import axios from 'axios';
 import { getItem, removeItem, setItem, STORAGE_KEYS } from './storage';
+import i18n, { getRequestLanguage } from '../i18n';
 
 // Sent on every request so server-side ErrorLog rows record which app build/platform hit
 // the bug — set once at startup.
@@ -229,6 +296,8 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use((config) => {
     config.headers['X-App-Version'] = APP_VERSION;
     config.headers['X-Platform'] = APP_PLATFORM;
+    // Server-rendered text (validation messages, error strings) comes back in this language.
+    config.headers['Language'] = getRequestLanguage();
     // Prefer the in-memory token; it's kept current on bootstrap, login and refresh.
     // localStorage is only consulted as a cold-start fallback before AuthContext has
     // populated authToken (e.g. a request fired from a module-level effect).
@@ -262,7 +331,7 @@ const processQueue = (error: any, token: string | null = null) => {
 async function doRefresh(): Promise<string> {
     const refreshToken = getItem(STORAGE_KEYS.refreshToken);
     const accessToken = getItem(STORAGE_KEYS.accessToken);
-    if (!refreshToken || !accessToken) throw new Error('Refresh failed');
+    if (!refreshToken || !accessToken) throw new Error(i18n.t("web:copy.refreshFailed"));
 
     const refreshResponse = await axios.post(`${API_BASE_URL}/api/Auth/refreshtoken`, {
         AccessToken: accessToken,
@@ -272,7 +341,7 @@ async function doRefresh(): Promise<string> {
     const data = refreshResponse.data;
     const newAccess = data?.accessToken?.token || data?.accessToken || data?.AccessToken;
     const newRefresh = data?.refreshToken || data?.RefreshToken;
-    if (!newAccess || !newRefresh) throw new Error('Refresh failed');
+    if (!newAccess || !newRefresh) throw new Error(i18n.t("web:copy.refreshFailed"));
 
     setItem(STORAGE_KEYS.accessToken, newAccess);
     setItem(STORAGE_KEYS.refreshToken, newRefresh);
@@ -280,7 +349,7 @@ async function doRefresh(): Promise<string> {
     return newAccess;
 }
 
-apiClient.interceptors.response.use((response) => response, async (error) => {
+apiClient.interceptors.response.use((response) => { updateServerClockFromDateHeader(response.headers.date); return response; }, async (error) => {
     const originalRequest = error.config;
 
     if (error.response?.status === 401 && !originalRequest._retry) {
@@ -344,6 +413,9 @@ export const authenticatedFetch = async (url: string, options: RequestInit = {})
                 delete h['Content-Type'];
                 h['X-App-Version'] = APP_VERSION;
                 h['X-Platform'] = APP_PLATFORM;
+                // This path bypasses the axios interceptor (raw fetch, for the FormData
+                // boundary), so every header the interceptor sets has to be repeated here.
+                h['Language'] = getRequestLanguage();
                 if (token) h['Authorization'] = `Bearer ${token}`;
                 return h;
             };
@@ -386,9 +458,9 @@ export const authenticatedFetch = async (url: string, options: RequestInit = {})
             }
 
             if (!fetchResponse.ok) {
-                const errText = await fetchResponse.text().catch(() => 'Upload failed');
+                const errText = await fetchResponse.text().catch(() => i18n.t("hub:manage.uploadFailed"));
                 // Never surface the raw error body (stack trace / JSON) to the UI.
-                const friendly = getApiErrorMessage(errText, 'Upload failed');
+                const friendly = getApiErrorMessage(errText, i18n.t("hub:manage.uploadFailed"));
                 return {
                     ok: false,
                     status: fetchResponse.status,
@@ -436,13 +508,13 @@ export const authenticatedFetch = async (url: string, options: RequestInit = {})
         // Surface a clean, human message (+ support reference) — never the raw response
         // body. The backend no longer ships stack traces, and we never dump JSON at the user.
         const friendly = response
-            ? getApiErrorMessage(response.data, error.message || 'API Error')
-            : (error.message || 'Network error');
+            ? getApiErrorMessage(response.data, i18n.t("common:error"))
+            : i18n.t("common:app.networkError");
         return {
             ok: false,
             status: response ? response.status : 500,
             statusText: response ? response.statusText : error.message,
-            json: async () => { throw new Error(friendly); },
+            json: async () => ({ message: friendly, ...(response?.data?.errorCode || response?.data?.ErrorCode ? { errorCode: response.data.errorCode ?? response.data.ErrorCode } : {}) }),
             text: async () => friendly,
         } as unknown as Response;
     }
@@ -452,7 +524,7 @@ export const authenticatedFetch = async (url: string, options: RequestInit = {})
  * Extract a human-readable error message from an API error
  */
 export function getErrorMessage(error: any): string {
-    if (!error) return 'An unexpected error occurred';
+    if (!error) return i18n.t('common:unexpectedError');
 
     // If it's a string, try to parse it as JSON first
     if (typeof error === 'string') {
@@ -471,7 +543,7 @@ export function getErrorMessage(error: any): string {
     if (axios.isAxiosError(error)) {
         const data = error.response?.data;
         if (data) return getErrorMessage(data);
-        return error.message;
+        return i18n.t(error.response ? 'common:unexpectedError' : 'common:app.networkError');
     }
 
     // Handle generic Error objects
@@ -554,7 +626,8 @@ function extractErrorId(data: any): string | null {
  * message only — never a stack trace or raw JSON — with the support reference appended
  * when the server provides one.
  */
-export function getApiErrorMessage(data: any, fallback = 'An unexpected error occurred'): string {
+export function getApiErrorMessage(data: any, fallback?: string): string {
+    fallback = fallback ?? i18n.t('common:unexpectedError');
     let message: string;
     try { message = getErrorMessage(data); } catch { message = fallback; }
 

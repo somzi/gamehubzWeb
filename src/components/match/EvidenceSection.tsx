@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp, Images, Plus } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -35,12 +36,13 @@ export function EvidenceSection({
     children,
     className,
 }: EvidenceSectionProps) {
+    const { t } = useTranslation('match');
     // Collapsed-state recap: what's here, or — when there's nothing — what it's for.
     const summary = pendingCount > 0
-        ? `${pendingCount} ready to upload`
+        ? t('evidence.readyToUpload', { count: pendingCount })
         : uploadedCount > 0
-            ? `${uploadedCount} screenshot${uploadedCount === 1 ? '' : 's'} attached`
-            : 'Add screenshots of the result';
+            ? t('evidence.attached', { count: uploadedCount })
+            : t('evidence.addScreenshots');
 
     return (
         <div className={cn('rounded-[20px] bg-card/60 border border-white/[0.05] overflow-hidden', className)}>
@@ -56,9 +58,9 @@ export function EvidenceSection({
                     </span>
                     <span className="flex-1 min-w-0 mr-1">
                         <span className="flex flex-row items-center gap-2">
-                            <span className="text-[11px] font-black text-white uppercase tracking-[2px]">Evidence</span>
+                            <span className="text-[11px] font-semibold text-white uppercase tracking-[2px]">{t('evidence.evidence')}</span>
                             {uploadedCount > 0 && (
-                                <span className="bg-white/[0.06] px-2 py-0.5 rounded-full text-[9px] font-black text-slate-400">
+                                <span className="bg-white/[0.06] px-2 py-0.5 rounded-full text-[9px] font-semibold text-slate-400">
                                     {uploadedCount}
                                 </span>
                             )}
@@ -81,13 +83,13 @@ export function EvidenceSection({
                         className="shrink-0 flex flex-row items-center bg-primary/10 border border-primary/20 px-2.5 py-1.5 rounded-xl hover:bg-primary/20 transition-colors"
                     >
                         <Plus size={14} className="text-primary" />
-                        <span className="text-[10px] font-black text-primary ml-1 uppercase tracking-wider">Add</span>
+                        <span className="text-[10px] font-semibold text-primary ml-1 uppercase tracking-wider">{t('evidence.add')}</span>
                     </button>
                 )}
                 <button
                     type="button"
                     onClick={() => onToggle(!open)}
-                    aria-label={open ? 'Collapse evidence' : 'Expand evidence'}
+                    aria-label={t('evidence.evidence')}
                     className="shrink-0 text-slate-600 hover:text-slate-400 transition-colors"
                 >
                     {open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}

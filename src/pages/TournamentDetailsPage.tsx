@@ -1,5 +1,10 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
+import type { RoundFormatChange } from '../components/modals/RoundScheduleModal';
+import { JoinByCodeModal } from '../components/modals/JoinByCodeModal';
+import { isRejectedTournamentJoinCode } from '../lib/tournamentJoinCode';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
     AlertCircle,
@@ -131,6 +136,7 @@ function toModalStatus(status?: number | null): MatchStatus {
  * / round-schedule modals, the admin-help and result-approval inboxes, and the match modal.
  */
 export default function TournamentDetailsPage() {
+    useTranslation();
     const { id = '' } = useParams();
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -156,6 +162,20 @@ export default function TournamentDetailsPage() {
         message: string;
     }>({ type: 'success', title: '', message: '' });
 
+    const location = useLocation();
+    const [inviteCode, setInviteCode] = useState<string | null>(() => {
+        const code = new URLSearchParams(location.search).get('code') ?? location.state?.joinCode;
+        return typeof code === 'string' && /^\d{6}$/.test(code) ? code : null;
+    });
+    const inviteTarget = useRef(id);
+    useEffect(() => {
+        const incoming = new URLSearchParams(location.search).get('code') ?? location.state?.joinCode;
+        if (inviteTarget.current !== id || incoming != null) {
+            setInviteCode(typeof incoming === 'string' && /^\d{6}$/.test(incoming) ? incoming : null);
+            inviteTarget.current = id;
+        }
+    }, [id, location.search, location.state]);
+    const [codeAction, setCodeAction] = useState<null | { teamId?: string; requiresApproval?: boolean }>(null);
     const [showTeamRegistration, setShowTeamRegistration] = useState(false);
     // Participant hand-over (a member takes an entrant's spot). Non-null target = sheet open.
     const [participantSwapTarget, setParticipantSwapTarget] = useState<{
@@ -223,7 +243,7 @@ export default function TournamentDetailsPage() {
     const overviewQuery = useTournamentOverview(id);
     const tournament = overviewQuery.data;
 
-    useDocumentTitle(tournament?.name || 'Tournament');
+    useDocumentTitle(tournament?.name || i18n.t("tournament:details.headerTournament"));
 
     // The bracket structure also reports canManage / requireResultApproval, so it's fetched as soon
     // as an organizer-relevant tab is open — not just the bracket tab. The mobile screen gets the
@@ -296,40 +316,48 @@ export default function TournamentDetailsPage() {
     }, [queryClient]);
 
     // ─── Actions ─────────────────────────────────────────────────────────
-    const handleJoin = async () => {
+    const handleJoin = async (codeOverride?: string) => {
         if (!id || !user?.id) return;
+        const joinCode = codeOverride ?? inviteCode;
+        if (tournament?.isPrivate && !joinCode && !canManage) { setCodeAction({}); return; }
         setIsRegistering(true);
         try {
             const response = await authenticatedFetch(ENDPOINTS.REGISTER_TOURNAMENT, {
                 method: 'POST',
-                body: JSON.stringify({ TournamentId: id, UserId: user.id, Status: 0 }),
+                body: JSON.stringify({ TournamentId: id, UserId: user.id, Status: 0, ...(joinCode ? { JoinCode: joinCode } : {}) }),
             });
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.message || 'Failed to join tournament');
+                if (isRejectedTournamentJoinCode(errorData)) { setInviteCode(null); if (!codeOverride) { setCodeAction({}); return; } }
+                throw new Error(errorData.message || i18n.t("tournament:details.joinFailed"));
             }
-            showResult('success', 'Congratulations!', 'Successfully registered to the tournament!');
+            showResult('success', i18n.t("tournament:details.congratulations"), i18n.t("tournament:details.registeredSuccess"));
             invalidate(tournamentKeys.overview(id));
         } catch (err: any) {
-            showResult('error', 'Join Failed', getErrorMessage(err));
+            if (codeOverride) throw err;
+            showResult('error', i18n.t("tournament:details.joinFailedTitle"), getErrorMessage(err));
         } finally {
             setIsRegistering(false);
         }
     };
 
-    const handleJoinTeam = async (teamId: string, requiresTeamApproval?: boolean) => {
+    const handleJoinTeam = async (teamId: string, requiresTeamApproval?: boolean, codeOverride?: string) => {
+        const joinCode = codeOverride ?? inviteCode;
+        if (tournament?.isPrivate && !joinCode && !canManage) { setCodeAction({ teamId, requiresApproval: requiresTeamApproval }); return; }
         setJoiningTeamId(teamId);
         try {
             if (requiresTeamApproval) {
-                await requestJoinTeam(teamId);
-                showResult('success', 'Request Sent', 'Your join request was sent to the team captain!');
+                await requestJoinTeam(teamId, joinCode);
+                showResult('success', i18n.t("tournament:details.requestSent"), i18n.t("tournament:details.requestSentMessage"));
             } else {
-                await joinTeam(teamId);
-                showResult('success', 'Success!', 'You have successfully joined the team!');
+                await joinTeam(teamId, joinCode);
+                showResult('success', i18n.t("tournament:details.successExclaim"), i18n.t("tournament:details.joinedTeam"));
             }
             invalidate(tournamentKeys.overview(id), tournamentKeys.teams(id), tournamentKeys.openTeams(id));
         } catch (err: unknown) {
-            showResult('error', requiresTeamApproval ? 'Request Failed' : 'Join Failed', getErrorMessage(err));
+            if (isRejectedTournamentJoinCode(err)) { setInviteCode(null); if (!codeOverride) { setCodeAction({ teamId, requiresApproval: requiresTeamApproval }); return; } }
+            if (codeOverride) throw err;
+            showResult('error', requiresTeamApproval ? i18n.t("tournament:details.requestFailed") : i18n.t("tournament:details.joinFailedTitle"), getErrorMessage(err));
         } finally {
             setJoiningTeamId(null);
         }
@@ -341,10 +369,10 @@ export default function TournamentDetailsPage() {
         try {
             const response = await authenticatedFetch(ENDPOINTS.CLOSE_REGISTRATION(id), { method: 'POST' });
             if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
-            showResult('success', 'Success', 'Registration closed successfully!');
+            showResult('success', i18n.t("common:success"), i18n.t("tournament:details.registrationClosed"));
             invalidate(tournamentKeys.overview(id));
         } catch (err: any) {
-            showResult('error', 'Error', getErrorMessage(err));
+            showResult('error', i18n.t("common:error"), getErrorMessage(err));
         } finally {
             setIsRegistrationBusy(false);
         }
@@ -356,10 +384,10 @@ export default function TournamentDetailsPage() {
         try {
             const response = await authenticatedFetch(ENDPOINTS.OPEN_REGISTRATION(id), { method: 'POST' });
             if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
-            showResult('success', 'Success', 'Registration opened successfully!');
+            showResult('success', i18n.t("common:success"), i18n.t("tournament:details.registrationOpened"));
             invalidate(tournamentKeys.overview(id));
         } catch (err: any) {
-            showResult('error', 'Error', getErrorMessage(err));
+            showResult('error', i18n.t("common:error"), getErrorMessage(err));
         } finally {
             setIsRegistrationBusy(false);
         }
@@ -374,7 +402,7 @@ export default function TournamentDetailsPage() {
                 body: JSON.stringify(registrationId),
             });
             if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
-            showResult('success', 'Approved', 'Registration approved!');
+            showResult('success', i18n.t("tournament:details.approvedTitle"), i18n.t("tournament:details.approvedMessage"));
             invalidate(
                 tournamentKeys.pendingRegistrations(id),
                 tournamentKeys.participants(id),
@@ -383,7 +411,7 @@ export default function TournamentDetailsPage() {
             );
             refreshBadges();
         } catch (err: any) {
-            showResult('error', 'Error', getErrorMessage(err));
+            showResult('error', i18n.t("common:error"), getErrorMessage(err));
         } finally {
             setProcessingId(null);
         }
@@ -397,11 +425,11 @@ export default function TournamentDetailsPage() {
                 body: JSON.stringify(registrationId),
             });
             if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
-            showResult('success', 'Rejected', 'Registration rejected.');
+            showResult('success', i18n.t("tournament:details.rejectedTitle"), i18n.t("tournament:details.rejectedMessage"));
             invalidate(tournamentKeys.pendingRegistrations(id));
             refreshBadges();
         } catch (err: any) {
-            showResult('error', 'Error', getErrorMessage(err));
+            showResult('error', i18n.t("common:error"), getErrorMessage(err));
         } finally {
             setProcessingId(null);
         }
@@ -433,7 +461,7 @@ export default function TournamentDetailsPage() {
                 body: JSON.stringify(ids),
             });
             if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
-            showResult('success', 'Success', 'All registrations approved!');
+            showResult('success', i18n.t("common:success"), i18n.t("tournament:details.allApproved"));
             invalidate(
                 tournamentKeys.pendingRegistrations(id),
                 tournamentKeys.participants(id),
@@ -442,7 +470,7 @@ export default function TournamentDetailsPage() {
             );
             refreshBadges();
         } catch (err: any) {
-            showResult('error', 'Error', getErrorMessage(err));
+            showResult('error', i18n.t("common:error"), getErrorMessage(err));
         } finally {
             setProcessingId(null);
         }
@@ -458,10 +486,10 @@ export default function TournamentDetailsPage() {
                 method: 'POST',
             });
             if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
-            showResult('success', 'Success', 'Participant removed successfully!');
+            showResult('success', i18n.t("common:success"), i18n.t("tournament:details.participantRemoved"));
             invalidate(tournamentKeys.participants(id), tournamentKeys.overview(id));
         } catch (err: any) {
-            showResult('error', 'Error', getErrorMessage(err));
+            showResult('error', i18n.t("common:error"), getErrorMessage(err));
         } finally {
             setProcessingId(null);
             setRemoveParticipantTarget(null);
@@ -474,11 +502,11 @@ export default function TournamentDetailsPage() {
             const response = await authenticatedFetch(ENDPOINTS.REMOVE_TEAM_FROM_TOURNAMENT(id, teamId), {
                 method: 'POST',
             });
-            if (!response.ok) throw new Error(await response.text().catch(() => 'Failed to remove team'));
-            showResult('success', 'Team Removed', `${teamName} has been removed from the tournament.`);
+            if (!response.ok) throw new Error(await response.text().catch(() => i18n.t("tournament:details.removeTeamFailed")));
+            showResult('success', i18n.t("tournament:details.teamRemovedTitle"), i18n.t("tournament:details.teamRemovedMessage", { teamName: teamName }));
             invalidate(tournamentKeys.teams(id), tournamentKeys.overview(id));
         } catch (err: any) {
-            showResult('error', 'Error', getErrorMessage(err));
+            showResult('error', i18n.t("common:error"), getErrorMessage(err));
         } finally {
             setRemovingTeamId(null);
             setRemoveTeamTarget(null);
@@ -490,7 +518,7 @@ export default function TournamentDetailsPage() {
     // inside the fixtures.
     const handleParticipantSwapped = (incomingUsername: string) => {
         setParticipantSwapTarget(null);
-        showResult('success', 'Player replaced', `${incomingUsername} has taken over the spot, with every result so far.`);
+        showResult('success', i18n.t("tournament:details.playerReplaced"), i18n.t("tournament:details.playerReplacedMessage", { username: incomingUsername }));
         invalidate(tournamentKeys.participants(id), tournamentKeys.overview(id));
     };
 
@@ -503,7 +531,7 @@ export default function TournamentDetailsPage() {
     const entrantCountTooLowMessage = (): string | null => {
         const entrantCount = Number(tournament?.numberOfParticipants ?? 0);
         if (tournament?.format === TournamentFormat.DoubleElimination && entrantCount > 0 && entrantCount < 4) {
-            return `Double Elimination requires at least 4 participants (currently ${entrantCount}).`;
+            return i18n.t("tournament:details.doubleElimMinParticipants", { count: entrantCount });
         }
         return null;
     };
@@ -532,7 +560,7 @@ export default function TournamentDetailsPage() {
     const handleStartBracket = () => {
         const tooLow = entrantCountTooLowMessage();
         if (tooLow) {
-            showResult('error', 'Cannot Create Bracket', tooLow);
+            showResult('error', i18n.t("tournament:details.cannotCreateBracket"), tooLow);
             return;
         }
 
@@ -555,7 +583,7 @@ export default function TournamentDetailsPage() {
 
         const tooLow = entrantCountTooLowMessage();
         if (tooLow) {
-            showResult('error', 'Cannot Create Bracket', tooLow);
+            showResult('error', i18n.t("tournament:details.cannotCreateBracket"), tooLow);
             return;
         }
 
@@ -577,11 +605,11 @@ export default function TournamentDetailsPage() {
             if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
 
             setShowDrawModal(false);
-            showResult('success', 'Success', 'Bracket created successfully!');
+            showResult('success', i18n.t("common:success"), i18n.t("tournament:details.bracketCreated"));
             invalidate(tournamentKeys.structure(id), tournamentKeys.overview(id));
         } catch (err: any) {
             // The picker stays open on failure so a rejected plan can be corrected in place.
-            showResult('error', 'Error', getErrorMessage(err));
+            showResult('error', i18n.t("common:error"), getErrorMessage(err));
         } finally {
             setIsCreatingBracket(false);
         }
@@ -597,10 +625,10 @@ export default function TournamentDetailsPage() {
         try {
             const response = await authenticatedFetch(ENDPOINTS.DRAW_BRACKET(id), { method: 'POST' });
             if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
-            showResult('success', 'Bracket Drawn', 'The knockout bracket has been drawn from the group standings.');
+            showResult('success', i18n.t("tournament:details.bracketDrawn"), i18n.t("tournament:details.bracketDrawnMessage"));
             invalidate(tournamentKeys.structure(id), tournamentKeys.overview(id));
         } catch (err: any) {
-            showResult('error', 'Error', getErrorMessage(err));
+            showResult('error', i18n.t("common:error"), getErrorMessage(err));
         } finally {
             setIsResettingBracket(false);
         }
@@ -613,14 +641,13 @@ export default function TournamentDetailsPage() {
         try {
             const response = await authenticatedFetch(ENDPOINTS.RESET_BRACKET(id), { method: 'POST' });
             if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
-            showResult(
-                'success',
-                'Bracket Reset',
-                'The knockout bracket was cleared. Fix any group result if needed, then draw the bracket again.',
+            showResult('success',
+                i18n.t("tournament:details.bracketResetTitle"),
+                i18n.t("tournament:details.bracketResetMessage"),
             );
             invalidate(tournamentKeys.structure(id), tournamentKeys.overview(id));
         } catch (err: any) {
-            showResult('error', 'Error', getErrorMessage(err));
+            showResult('error', i18n.t("common:error"), getErrorMessage(err));
         } finally {
             setIsResettingBracket(false);
         }
@@ -636,16 +663,16 @@ export default function TournamentDetailsPage() {
             });
             if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
             setShowSwapBracketModal(false);
-            showResult('success', 'Positions Swapped', 'The two teams have switched places in the bracket.');
+            showResult('success', i18n.t("tournament:details.positionsSwapped"), i18n.t("tournament:details.positionsSwappedMessage"));
             invalidate(tournamentKeys.structure(id));
         } catch (err: any) {
-            showResult('error', 'Error', getErrorMessage(err));
+            showResult('error', i18n.t("common:error"), getErrorMessage(err));
         } finally {
             setIsSwappingSeeds(false);
         }
     };
 
-    const handleSaveSchedule = async (openAtStr: string | null, deadlineStr: string | null) => {
+    const handleSaveSchedule = async (openAtStr: string | null, deadlineStr: string | null, format: RoundFormatChange) => {
         if (!id || !scheduleTarget) return;
 
         const target = scheduleTarget;
@@ -668,10 +695,20 @@ export default function TournamentDetailsPage() {
 
             if (!response.ok) throw new Error(await response.text().catch(() => 'No response body'));
 
-            showResult('success', 'Success', 'Round schedule updated successfully!');
+            if (format.changed) {
+                const formatResponse = await authenticatedFetch(ENDPOINTS.SET_ROUND_BEST_OF(id), {
+                    method: 'PUT',
+                    body: JSON.stringify({ RoundNumber: target.roundNumber, StageId: target.stageId ?? null, BestOf: format.bestOf, TiebreakBestOf: format.tiebreakBestOf, ClearBestOf: format.bestOf == null }),
+                });
+                if (!formatResponse.ok) {
+                    invalidate(tournamentKeys.structure(id));
+                    throw new Error('Schedule saved. Series format: ' + await formatResponse.text());
+                }
+            }
+            showResult('success', i18n.t("common:success"), i18n.t("web:copy.roundSaved"));
             invalidate(tournamentKeys.structure(id));
         } catch (err: any) {
-            showResult('error', 'Error', getErrorMessage(err));
+            showResult('error', i18n.t("common:error"), getErrorMessage(err));
         }
     };
 
@@ -776,6 +813,7 @@ export default function TournamentDetailsPage() {
     const handledQuery = useRef<string | null>(null);
 
     useEffect(() => {
+        if (searchParams.has('code')) { const next = new URLSearchParams(searchParams); next.delete('code'); setSearchParams(next, { replace: true }); }
         const raw = searchParams.toString();
         if (handledQuery.current === raw) return;
 
@@ -823,9 +861,9 @@ export default function TournamentDetailsPage() {
         if (!match.home || !match.away) return;
         // Pending (1), Live (2), Completed (3, 4) and NoShow (5). A no-show is terminal but
         // reversible — the modal is where an admin undoes it, so it must stay openable.
-        if (![1, 2, 3, 4, 5].includes(Number(match.status))) return;
+        if (![1, 2, 3, 4, 5, 6].includes(Number(match.status))) return;
         if (match.isRoundLocked && !canManage) {
-            showResult('info', 'Round Locked', 'Unlocks when all matches in the previous round are completed');
+            showResult('info', i18n.t("tournament:details.roundLocked"), i18n.t("tournament:details.roundLockedMessage"));
             return;
         }
         setSelectedMatch({ ...match, canRevert: match.canRevert ?? (match as any).CanRevert ?? false });
@@ -842,7 +880,7 @@ export default function TournamentDetailsPage() {
                 `${safeFileBase(tournament?.name, id)}_bracket${suffix}.pdf`,
             );
         } catch (err: any) {
-            showResult('error', 'Export Failed', err?.message || 'Could not export the bracket PDF.');
+            showResult('error', i18n.t("tournament:details.exportFailed"), err?.message || i18n.t("web:copy.pdfExportFailed"));
         } finally {
             setIsExportingPdf(false);
         }
@@ -859,8 +897,7 @@ export default function TournamentDetailsPage() {
     });
 
     const handleExportPress = () => {
-        if (scheduleAffectsExport) setShowExportModal(true);
-        else handleExportBracketPdf(false);
+        setShowExportModal(true);
     };
 
     /**
@@ -871,7 +908,7 @@ export default function TournamentDetailsPage() {
     const handleTeamMatchClick = (match: BracketMatchData) => {
         if (!match.home || !match.away) return;
         if (match.isRoundLocked && !canManage) {
-            showResult('info', 'Round Locked', 'Unlocks when all matches in the previous round are completed');
+            showResult('info', i18n.t("tournament:details.roundLocked"), i18n.t("tournament:details.roundLockedMessage"));
             return;
         }
         if (!match.id) return;
@@ -1005,15 +1042,14 @@ export default function TournamentDetailsPage() {
     if (isOffline) {
         return (
             <div>
-                <PageHeader title="Tournament" showBack backTo="/tournaments" />
+                <PageHeader title={i18n.t("tournament:details.headerTournament")} showBack backTo="/tournaments" />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
-                    <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center mb-4">
+                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
                         <WifiOff size={28} className="text-warning" />
                     </div>
-                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">You appear to be offline</p>
+                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
                     <p className="text-xs text-slate-600 text-center">
-                        This tournament will load as soon as the connection is back.
-                    </p>
+                        {i18n.t("web:copy.offlineHint")}{' '}</p>
                 </div>
             </div>
         );
@@ -1022,10 +1058,10 @@ export default function TournamentDetailsPage() {
     if (overviewQuery.isPending) {
         return (
             <div>
-                <PageHeader title="Tournament" showBack backTo="/tournaments" />
+                <PageHeader title={i18n.t("tournament:details.headerTournament")} showBack backTo="/tournaments" />
                 <div className="flex flex-col items-center justify-center py-24">
                     <Loader2 size={32} className="animate-spin text-primary" />
-                    <p className="text-muted-foreground mt-4">Loading tournament...</p>
+                    <p className="text-muted-foreground mt-4">{i18n.t("tournament:details.loadingTournament")}</p>
                 </div>
             </div>
         );
@@ -1034,22 +1070,22 @@ export default function TournamentDetailsPage() {
     if (overviewQuery.isError || !tournament) {
         return (
             <div>
-                <PageHeader title="Tournament" showBack backTo="/tournaments" />
+                <PageHeader title={i18n.t("tournament:details.headerTournament")} showBack backTo="/tournaments" />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
                     <AlertCircle size={48} className="text-destructive" />
                     <p className="text-destructive mt-4 text-center font-medium">
-                        {overviewQuery.error ? getErrorMessage(overviewQuery.error) : 'Tournament not found'}
+                        {overviewQuery.error ? getErrorMessage(overviewQuery.error) : i18n.t("tournament:details.tournamentNotFound")}
                     </p>
-                    <Button onClick={() => overviewQuery.refetch()} className="mt-6">Retry</Button>
+                    <Button onClick={() => overviewQuery.refetch()} className="mt-6">{i18n.t("common:retry")}</Button>
                 </div>
             </div>
         );
     }
 
     const tabs: PremiumTabItem[] = [
-        { label: 'Overview', value: 'overview', icon: <LayoutGrid size={12} /> },
+        { label: i18n.t("tournament:details.tabOverview"), value: 'overview', icon: <LayoutGrid size={12} /> },
         {
-            label: 'Bracket',
+            label: i18n.t("tournament:formatGroup.bracket"),
             value: 'bracket',
             icon: <GitMerge size={12} />,
             // Result approvals (when required) + open admin-help requests both live in the bracket.
@@ -1060,12 +1096,12 @@ export default function TournamentDetailsPage() {
         },
         isTeamTournament
             ? {
-                label: 'Teams', value: 'teams', icon: <Users size={12} />,
+                label: i18n.t("tournament:details.tabTeams"), value: 'teams', icon: <Users size={12} />,
                 badge: canManage && pendingRegCount > 0 ? pendingRegCount : undefined,
                 badgeTone: 'alert' as const,
             }
             : {
-                label: 'Players', value: 'players', icon: <Users size={12} />,
+                label: i18n.t("tournament:details.tabPlayers"), value: 'players', icon: <Users size={12} />,
                 badge: canManage && pendingRegCount > 0 ? pendingRegCount : undefined,
                 badgeTone: 'alert' as const,
             },
@@ -1097,9 +1133,9 @@ export default function TournamentDetailsPage() {
                 )}
             >
                 <Hand size={12} />
-                <span className="text-[10px] font-black uppercase tracking-wide">Help Requests</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wide">{i18n.t("tournament:details.helpRequests")}</span>
                 {adminHelpRequests.length > 0 && (
-                    <span className="min-w-[16px] h-4 px-1 rounded-full bg-warning flex items-center justify-center text-[9px] font-black text-primary-foreground">
+                    <span className="min-w-[16px] h-4 px-1 rounded-full bg-warning flex items-center justify-center text-[9px] font-semibold text-primary-foreground">
                         {adminHelpRequests.length}
                     </span>
                 )}
@@ -1116,9 +1152,9 @@ export default function TournamentDetailsPage() {
                     )}
                 >
                     <CheckCheck size={12} />
-                    <span className="text-[10px] font-black uppercase tracking-wide">Approvals</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wide">{i18n.t("tournament:details.approvals")}</span>
                     {pendingApprovalsBadgeCount > 0 && (
-                        <span className="min-w-[16px] h-4 px-1 rounded-full bg-primary flex items-center justify-center text-[9px] font-black text-primary-foreground">
+                        <span className="min-w-[16px] h-4 px-1 rounded-full bg-primary flex items-center justify-center text-[9px] font-semibold text-primary-foreground">
                             {pendingApprovalsBadgeCount}
                         </span>
                     )}
@@ -1130,7 +1166,7 @@ export default function TournamentDetailsPage() {
     return (
         <div className="pb-8">
             <PageHeader
-                title="Tournament"
+                title={i18n.t("tournament:details.headerTournament")}
                 showBack
                 backTo="/tournaments"
                 rightElement={
@@ -1142,8 +1178,8 @@ export default function TournamentDetailsPage() {
                                 type="button"
                                 onClick={handleExportPress}
                                 disabled={isExportingPdf}
-                                aria-label="Export bracket as PDF"
-                                title="Export bracket as PDF"
+                                aria-label={i18n.t("web:copy.exportBracket")}
+                                title={i18n.t("web:copy.exportBracket")}
                                 className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors disabled:opacity-50"
                             >
                                 {isExportingPdf ? <Loader2 size={18} className="animate-spin" /> : <FileDown size={18} />}
@@ -1153,7 +1189,7 @@ export default function TournamentDetailsPage() {
                         <button
                             type="button"
                             onClick={handleRefresh}
-                            aria-label="Refresh"
+                            aria-label={i18n.t("web:refresh")}
                             className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors"
                         >
                             <RefreshCw size={18} className={cn(isRefreshing && 'animate-spin')} />
@@ -1161,7 +1197,7 @@ export default function TournamentDetailsPage() {
                         <button
                             type="button"
                             onClick={handleShare}
-                            aria-label="Share tournament"
+                            aria-label={i18n.t("tournament:details.shareTournament")}
                             className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-foreground hover:bg-white/10 transition-colors"
                         >
                             <Share2 size={18} />
@@ -1171,8 +1207,8 @@ export default function TournamentDetailsPage() {
                             <button
                                 type="button"
                                 onClick={() => navigate(`/tournament/${id}/manage`)}
-                                aria-label="Manage tournament"
-                                title="Manage tournament"
+                                aria-label={i18n.t("tournament:form.manageTournament")}
+                                title={i18n.t("tournament:form.manageTournament")}
                                 className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 hover:text-foreground transition-colors"
                             >
                                 <Settings size={18} />
@@ -1192,11 +1228,12 @@ export default function TournamentDetailsPage() {
                     isLoadingTeams={teamsQuery.isPending && isTeamTournament}
                     isUserRegistered={isUserRegistered}
                     isJoining={isRegistering}
-                    onJoin={handleJoin}
+                    inviteCode={inviteCode}
+                    onJoin={() => void handleJoin()}
                     onRegisterTeam={() => setShowTeamRegistration(true)}
                 />
 
-                <div className="px-5 mt-2 mb-4">
+                <div className="px-5 sm:px-8 mt-2 mb-6">
                     <PremiumTabs
                         tabs={tabs}
                         activeTab={activeTab}
@@ -1305,7 +1342,16 @@ export default function TournamentDetailsPage() {
                 onClose={() => setShowStatusModal(false)}
             />
 
+            <JoinByCodeModal visible={!!codeAction} onClose={() => setCodeAction(null)} tournamentId={id} onVerified={async code => {
+                setInviteCode(code);
+                if (codeAction?.teamId) await handleJoinTeam(codeAction.teamId, codeAction.requiresApproval, code);
+                else await handleJoin(code);
+            }} />
             <TeamRegistrationModal
+                joinCode={inviteCode}
+                isPrivate={tournament?.isPrivate && !canManage}
+                onCodeAccepted={setInviteCode}
+                onCodeRejected={() => setInviteCode(null)}
                 visible={showTeamRegistration}
                 onClose={() => setShowTeamRegistration(false)}
                 tournamentId={id}
@@ -1328,9 +1374,9 @@ export default function TournamentDetailsPage() {
                 visible={!!removeParticipantTarget}
                 onClose={() => setRemoveParticipantTarget(null)}
                 onConfirm={() => removeParticipantTarget && handleRemoveParticipant(removeParticipantTarget.userId)}
-                title="Remove this player?"
-                message={`${removeParticipantTarget?.username} is taken out of the tournament along with their registration.\n\nTo hand their spot to someone else instead — keeping the seed and any results — use the swap button.`}
-                confirmText="Remove player"
+                title={i18n.t("tournament:details.removePlayerTitle")}
+                message={i18n.t("tournament:details.removePlayerMessage", { username: removeParticipantTarget?.username })}
+                confirmText={i18n.t("tournament:details.removePlayer")}
                 isLoading={processingId === removeParticipantTarget?.userId}
                 stacked
             />
@@ -1341,9 +1387,9 @@ export default function TournamentDetailsPage() {
                 visible={!!removeTeamTarget}
                 onClose={() => setRemoveTeamTarget(null)}
                 onConfirm={() => removeTeamTarget && handleRemoveTeam(removeTeamTarget.teamId, removeTeamTarget.teamName)}
-                title="Remove Team"
-                message={`Are you sure you want to remove "${removeTeamTarget?.teamName}" from this tournament?`}
-                confirmText="Remove"
+                title={i18n.t("tournament:details.removeTeamTitle")}
+                message={i18n.t("tournament:details.removeTeamMessage", { teamName: removeTeamTarget?.teamName })}
+                confirmText={i18n.t("common:remove")}
                 isLoading={removingTeamId === removeTeamTarget?.teamId}
             />
 
@@ -1364,9 +1410,9 @@ export default function TournamentDetailsPage() {
                 visible={showStartConfirm}
                 onClose={() => setShowStartConfirm(false)}
                 onConfirm={() => { setShowStartConfirm(false); handleCreateBracket(); }}
-                title="Start the tournament?"
-                message={`The ${getTournamentFormatLabel(Number(tournament.format))} schedule is generated from a random draw.\n\nEveryone registered gets a notification and the tournament goes live.`}
-                confirmText="Generate bracket"
+                title={i18n.t("tournament:details.startTournamentTitle")}
+                message={i18n.t("tournament:details.startTournamentMessage", { format: getTournamentFormatLabel(Number(tournament.format)) })}
+                confirmText={i18n.t("tournament:details.generateBracket")}
                 isDestructive={false}
                 stacked
             />
@@ -1378,9 +1424,9 @@ export default function TournamentDetailsPage() {
                 visible={resetConfirmCount !== null}
                 onClose={() => setResetConfirmCount(null)}
                 onConfirm={performResetBracket}
-                title="Reset bracket?"
-                message={`This deletes the current knockout bracket${resetConfirmCount ? ` (${resetConfirmCount} matches)` : ''}. Group standings are kept — you can then correct a group result and re-draw the bracket.`}
-                confirmText="Reset bracket"
+                title={i18n.t("tournament:details.resetBracketConfirmTitle")}
+                message={i18n.t("tournament:details.resetBracketConfirmMessage", { suffix: resetConfirmCount ? ` (${resetConfirmCount} matches)` : '' })}
+                confirmText={i18n.t("tournament:details.resetBracketAction")}
                 isLoading={isResettingBracket}
                 stacked
             />
@@ -1400,6 +1446,10 @@ export default function TournamentDetailsPage() {
                 roundNumber={scheduleTarget?.roundNumber || 0}
                 initialOpenAt={scheduleTarget?.roundOpenAt || undefined}
                 initialDeadline={scheduleTarget?.currentDeadline || undefined}
+                initialBestOf={scheduleTarget?.bestOf ?? null}
+                initialTiebreakBestOf={scheduleTarget?.tiebreakBestOf ?? null}
+                tournamentBestOf={Number(tournament.bestOf ?? 1)}
+                hasKnockout={stages.some(stage => [StageType.SingleEliminationBracket, StageType.WinnersBracket, StageType.LosersBracket, StageType.PlayIn].includes(Number(stage.type ?? stage.Type)))}
             />
 
             {/* ─── Match modal + admin inboxes ────────────────────────────── */}
@@ -1410,7 +1460,7 @@ export default function TournamentDetailsPage() {
                     matchId={selectedMatch.id ?? ''}
                     tournamentId={id}
                     tournamentName={tournament.name}
-                    roundName={(selectedMatch as any).roundName || 'Match Details'}
+                    roundName={(selectedMatch as any).roundName || i18n.t("tournament:details.matchDetails")}
                     opponentName={selectedMatch.away?.username ?? ''}
                     // parseUtcDate, not new Date(): backend timestamps carry no Z suffix, so raw
                     // parsing reads the UTC clock as local and shows a shifted kick-off time.
@@ -1441,6 +1491,14 @@ export default function TournamentDetailsPage() {
             )}
 
             <ExportBracketModal
+                includeStandingsOption={stages.some(stage => [StageType.GroupStage, StageType.League, StageType.Swiss].includes(Number(stage.type ?? stage.Type)))}
+                includeScheduleOption={scheduleAffectsExport}
+                onCsvSelect={async dataset => {
+                    setIsExportingPdf(true);
+                    try { await downloadAuthenticatedFile(ENDPOINTS.EXPORT_TOURNAMENT_CSV(id, dataset), `${safeFileBase(tournament?.name, id)}_${dataset}.csv`); }
+                    catch (err) { showResult('error', i18n.t("tournament:details.exportFailed"), getErrorMessage(err)); }
+                    finally { setIsExportingPdf(false); }
+                }}
                 visible={showExportModal}
                 onClose={() => setShowExportModal(false)}
                 onSelect={handleExportBracketPdf}
@@ -1486,7 +1544,7 @@ export default function TournamentDetailsPage() {
                     visible={shareCardVisible}
                     onClose={() => setShareCardVisible(false)}
                     tournamentId={id}
-                    name={tournament.name || 'Tournament'}
+                    name={tournament.name || i18n.t("tournament:details.headerTournament")}
                     status={Number(tournament.status)}
                     isTeam={isTeamTournament}
                     participants={isTeamTournament ? teams.length : (tournament.numberOfParticipants || 0)}

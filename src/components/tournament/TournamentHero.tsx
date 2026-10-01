@@ -1,3 +1,5 @@
+import i18n from '../../i18n';
+import { useTranslation } from 'react-i18next';
 import { Hourglass, Lock, Users } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { TEAM_LABELS } from '../../lib/teamConstants';
@@ -6,6 +8,7 @@ import type { TournamentOverview } from '../../types/tournament';
 import type { TournamentParticipantItem } from '../../types/tournament';
 import type { TeamDto } from '../../types/team';
 import type { User } from '../../types/auth';
+import { getCountryName } from '../../lib/countries';
 
 /**
  * Hero block of the tournament details page: name, status pill, entrant count and the
@@ -18,15 +21,16 @@ import type { User } from '../../types/auth';
  */
 
 const STATUS_PILLS: Record<number, { label: string; wrap: string; dot: string; text: string }> = {
-    0: { label: 'Open', wrap: 'bg-indigo-500/10 border-indigo-500/20', dot: 'bg-indigo-400', text: 'text-indigo-400' },
-    1: { label: 'Upcoming', wrap: 'bg-indigo-500/10 border-indigo-500/20', dot: 'bg-indigo-400', text: 'text-indigo-400' },
-    2: { label: 'Reg. Closed', wrap: 'bg-yellow-500/10 border-yellow-500/20', dot: 'bg-yellow-400', text: 'text-yellow-400' },
-    3: { label: 'LIVE', wrap: 'bg-emerald-900 border-primary/20', dot: 'bg-primary', text: 'text-primary' },
-    4: { label: 'Completed', wrap: 'bg-slate-800 border-slate-700/50', dot: 'bg-slate-500', text: 'text-slate-400' },
+    0: { get label() { return i18n.t("tournament:details.statusOpen"); }, wrap: 'bg-indigo-500/10 border-indigo-500/20', dot: 'bg-indigo-400', text: 'text-indigo-400' },
+    1: { get label() { return i18n.t("tournament:details.statusUpcoming"); }, wrap: 'bg-indigo-500/10 border-indigo-500/20', dot: 'bg-indigo-400', text: 'text-indigo-400' },
+    2: { get label() { return i18n.t("tournament:details.statusRegClosed"); }, wrap: 'bg-yellow-500/10 border-yellow-500/20', dot: 'bg-yellow-400', text: 'text-yellow-400' },
+    3: { get label() { return i18n.t("tournament:details.statusLive"); }, wrap: 'bg-emerald-900 border-primary/20', dot: 'bg-primary', text: 'text-primary' },
+    4: { get label() { return i18n.t("tournament:details.statusCompleted"); }, wrap: 'bg-slate-800 border-slate-700/50', dot: 'bg-slate-500', text: 'text-slate-400' },
 };
 
 interface TournamentHeroProps {
     tournament: TournamentOverview;
+    inviteCode?: string | null;
     user: User | null;
     participants: TournamentParticipantItem[];
     teams: TeamDto[];
@@ -41,6 +45,7 @@ interface TournamentHeroProps {
 
 export function TournamentHero({
     tournament,
+    inviteCode,
     user,
     participants,
     teams,
@@ -51,6 +56,7 @@ export function TournamentHero({
     onJoin,
     onRegisterTeam,
 }: TournamentHeroProps) {
+    const { t } = useTranslation('tournament');
     const pill = STATUS_PILLS[Number(tournament.status)];
 
     const isParticipant = participants.some(
@@ -72,12 +78,12 @@ export function TournamentHero({
     const isExclusiveEligible = !tournament.isExclusive || tournament.hasExclusiveAccess === true;
     const isEligible = isRegionCountryEligible && isExclusiveEligible;
     const restrictionLabel = !isExclusiveEligible
-        ? 'exclusive members of this hub'
+        ? i18n.t("tournament:details.exclusiveMembersOfHub")
         : isCountryScoped
             ? (tournamentCountries.length <= 3
-                ? `${(tournament.countryFlags || []).join(' ')} ${(tournament.countryNames || tournamentCountries).join(', ')}`.trim()
-                : `${tournamentCountries.length} countries`)
-            : 'this region';
+                ? `${(tournament.countryFlags || []).join(' ')} ${tournamentCountries.map((code, index) => getCountryName(code, tournament.countryNames?.[index])).join(', ')}`.trim()
+                : i18n.t('tournament:form.summaryCountries', { count: tournamentCountries.length }))
+            : i18n.t("tournament:details.thisRegion");
 
     // Surface a "restricted" note (instead of a join button) when the user would otherwise be
     // able to join but isn't eligible by region/country.
@@ -90,8 +96,7 @@ export function TournamentHero({
                 <div className="w-full bg-[#0D1525] border border-white/[0.06] rounded-2xl p-4 flex flex-row items-center gap-3">
                     <Lock size={18} className="text-slate-500 shrink-0" />
                     <p className="flex-1 text-slate-400 text-sm font-medium">
-                        Restricted to {restrictionLabel} — you're not eligible to join.
-                    </p>
+                        {i18n.t("web:copy.restrictedTo")}{' '}{restrictionLabel} {' '}{i18n.t("web:copy.notEligible")}{' '}</p>
                 </div>
             );
         }
@@ -102,8 +107,8 @@ export function TournamentHero({
                         <Hourglass size={18} />
                     </span>
                     <div className="flex-1">
-                        <p className="text-amber-300 text-sm font-black tracking-tight">Pending approval</p>
-                        <p className="text-slate-400 text-xs mt-0.5">Your registration is waiting for hub review.</p>
+                        <p className="text-amber-300 text-sm font-semibold tracking-tight">{i18n.t("tournament:details.pendingApproval")}</p>
+                        <p className="text-slate-400 text-xs mt-0.5">{i18n.t("tournament:details.pendingApprovalHint")}</p>
                     </div>
                 </div>
             );
@@ -124,7 +129,7 @@ export function TournamentHero({
         if (!isParticipant && !isUserRegistered && isOpenOrUpcoming && !isFull && isEligible) {
             return (
                 <Button className="w-full sm:w-auto sm:min-w-[16rem]" onClick={onJoin} loading={isJoining}>
-                    Join Tournament
+                    {t(tournament.isPrivate && !inviteCode && !tournament.canManage ? 'joinCode.title' : 'details.joinTournament')}
                 </Button>
             );
         }
@@ -132,10 +137,10 @@ export function TournamentHero({
     })();
 
     return (
-        <div className="px-4 py-6">
+        <div className="mx-5 sm:mx-8 mb-6 web-panel p-5 sm:p-8">
             <div className="mb-4">
                 <div className="flex flex-row items-start justify-between mb-2 gap-3">
-                    <h2 className="text-3xl font-black text-white leading-tight flex-1 min-w-0 break-words">
+                    <h2 className="text-3xl sm:text-4xl font-semibold text-white leading-tight flex-1 min-w-0 break-words">
                         {tournament.name}
                     </h2>
                     {pill && (
@@ -143,19 +148,20 @@ export function TournamentHero({
                             className={`shrink-0 mt-1 px-3 py-1.5 rounded-full flex flex-row items-center gap-1.5 border ${pill.wrap}`}
                         >
                             <span aria-hidden className={`w-2 h-2 rounded-full ${pill.dot}`} />
-                            <span className={`text-[10px] font-black uppercase tracking-tighter ${pill.text}`}>{pill.label}</span>
+                            <span className={`text-[10px] font-semibold uppercase tracking-tighter ${pill.text}`}>{pill.label}</span>
                         </span>
                     )}
                 </div>
                 <div className="flex flex-row items-center gap-2">
                     <Users size={16} className="text-[#71717A]" />
                     <span className="text-sm font-bold text-zinc-500">
-                        {attendeeCount} {tournament.isTeamTournament ? 'Teams' : 'Participants'}
+                        {attendeeCount} {tournament.isTeamTournament ? i18n.t("tournament:details.tabTeams") : i18n.t("web:copy.participants")}
                     </span>
                 </div>
             </div>
 
-            {action && <div className="flex flex-col gap-3 mt-4">{action}</div>}
+            {tournament.isPrivate && <p className="text-xs text-warning mt-3">{t('details.privateInviteOnly')}</p>}
+            {action && <div className="flex flex-col gap-3 mt-4">{action}{tournament.isPrivate && inviteCode && <p className="text-xs text-primary">{t('joinCode.codeApplied', { code: inviteCode.slice(0, 3) + ' ' + inviteCode.slice(3) })}</p>}</div>}
         </div>
     );
 }

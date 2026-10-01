@@ -1,10 +1,12 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, Gamepad2, Settings, Share2, Trophy } from 'lucide-react';
+import { BarChart3, Gamepad2, Pencil, Share2, Trophy } from 'lucide-react';
 import { PremiumTabs } from '../components/ui/PremiumTabs';
 import type { PremiumTabItem } from '../components/ui/PremiumTabs';
 import { ProfileIdentityCard } from '../components/profile/ProfileIdentityCard';
-import { ProfileStatsPanel } from '../components/profile/ProfileStatsPanel';
+import { ProfileStatsContent } from '../components/profile/ProfileStatsContent';
 import { ProfileMatchesTab, ProfileTournamentsTab } from '../components/profile/ProfileTabLists';
 import { SharePlayerCardModal } from '../components/modals/SharePlayerCardModal';
 import { useAuth } from '../context/AuthContext';
@@ -18,9 +20,9 @@ import {
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const tabs: PremiumTabItem[] = [
-    { label: 'Stats', value: 'stats', icon: <BarChart3 size={12} /> },
-    { label: 'Tournaments', value: 'tournaments', icon: <Trophy size={12} /> },
-    { label: 'Matches', value: 'matches', icon: <Gamepad2 size={12} /> },
+    { get label() { return i18n.t("profile:tabStats"); }, value: 'stats', icon: <BarChart3 size={12} /> },
+    { get label() { return i18n.t("profile:tournaments"); }, value: 'tournaments', icon: <Trophy size={12} /> },
+    { get label() { return i18n.t("profile:tabMatches"); }, value: 'matches', icon: <Gamepad2 size={12} /> },
 ];
 
 /**
@@ -32,7 +34,8 @@ const tabs: PremiumTabItem[] = [
  * GET_USER_INFO, there is no friend bar, and the header opens Settings.
  */
 export default function ProfilePage() {
-    useDocumentTitle('My Profile');
+    useTranslation();
+    useDocumentTitle(i18n.t("common:nav.profile"));
     const { user, refreshUser } = useAuth();
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('stats');
@@ -55,7 +58,7 @@ export default function ProfilePage() {
     const userTournaments = useDedupedTournaments(tournamentsQuery.data);
     const userMatches = matchesQuery.data?.pages.flatMap(p => p.items) ?? [];
 
-    const username = user?.username || 'Guest';
+    const username = user?.username || i18n.t("profile:guest");
     const stats = statsQuery.data ?? null;
     const socialLinks = withDiscordProfileLink(
         mapSocialsToLinks(user?.userSocials),
@@ -65,58 +68,29 @@ export default function ProfilePage() {
 
     return (
         <div className="pb-8">
-            {/* Top Bar */}
-            {/* text-2xl to match the Tournaments / Hubs / Social headers — the ported phone size
-                (text-lg) looked like a different app once the pages sat side by side. */}
-            {/* Same cap as the content below, or the title floats off on its own at the far left
-                while the card it labels sits centred. */}
-            <div className="mx-auto w-full max-w-[1040px] flex flex-row justify-between items-center px-6 pt-4 pb-2">
-                <h1 className="text-2xl font-black text-white tracking-tight">Profile</h1>
-                <div className="flex flex-row items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={() => setShareCardVisible(true)}
-                        disabled={!userId}
-                        aria-label="Share profile"
-                        title="Share profile"
-                        className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-foreground hover:bg-white/10 transition-colors disabled:opacity-50"
-                    >
-                        <Share2 size={20} />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => navigate('/settings')}
-                        aria-label="Settings"
-                        className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/5 border border-white/10 text-foreground hover:bg-white/10 transition-colors"
-                    >
-                        <Settings size={20} />
-                    </button>
-                </div>
-            </div>
-
-            {/* Same stack as the phone — identity banner, tabs, content — in one capped, centred
-                column. A sidebar split would leave the content ~1100px wide on a desktop monitor,
-                and everything in it was drawn for a phone: stat rows become thin lines and match
-                cards become banners. Capping the column is what keeps the density the mobile app
-                has; the width is used by the layout inside each card, not by stretching it. */}
-            <div className="px-5 mt-3 mx-auto w-full max-w-[1040px] flex flex-col gap-3">
+            <div className="desktop-content">
                 <ProfileIdentityCard
                     username={username}
-                    nickName={user?.nickName || 'No Nickname'}
+                    nickName={user?.nickName || i18n.t("web:copy.noNickname")}
                     avatarUrl={user?.avatarUrl}
                     region={user?.region}
                     countryName={user?.countryName}
+                    countryCode={user?.country}
                     countryFlag={user?.countryFlag}
                     socialLinks={socialLinks}
+                    actions={<div className="flex flex-wrap items-center gap-3">
+                    <button type="button" onClick={() => setShareCardVisible(true)} disabled={!userId} className="desktop-secondary-button"><Share2 size={15} />{i18n.t("profile:shareProfile")}</button>
+                    <button type="button" onClick={() => navigate('/settings/profile')} className="desktop-secondary-button"><Pencil size={15} />{i18n.t("profile:socialModal.title")}</button>
+                </div>}
                 />
 
-                <div>
-                    <div className="mb-3">
-                        <PremiumTabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
+                <div className="min-w-0">
+                    <div className="mb-2 border-b border-white/10">
+                        <PremiumTabs variant="underline" tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
                     </div>
 
                     {activeTab === 'stats' && (
-                        <ProfileStatsPanel stats={stats?.stats ?? null} performance={stats?.performance ?? []} />
+                        <ProfileStatsContent query={statsQuery} />
                     )}
 
                     {activeTab === 'tournaments' && (
@@ -143,7 +117,7 @@ export default function ProfilePage() {
                     visible={shareCardVisible}
                     onClose={() => setShareCardVisible(false)}
                     playerId={userId}
-                    name={user?.nickName || user?.username || 'Player'}
+                    name={user?.nickName || user?.username || i18n.t("common:player")}
                     avatarUrl={user?.avatarUrl}
                     stats={{
                         matches: stats?.stats?.totalMatches ?? 0,

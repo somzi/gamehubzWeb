@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useCallback, useState } from 'react';
 import { Languages, Loader2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -20,6 +22,7 @@ export interface MatchChatBubbleProps {
  * actually wants read).
  */
 export function MatchChatBubble({ content, isMyComment }: MatchChatBubbleProps) {
+    useTranslation();
     const [translatedText, setTranslatedText] = useState<string | null>(null);
     const [translatedLang, setTranslatedLang] = useState<Language | null>(null);
     const [showOriginal, setShowOriginal] = useState(false);
@@ -80,28 +83,26 @@ export function MatchChatBubble({ content, isMyComment }: MatchChatBubbleProps) 
 
             {isShowingTranslation && translatedLang && (
                 <div className="flex flex-row items-center flex-wrap gap-2 mt-1.5">
-                    <span className={footerNoteClass}>(Translated to {translatedLang.label})</span>
+                    <span className={footerNoteClass}>{i18n.t('web:copy.translatedTo', { language: translatedLang.label })}</span>
                     <button type="button" onClick={() => setShowOriginal(true)} className={footerLinkClass}>
-                        Show Original
-                    </button>
+                        {i18n.t("common:app.showOriginal")}{' '}</button>
                 </div>
             )}
 
             {isShowingOriginalAfterTranslation && translatedLang && (
                 <div className="flex flex-row items-center flex-wrap gap-2 mt-1.5">
-                    <span className={footerNoteClass}>(Original)</span>
+                    <span className={footerNoteClass}>{i18n.t("common:app.originalSuffix")}</span>
                     <button type="button" onClick={() => setShowOriginal(false)} className={footerLinkClass}>
-                        Show Translation ({translatedLang.label})
+                        {i18n.t('web:copy.showTranslation', { language: translatedLang.label })}
                     </button>
                 </div>
             )}
 
             {failed && (
                 <div className="flex flex-row items-center flex-wrap gap-2 mt-1.5">
-                    <span className={footerNoteClass}>(Couldn't translate)</span>
+                    <span className={footerNoteClass}>{i18n.t("web:copy.translationFailed")}</span>
                     <button type="button" onClick={() => setSheetOpen(true)} className={footerLinkClass}>
-                        Try again
-                    </button>
+                        {i18n.t("match:insights.retry")}{' '}</button>
                 </div>
             )}
         </div>
@@ -119,8 +120,8 @@ export function MatchChatBubble({ content, isMyComment }: MatchChatBubbleProps) 
                     <button
                         type="button"
                         onClick={() => setSheetOpen(true)}
-                        aria-label="Translate message"
-                        title="Translate message"
+                        aria-label={i18n.t("match:translate.translateMessage")}
+                        title={i18n.t("match:translate.translateMessage")}
                         className="text-[#5F6E89] opacity-70 hover:opacity-100 transition-opacity"
                     >
                         <Languages size={18} />

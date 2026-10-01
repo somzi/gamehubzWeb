@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, Link2, Loader2, Share2, X } from 'lucide-react';
 import { Button } from '../ui/Button';
@@ -412,12 +414,13 @@ export function ShareCardShell({
     onShareLink,
     buildPoster,
 }: ShareCardShellProps) {
+    useTranslation();
     const [state, setState] = useState<RenderState>({ status: 'idle' });
     const [isSharing, setIsSharing] = useState(false);
     const [notice, setNotice] = useState<Notice | null>(null);
     const hostRef = useRef<HTMLDivElement>(null);
 
-    // Read through a ref so the render effect can depend on `visible` alone: a card passes a fresh
+    // Rebuild on visibility or language changes. Read through a ref because a card passes a fresh
     // closure on every parent render, and depending on it would re-paint the poster in a loop.
     const buildPosterRef = useRef(buildPoster);
     buildPosterRef.current = buildPoster;
@@ -445,14 +448,14 @@ export function ShareCardShell({
                 console.error('Share card render failed:', error);
                 setState({
                     status: 'error',
-                    message: 'Could not generate the card image. Please try again.',
+                    message: i18n.t("common:share.shareFailedHint"),
                 });
             }
         })();
         return () => {
             cancelled = true;
         };
-    }, [visible]);
+    }, [visible, i18n.language]);
 
     // The canvas is a real element rather than JSX, so it is attached by hand.
     useEffect(() => {
@@ -504,9 +507,9 @@ export function ShareCardShell({
     const shareTheLink = async () => {
         const result = await onShareLink();
         if (result === 'copied') {
-            setNotice({ type: 'success', title: 'Link copied', message: 'The link is on your clipboard.' });
+            setNotice({ type: 'success', title: i18n.t("web:copy.linkCopied"), message: i18n.t("web:copy.clipboardHint") });
         } else if (result === 'failed') {
-            setNotice({ type: 'error', title: 'Could not share', message: 'The link could not be shared or copied.' });
+            setNotice({ type: 'error', title: i18n.t("web:copy.shareFailed"), message: i18n.t("web:copy.shareFailedHint") });
         }
     };
 
@@ -528,7 +531,7 @@ export function ShareCardShell({
             aria-label={headerTitle}
         >
             {/* Near-opaque scrim so the page behind doesn't bleed through the card UI */}
-            <button type="button" aria-label="Close" className="fixed inset-0 cursor-default" onClick={onClose} />
+            <button type="button" aria-label={i18n.t("common:close")} className="fixed inset-0 cursor-default" onClick={onClose} />
 
             <div className="relative min-h-full flex items-center justify-center py-7 px-4">
                 <div className="w-full min-w-[288px] max-w-[360px] animate-scale-in">
@@ -537,7 +540,7 @@ export function ShareCardShell({
                         <button
                             type="button"
                             onClick={onClose}
-                            aria-label="Close"
+                            aria-label={i18n.t("common:close")}
                             className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-foreground hover:bg-white/20 transition-colors"
                         >
                             <X size={18} />
@@ -556,7 +559,7 @@ export function ShareCardShell({
                                 ) : (
                                     <>
                                         <Loader2 size={28} className="animate-spin text-primary" />
-                                        <p className="text-xs text-slate-500">Building your card…</p>
+                                        <p className="text-xs text-slate-500">{i18n.t("web:copy.buildingCard")}</p>
                                     </>
                                 )}
                             </div>
@@ -572,7 +575,7 @@ export function ShareCardShell({
                         >
                             <span className="inline-flex items-center gap-2">
                                 {canShareFiles ? <Share2 size={16} /> : <Download size={16} />}
-                                {canShareFiles ? 'Share Card' : 'Download Card'}
+                                {canShareFiles ? i18n.t("common:share.shareCard") : i18n.t("web:copy.downloadCard")}
                             </span>
                         </Button>
 
@@ -587,7 +590,7 @@ export function ShareCardShell({
                                     className="flex-1 py-3 rounded-lg border border-white/10 bg-white/5 flex items-center justify-center text-slate-300 font-bold text-sm hover:bg-white/10 transition-colors disabled:opacity-50"
                                 >
                                     <Download size={16} />
-                                    <span className="ml-2">Download</span>
+                                    <span className="ml-2">{i18n.t("web:copy.download")}</span>
                                 </button>
                             )}
                             <button
@@ -596,7 +599,7 @@ export function ShareCardShell({
                                 className="flex-1 py-3 rounded-lg border border-white/10 bg-white/5 flex items-center justify-center text-slate-300 font-bold text-sm hover:bg-white/10 transition-colors"
                             >
                                 <Link2 size={16} />
-                                <span className="ml-2">Share Link</span>
+                                <span className="ml-2">{i18n.t("common:share.shareLink")}</span>
                             </button>
                         </div>
                     </div>

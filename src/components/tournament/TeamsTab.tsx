@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -92,6 +94,7 @@ export function TeamsTab({
     onReject,
     onApproveAll,
 }: TeamsTabProps) {
+    useTranslation();
     const status = tournament.status ?? 99;
     const displayedRegistrations = dedupeTeamRegistrations(pendingRegistrations);
 
@@ -105,11 +108,11 @@ export function TeamsTab({
             <div className="mb-4">
                 <PremiumTabs
                     tabs={[
-                        { value: 'confirmed', label: 'Confirmed', icon: <CheckCircle2 size={12} /> },
-                        ...(status < 3 ? [{ value: 'open', label: 'Open', icon: <DoorOpen size={12} /> }] : []),
+                        { value: 'confirmed', label: i18n.t("tournament:details.tabConfirmed"), icon: <CheckCircle2 size={12} /> },
+                        ...(status < 3 ? [{ value: 'open', label: i18n.t("common:share.stOpen"), icon: <DoorOpen size={12} /> }] : []),
                         ...(canManage && isPreStart ? [{
                             value: 'registrations',
-                            label: 'Requests',
+                            label: i18n.t("team:dashboard.requests"),
                             icon: <Hourglass size={12} />,
                             badge: pendingRegCount > 0 ? pendingRegCount : undefined,
                             badgeTone: 'alert' as const,
@@ -167,7 +170,7 @@ export function TeamsTab({
                                             type="button"
                                             onClick={() => onRemoveTeam(teamId, teamName)}
                                             disabled={removingTeamId === teamId}
-                                            aria-label={`Remove ${teamName}`}
+                                            aria-label={i18n.t("web:copy.removeNamed", { name: teamName })}
                                             className="mt-5 w-12 h-12 shrink-0 rounded-2xl bg-red-500/10 flex items-center justify-center border border-red-500/20 text-destructive transition-opacity hover:opacity-80 disabled:opacity-50"
                                         >
                                             {removingTeamId === teamId ? <Loader2 size={18} className="animate-spin" /> : <Trash2 size={18} />}
@@ -187,7 +190,7 @@ export function TeamsTab({
                 ) : openTeams.length === 0 ? (
                     <EmptyPanel
                         icon={<Users size={48} className="text-[#71717A]" />}
-                        text="No open teams looking for players right now."
+                        text={i18n.t("tournament:details.noOpenTeams")}
                     />
                 ) : (
                     <div className="grid gap-3 lg:grid-cols-2">
@@ -238,18 +241,17 @@ export function TeamsTab({
             {teamsTab === 'registrations' && canManage && isPreStart && (
                 <div className="mt-2">
                     <div className="flex flex-row justify-between items-center mb-4 gap-3">
-                        <h4 className="text-sm font-bold text-slate-400 uppercase tracking-widest">Pending Requests</h4>
+                        <h4 className="text-sm font-bold text-slate-400 uppercase tracking-widest">{i18n.t("tournament:details.pendingRequests")}</h4>
                         {displayedRegistrations.length > 0 && (
                             <Button size="sm" onClick={onApproveAll} loading={isLoadingPending}>
-                                Approve All
-                            </Button>
+                                {i18n.t("tournament:details.approveAll")}{' '}</Button>
                         )}
                     </div>
 
                     {isLoadingPending ? (
                         <Spinner color="#F59E0B" />
                     ) : pendingRegistrations.length === 0 ? (
-                        <EmptyPanel icon={<CheckCircle2 size={48} className="text-warning" />} text="No pending requests." />
+                        <EmptyPanel icon={<CheckCircle2 size={48} className="text-warning" />} text={i18n.t("hub:members.noPendingRequests")} />
                     ) : (
                         <div className="grid gap-3 lg:grid-cols-2">
                             {displayedRegistrations.map((reg, index) => {
@@ -290,8 +292,7 @@ export function TeamsTab({
                                                     ) : (
                                                         <>
                                                             <Check size={18} />
-                                                            Approve
-                                                        </>
+                                                            {i18n.t("match:details.approve")}{' '}</>
                                                     )}
                                                 </button>
                                                 <button
@@ -301,8 +302,7 @@ export function TeamsTab({
                                                     className="flex flex-row items-center justify-center gap-2 h-11 px-5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 font-bold text-sm transition-opacity hover:opacity-80 disabled:opacity-50"
                                                 >
                                                     <X size={18} />
-                                                    Decline
-                                                </button>
+                                                    {i18n.t("social:decline")}{' '}</button>
                                             </div>
                                         }
                                     />
@@ -317,6 +317,7 @@ export function TeamsTab({
 }
 
 function Spinner({ color }: { color: string }) {
+    useTranslation();
     return (
         <div className="py-8 flex justify-center">
             <Loader2 size={20} className="animate-spin" style={{ color }} />
@@ -325,8 +326,9 @@ function Spinner({ color }: { color: string }) {
 }
 
 function EmptyPanel({ icon, text }: { icon: ReactNode; text: string }) {
+    useTranslation();
     return (
-        <div className="bg-card/50 p-8 rounded-3xl border border-white/5 flex flex-col items-center justify-center">
+        <div className="bg-card/50 p-8 rounded-2xl border border-white/5 flex flex-col items-center justify-center">
             {icon}
             <p className="text-slate-400 mt-4 text-center">{text}</p>
         </div>
@@ -346,6 +348,7 @@ function JoinTeamButton({
     disabled: boolean;
     onClick: () => void;
 }) {
+    useTranslation();
     return (
         <Button
             className="w-full py-3.5 rounded-2xl mt-3"
@@ -358,8 +361,8 @@ function JoinTeamButton({
             loading={loading}
             disabled={disabled || isPending}
         >
-            <span className="font-black uppercase tracking-widest text-sm text-center w-full truncate">
-                {isPending ? 'Request Pending' : requiresApproval ? 'Request to Join' : 'Join This Team'}
+            <span className="font-semibold uppercase tracking-widest text-sm text-center w-full truncate">
+                {isPending ? i18n.t("hub:profile.requestPending") : requiresApproval ? i18n.t("hub:profile.requestToJoin") : i18n.t("tournament:details.joinThisTeam")}
             </span>
         </Button>
     );
@@ -395,6 +398,7 @@ function TeamRosterCard({
     footer,
     alwaysShowFooter = false,
 }: TeamRosterCardProps) {
+    useTranslation();
     const navigate = useNavigate();
     const { members, teamSize, memberCount, rosterCapacity } = roster;
     const captain = members.find((m: any) =>
@@ -432,12 +436,12 @@ function TeamRosterCard({
                     {icon}
                 </span>
                 <span className="flex-1 min-w-0">
-                    <span className="block font-black text-lg text-white truncate">{teamName || 'Unknown Team'}</span>
+                    <span className="block font-semibold text-lg text-white truncate">{teamName || i18n.t("tournament:details.unknownTeam")}</span>
                     <span className="flex flex-row items-center gap-2 mt-1 flex-wrap">
                         {/* "Full" means the whole roster is taken. Without reserves the capacity IS
                             the lineup, so this reads exactly as it always did. */}
                         {isFull ? (
-                            <span className={`px-2 py-0.5 rounded-full border shrink-0 text-[9px] font-black uppercase ${fullPillClass}`}>
+                            <span className={`px-2 py-0.5 rounded-full border shrink-0 text-[9px] font-semibold uppercase ${fullPillClass}`}>
                                 {TEAM_LABELS.TEAM_FULL}
                             </span>
                         ) : (
@@ -447,16 +451,15 @@ function TeamRosterCard({
                         )}
                         {roster.allowReserves && roster.reserveCount > 0 && (
                             <span
-                                className="px-2 py-0.5 rounded-full shrink-0 text-[9px] font-black uppercase"
+                                className="px-2 py-0.5 rounded-full shrink-0 text-[9px] font-semibold uppercase"
                                 style={{ backgroundColor: 'rgba(129,140,248,0.12)', border: '1px solid rgba(129,140,248,0.26)', color: '#A5B4FC' }}
                             >
-                                +{roster.reserveCount} bench
-                            </span>
+                                +{roster.reserveCount} {' '}{i18n.t("team:dashboard.bench")}{' '}</span>
                         )}
                         {captain && (
                             <span className="flex flex-row items-center gap-1 bg-warning/10 px-2 rounded-full py-0.5 border border-warning/20 min-w-0">
                                 <Shield size={10} className="text-warning shrink-0" />
-                                <span className="text-[9px] text-warning font-black uppercase truncate">
+                                <span className="text-[9px] text-warning font-semibold uppercase truncate">
                                     {captain?.username || captain?.Username}
                                 </span>
                             </span>
@@ -483,28 +486,27 @@ function TeamRosterCard({
                                     className={`flex flex-row items-center gap-3 p-3 rounded-2xl border text-left transition-opacity hover:opacity-80 ${isMemberCaptain ? 'bg-warning/[0.08] border-warning/25' : 'bg-white/[0.04] border-white/[0.08]'}`}
                                 >
                                     <span className={`shrink-0 rounded-full p-[2.5px] ${isMemberCaptain ? 'border-2 border-warning/50' : 'border border-white/10'}`}>
-                                        <PlayerAvatar name={m.username || m.Username || 'Player'} src={m.avatarUrl || m.AvatarUrl} size="sm" />
+                                        <PlayerAvatar name={m.username || m.Username || i18n.t("team:dashboard.player")} src={m.avatarUrl || m.AvatarUrl} size="sm" />
                                     </span>
                                     <span className="flex-1 min-w-0">
                                         <span className="flex flex-row items-center gap-2 min-w-0">
                                             <span className="text-white font-bold text-sm truncate">{m.username || m.Username}</span>
                                             {onBench && (
                                                 <span
-                                                    className="shrink-0 px-1.5 py-[1px] rounded-full text-[8px] font-black uppercase tracking-wider"
+                                                    className="shrink-0 px-1.5 py-[1px] rounded-full text-[8px] font-semibold uppercase tracking-wider"
                                                     style={{ backgroundColor: 'rgba(129,140,248,0.14)', border: '1px solid rgba(129,140,248,0.28)', color: '#A5B4FC' }}
                                                 >
-                                                    Reserve
-                                                </span>
+                                                    {i18n.t("team:dashboard.reserve")}{' '}</span>
                                             )}
                                         </span>
                                         {isMemberCaptain ? (
                                             <span className="flex flex-row items-center gap-1 mt-0.5">
                                                 <ShieldCheck size={10} className="text-warning" />
-                                                <span className="text-[9px] font-black text-warning uppercase tracking-wider">Captain</span>
+                                                <span className="text-[9px] font-semibold text-warning uppercase tracking-wider">{i18n.t("team:captainBadge")}</span>
                                             </span>
                                         ) : (
                                             <span className="block text-[10px] font-semibold text-slate-500 mt-0.5">
-                                                {onBench ? 'Not playing' : 'Player'}
+                                                {onBench ? i18n.t("team:dashboard.notPlaying") : i18n.t("team:dashboard.player")}
                                             </span>
                                         )}
                                     </span>
@@ -513,7 +515,7 @@ function TeamRosterCard({
                             );
                         })
                     ) : (
-                        <p className="text-slate-500 text-center text-xs py-2 italic">No members found</p>
+                        <p className="text-slate-500 text-center text-xs py-2 italic">{i18n.t("hub:members.noMembersFound")}</p>
                     )}
 
                     {teamSize > 0 && Array.from({ length: emptySlots }).map((_, si) => (
@@ -524,7 +526,7 @@ function TeamRosterCard({
                             <span className="w-8 h-8 shrink-0 rounded-full border border-dashed border-white/15 flex items-center justify-center text-slate-600">
                                 <UserPlus size={14} />
                             </span>
-                            <span className="text-slate-600 text-xs font-semibold">Open slot</span>
+                            <span className="text-slate-600 text-xs font-semibold">{i18n.t("team:dashboard.openSlot")}</span>
                         </div>
                     ))}
 

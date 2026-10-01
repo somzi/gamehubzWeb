@@ -12,6 +12,11 @@ export const UNIT = MATCH_H + BASE_GAP; // 146 px per R1 slot
 export const MATCH_W = 220;            // fixed card width
 export const CONNECTOR_W = 40;         // width of connector column between rounds
 export const HEADER_H = 64;            // height of round header row
+export const FORMAT_ROW_H = 18;        // extra header height when the round shows its best-of caption
+// A card with a status header ("Report Result", "Completed", …) stands ~16px taller than its
+// MATCH_H slot, and drops a shadow below that. The canvas is clipped to its computed height, so
+// without this reserve the bottom card of a column comes out visibly sliced off.
+export const CARD_OVERHANG = 24;
 export const STROKE = 1.5;
 export const LINE_DEFAULT = 'rgba(255,255,255,0.06)';
 export const LINE_MY_PATH = 'rgba(99,102,241,0.25)';

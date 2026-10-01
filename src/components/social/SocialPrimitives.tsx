@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import type { ReactNode } from 'react';
 import { Search, X } from 'lucide-react';
 import { PlayerAvatar } from '../ui/PlayerAvatar';
@@ -23,11 +25,12 @@ export function CardSurface({
     highlight?: boolean;
     className?: string;
 }) {
+    useTranslation();
     const inner = (
         <div
             className={cn('relative rounded-[20px] overflow-hidden border h-full', className)}
             style={{
-                backgroundColor: '#131B2E',
+                backgroundColor: '#181B1F',
                 borderColor: highlight ? 'rgba(16,185,129,0.20)' : 'rgba(255,255,255,0.06)',
                 boxShadow: highlight ? '0 4px 10px rgba(16,185,129,0.26)' : '0 4px 7px rgba(0,0,0,0.18)',
             }}
@@ -78,6 +81,7 @@ export function RingAvatar({
     name: string;
     ringColor?: string;
 }) {
+    useTranslation();
     return (
         <span
             className="inline-flex rounded-full p-0.5 shrink-0"
@@ -98,13 +102,14 @@ export function SocialSearchBar({
     onChange: (v: string) => void;
     placeholder: string;
 }) {
+    useTranslation();
     const active = value.length > 0;
     return (
         <div className="mb-3 mt-1">
             <div
                 className="flex flex-row items-center px-3.5 h-12 rounded-2xl border"
                 style={{
-                    backgroundColor: '#131B2E',
+                    backgroundColor: '#181B1F',
                     borderColor: active ? 'rgba(16,185,129,0.25)' : 'rgba(255,255,255,0.06)',
                 }}
             >
@@ -117,7 +122,7 @@ export function SocialSearchBar({
                     className="flex-1 min-w-0 ml-2.5 h-12 bg-transparent text-white text-sm font-medium outline-none placeholder:text-[#475569]"
                 />
                 {active && (
-                    <button type="button" onClick={() => onChange('')} aria-label="Clear search" className="text-slate-500 hover:text-foreground">
+                    <button type="button" onClick={() => onChange('')} aria-label={i18n.t("web:copy.clearSearch")} className="text-slate-500 hover:text-foreground">
                         <X size={17} />
                     </button>
                 )}

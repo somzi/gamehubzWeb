@@ -18,6 +18,8 @@ export interface BracketParticipant {
     seed: number;
     /** Team tournaments: the team's name, used by the swap picker. */
     teamName?: string;
+    /** Profile photo of the player behind the slot; absent on team slots and on older backends. */
+    avatarUrl?: string | null;
 }
 
 export interface BracketMatchData {
@@ -114,6 +116,8 @@ export interface TournamentStructure {
 
 /** The round/stage identity the schedule modal edits. */
 export interface RoundScheduleTarget {
+    bestOf?: number | null;
+    tiebreakBestOf?: number | null;
     roundNumber: number;
     currentDeadline?: string | null;
     roundOpenAt?: string | null;

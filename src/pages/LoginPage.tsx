@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -7,12 +9,12 @@ import { Button } from '../components/ui/Button';
 import { StatusModal } from '../components/modals/StatusModal';
 import { AuthLayout } from '../components/layout/AuthLayout';
 import { useAuth } from '../context/AuthContext';
-import logo from '../assets/logo.png';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** Web port of gamehubz-mobile/src/screens/LoginScreen.tsx. */
 export default function LoginPage() {
-    useDocumentTitle('Sign In');
+    useTranslation('auth');
+    useDocumentTitle(i18n.t('auth:login.logIn'));
     const navigate = useNavigate();
     const location = useLocation();
     const { login, isLoading } = useAuth();
@@ -26,12 +28,12 @@ export default function LoginPage() {
         type: 'success' | 'error' | 'info';
         title: string;
         message: string;
-    }>({ type: 'error', title: 'Login Failed', message: '' });
+    }>({ type: 'error', title: i18n.t('auth:login.failedTitle'), message: '' });
 
     const validate = () => {
         const newErrors: { email?: string; password?: string } = {};
-        if (!email) newErrors.email = 'Email is required';
-        if (!password) newErrors.password = 'Password is required';
+        if (!email) newErrors.email = i18n.t('auth:login.emailRequired');
+        if (!password) newErrors.password = i18n.t('auth:login.passwordRequired');
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -49,8 +51,8 @@ export default function LoginPage() {
         } else {
             setStatusModalConfig({
                 type: 'error',
-                title: 'Login Failed',
-                message: result.message || 'Please check your credentials and try again.',
+                title: i18n.t('auth:login.failedTitle'),
+                message: result.message || i18n.t('auth:login.failedMessage'),
             });
             setShowStatusModal(true);
         }
@@ -59,34 +61,20 @@ export default function LoginPage() {
     return (
         <AuthLayout>
             {/* ── Hero: centered brand logo ── */}
-                <div className="flex flex-col items-center mb-10 mt-4">
-                    <div className="mb-5 rounded-[28px] shadow-2xl shadow-primary/20">
-                        <img
-                            src={logo}
-                            alt="GameHubz"
-                            width={110}
-                            height={110}
-                            className="h-[110px] w-[110px] rounded-[28px] object-contain"
-                        />
-                    </div>
-
-                    <h1 className="text-3xl font-black text-white mb-1 tracking-tight">Welcome Back!</h1>
-
-                    <p className="text-slate-400 text-center px-10 text-xs leading-4 max-w-sm">
-                        Sign in to continue your gaming journey with{' '}
-                        <span className="text-primary font-bold">GameHubz</span>
-                    </p>
+                <div className="mb-9">
+                    <h1 className="text-4xl font-semibold tracking-tight text-white">{i18n.t('auth:login.welcomeBack')}</h1>
+                    <p className="mt-3 text-sm leading-6 text-slate-400">{i18n.t('web:copy.loginTagline')} <span className="text-slate-200">{i18n.t('auth:brand')}.</span></p>
                 </div>
 
                 {/* ── Form card ── */}
                 <form
                     onSubmit={handleLogin}
                     noValidate
-                    className="w-full max-w-sm flex flex-col gap-4 self-center bg-white/[0.02] border border-white/[0.05] rounded-3xl p-5"
+                    className="w-full flex flex-col gap-5"
                 >
                     <Input
-                        label="EMAIL ADDRESS"
-                        placeholder="entered@email.com"
+                        label={i18n.t('auth:emailAddress')}
+                        placeholder={i18n.t('auth:login.emailPlaceholder')}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         type="email"
@@ -97,7 +85,7 @@ export default function LoginPage() {
                     />
 
                     <Input
-                        label="PASSWORD"
+                        label={i18n.t('auth:passwordLabel')}
                         placeholder="••••••••"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
@@ -105,37 +93,35 @@ export default function LoginPage() {
                         autoComplete="current-password"
                         leftIcon={<Lock size={20} />}
                         rightIcon={showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                        rightIconLabel={showPassword ? 'Hide password' : 'Show password'}
+                        rightIconLabel={showPassword ? i18n.t("web:copy.hidePassword") : i18n.t("web:copy.showPassword")}
                         onRightIconClick={() => setShowPassword(!showPassword)}
                         error={errors.password}
                     />
 
                     <Link
                         to="/forgot-password"
-                        className="self-end -mt-1 text-primary text-xs font-black uppercase tracking-wide hover:text-primary-bright transition-colors"
+                        className="self-end -mt-1 text-primary text-xs font-medium hover:text-primary-bright transition-colors"
                     >
-                        Forgot Password?
-                    </Link>
+                        {i18n.t('auth:login.forgotPassword')} </Link>
 
                     <Button
                         type="submit"
                         loading={isLoading}
                         size="lg"
-                        className="mt-1 h-16 rounded-2xl shadow-lg shadow-primary/30"
+                        className="mt-3 h-12 rounded-xl"
                     >
                         <span className="flex flex-row items-center justify-center gap-2">
-                            <span className="text-primary-foreground font-black text-lg">Log In</span>
+                            <span className="text-primary-foreground font-semibold text-sm">{i18n.t('auth:login.logIn')} </span>
                             <ChevronRight size={18} />
                         </span>
                     </Button>
                 </form>
 
                 {/* ── Footer ── */}
-                <div className="flex flex-row items-center justify-center mt-8">
-                    <span className="text-slate-500">Don't have an account?&nbsp;</span>
-                    <Link to="/register" className="text-primary font-black hover:text-primary-bright transition-colors">
-                        Sign Up
-                    </Link>
+                <div className="flex flex-row items-center justify-center mt-7 gap-1.5 text-sm">
+                    <span className="text-slate-500">{i18n.t('auth:login.noAccount')}</span>
+                    <Link to="/register" className="text-primary font-semibold hover:text-primary-bright transition-colors">
+                        {i18n.t('auth:login.signUp')} </Link>
                 </div>
 
             <StatusModal

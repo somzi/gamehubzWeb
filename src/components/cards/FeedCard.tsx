@@ -14,7 +14,7 @@ interface FeedCardProps {
     variant?: 'default' | 'compact';
 }
 
-const ACCENT = '#A78BFA';
+
 
 /**
  * Web port of gamehubz-mobile/src/components/cards/FeedCard.tsx. Memoized so refreshing an
@@ -41,12 +41,12 @@ export const FeedCard = memo(function FeedCard({
     if (variant === 'compact') {
         return (
             <Wrapper {...wrapperProps}>
-                <div className={cn('w-[260px] bg-card rounded-3xl p-5', className)}>
+                <div className={cn('w-[260px] bg-card rounded-2xl p-5', className)}>
                     <div className="flex flex-row items-center gap-3 mb-4">
                         <PlayerAvatar src={hubAvatar} name={hubName} size="md" className="rounded-xl" />
                         <div className="flex-1 min-w-0">
                             <p className="font-bold text-white text-sm truncate">{hubName}</p>
-                            <p className="text-[10px] text-slate-600 uppercase tracking-widest">{timestamp}</p>
+                            <p className="text-xs text-slate-600 uppercase tracking-widest">{timestamp}</p>
                         </div>
                     </div>
 
@@ -55,7 +55,7 @@ export const FeedCard = memo(function FeedCard({
                     {tournamentName && (
                         <span className="inline-flex flex-row items-center gap-1.5 bg-emerald-500/[0.08] px-2 py-1 rounded-lg">
                             <Trophy size={10} className="text-emerald-400" />
-                            <span className="text-[10px] font-black text-emerald-300 uppercase tracking-tight">{tournamentName}</span>
+                            <span className="text-xs font-semibold text-emerald-300 ">{tournamentName}</span>
                         </span>
                     )}
                 </div>
@@ -66,17 +66,17 @@ export const FeedCard = memo(function FeedCard({
     return (
         <Wrapper {...wrapperProps}>
             <div
-                className={cn('relative rounded-[22px] overflow-hidden', className)}
+                className={cn('web-panel overflow-hidden hover:border-white/15 transition-colors', className)}
                 style={{
-                    backgroundColor: '#131B2E',
-                    boxShadow: `0 6px 14px ${ACCENT}1F`,
+                    backgroundColor: '#181B1F',
+                    boxShadow: 'none',
                 }}
             >
                 {/* Subtle purple-tinted gradient */}
                 <span
                     aria-hidden
                     className="absolute inset-0"
-                    style={{ background: 'linear-gradient(to right, rgba(167, 139, 250, 0.10), transparent 70%)' }}
+                    style={{ background: 'transparent' }}
                 />
 
                 {/* Soft hairline border */}
@@ -86,25 +86,25 @@ export const FeedCard = memo(function FeedCard({
                 <span
                     aria-hidden
                     className="absolute left-0 top-3.5 bottom-3.5 w-[3px] rounded-r-[3px]"
-                    style={{ backgroundColor: ACCENT, boxShadow: `0 0 8px ${ACCENT}B3` }}
+                    style={{ backgroundColor: 'transparent' }}
                 />
 
                 <div className="relative p-4 pl-5">
                     <div className="flex flex-row items-start gap-3.5">
                         <div
                             className="rounded-2xl p-0.5 shrink-0"
-                            style={{ border: '1.5px solid rgba(167, 139, 250, 0.55)', boxShadow: `0 2px 10px ${ACCENT}59` }}
+                            style={{ border: '1px solid rgba(255,255,255,0.08)' }}
                         >
                             <PlayerAvatar src={hubAvatar} name={hubName} size="md" className="rounded-xl" />
                         </div>
 
                         <div className="flex-1 min-w-0">
                             {/* Hub name gets the full row so it stops fighting the timestamp for width. */}
-                            <p className="font-black text-white text-[14px] tracking-tight truncate">{hubName}</p>
+                            <p className="font-semibold text-white text-[14px] tracking-tight truncate">{hubName}</p>
                             {/* Timestamp lives on its own line as a quiet subtitle. */}
                             <div className="flex flex-row items-center gap-1 mt-0.5 mb-1.5 text-slate-500">
                                 <Clock size={10} />
-                                <span className="text-[9.5px] font-bold uppercase tracking-[1px]">{timestamp}</span>
+                                <span className="text-[11px] font-normal">{timestamp}</span>
                             </div>
                             <p className="text-[13px] text-slate-300 leading-[18px] line-clamp-2">{message}</p>
                             {tournamentName && (
@@ -116,7 +116,7 @@ export const FeedCard = memo(function FeedCard({
                                     }}
                                 >
                                     <Trophy size={10} className="text-emerald-400 shrink-0" />
-                                    <span className="text-[10px] font-black text-emerald-300 uppercase tracking-tight truncate">
+                                    <span className="text-xs font-semibold text-emerald-300  truncate">
                                         {tournamentName}
                                     </span>
                                 </span>

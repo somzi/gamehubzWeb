@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -7,7 +9,6 @@ import {
     Loader2,
     MessageCircle,
     Plus,
-    PlusCircle,
     Send,
     Share2,
     Trash2,
@@ -15,12 +16,11 @@ import {
     Unlink,
     Youtube,
 } from 'lucide-react';
-import { PageHeader } from '../components/layout/PageHeader';
+import { SettingsWorkspace } from '../components/settings/SettingsWorkspace';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { SelectInput } from '../components/ui/SelectInput';
 import { Toggle } from '../components/ui/Toggle';
-import { SectionLabel } from '../components/ui/SectionLabel';
 import { EmptyState } from '../components/ui/EmptyState';
 import { KickIcon } from '../components/icons/KickIcon';
 import { StatusModal } from '../components/modals/StatusModal';
@@ -55,9 +55,9 @@ const SOCIAL_TYPE_OPTIONS: { label: string; value: SocialType }[] = [
 /** Ionicons logo-* → lucide, with the two lucide has no mark for kept as their glyphs. */
 const SOCIAL_ICONS: Record<number, ReactNode> = {
     [SocialType.Instagram]: <Instagram size={18} />,
-    [SocialType.X]: <span className="text-base font-black leading-none">𝕏</span>,
+    [SocialType.X]: <span className="text-base font-semibold leading-none">𝕏</span>,
     [SocialType.Facebook]: <Facebook size={18} />,
-    [SocialType.TikTok]: <span className="text-base font-black leading-none">♪</span>,
+    [SocialType.TikTok]: <span className="text-base font-semibold leading-none">♪</span>,
     [SocialType.YouTube]: <Youtube size={18} />,
     [SocialType.Discord]: <MessageCircle size={18} />,
     [SocialType.Telegram]: <Send size={17} />,
@@ -76,7 +76,8 @@ const SOCIAL_ICONS: Record<number, ReactNode> = {
  *  - `Alert.alert` on removing a link becomes ConfirmationModal, per the porting rules.
  */
 export default function ManageUserSocialsPage() {
-    useDocumentTitle('Manage Socials');
+    useTranslation();
+    useDocumentTitle(i18n.t("hub:manage.manageSocials"));
     const { user, saveUserSocial, deleteUserSocial, refreshUser } = useAuth();
 
     const [newSocialType, setNewSocialType] = useState<SocialType | undefined>(undefined);
@@ -130,7 +131,7 @@ export default function ManageUserSocialsPage() {
         } catch (error) {
             console.error('Error starting Discord link:', error);
             awaitingDiscordLink.current = false;
-            showDiscordError('Could not start the Discord connection. Try again later.');
+            showDiscordError(i18n.t("socials:startFailed"));
         } finally {
             setIsConnectingDiscord(false);
         }
@@ -148,7 +149,7 @@ export default function ManageUserSocialsPage() {
             await refreshUser();
         } catch (error) {
             console.error('Error toggling Discord DMs:', error);
-            showDiscordError('Could not update DM notifications. Try again later.');
+            showDiscordError(i18n.t("socials:dmUpdateFailed"));
         } finally {
             setIsTogglingDm(false);
         }
@@ -166,7 +167,7 @@ export default function ManageUserSocialsPage() {
             await refreshUser();
         } catch (error) {
             console.error('Error toggling Discord profile visibility:', error);
-            showDiscordError('Could not update profile visibility. Try again later.');
+            showDiscordError(i18n.t("socials:visibilityUpdateFailed"));
         } finally {
             setIsTogglingShow(false);
         }
@@ -182,7 +183,7 @@ export default function ManageUserSocialsPage() {
             setShowDisconnectConfirm(false);
         } catch (error) {
             console.error('Error disconnecting Discord:', error);
-            showDiscordError('Could not disconnect Discord. Try again later.');
+            showDiscordError(i18n.t("socials:unlinkFailed"));
         } finally {
             setIsDisconnecting(false);
         }
@@ -197,15 +198,15 @@ export default function ManageUserSocialsPage() {
     const handleAddSocial = async () => {
         if (isSaving) return;
         if (!newSocialType) {
-            setStatusModal({ type: 'error', title: 'Missing Platform', message: 'Please select a social platform' });
+            setStatusModal({ type: 'error', title: i18n.t("socials:missingPlatform"), message: i18n.t("socials:missingPlatformMessage") });
             return;
         }
         if (!newSocialUsername.trim()) {
-            setStatusModal({ type: 'error', title: 'Missing Username', message: 'Please enter your username/handle' });
+            setStatusModal({ type: 'error', title: i18n.t("socials:missingUsername"), message: i18n.t("socials:missingUsernameMessage") });
             return;
         }
         if (user?.userSocials?.some(s => s.socialType === newSocialType)) {
-            setStatusModal({ type: 'error', title: 'Platform Exists', message: 'You have already added this platform.' });
+            setStatusModal({ type: 'error', title: i18n.t("socials:platformExists"), message: i18n.t("socials:platformExistsUser") });
             return;
         }
 
@@ -216,7 +217,7 @@ export default function ManageUserSocialsPage() {
                 setNewSocialType(undefined);
                 setNewSocialUsername('');
             } else {
-                setStatusModal({ type: 'error', title: 'Failed', message: 'Failed to add social account' });
+                setStatusModal({ type: 'error', title: i18n.t("socials:failed"), message: i18n.t("socials:addFailed") });
             }
         } finally {
             setIsSaving(false);
@@ -231,7 +232,7 @@ export default function ManageUserSocialsPage() {
         try {
             const success = await deleteUserSocial(social.id);
             if (!success) {
-                setStatusModal({ type: 'error', title: 'Failed', message: 'Failed to remove social account' });
+                setStatusModal({ type: 'error', title: i18n.t("socials:failed"), message: i18n.t("socials:removeFailed") });
             }
         } finally {
             setRemovingId(null);
@@ -242,14 +243,14 @@ export default function ManageUserSocialsPage() {
     const isDiscordConnected = !!user?.discordUsername;
 
     return (
-        <div className="pb-8">
-            <PageHeader title="Manage Socials" showBack backTo="/settings" />
+        <SettingsWorkspace>
 
-            <div className="px-4 py-6 max-w-2xl">
+            <div className="max-w-3xl">
+                <h2 className="mb-8 text-2xl font-medium tracking-tight text-white">{i18n.t("settings:manageSocials")}</h2>
                 {/* ─── Discord bot link — DM notifications, separate from the public links below ─── */}
                 <section className="mb-6">
-                    <SectionLabel icon={<MessageCircle size={13} />} title="Discord" color={DISCORD_BLURPLE} />
-                    <div className="p-4 bg-card rounded-2xl border border-white/[0.06]">
+                    <h3 className="mb-4 text-base font-medium text-slate-200">Discord</h3>
+                    <div className="border-b border-white/10 pb-7">
                         <div className="flex flex-row items-center gap-3">
                             <span
                                 className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center border"
@@ -264,15 +265,14 @@ export default function ManageUserSocialsPage() {
                             <div className="flex-1 min-w-0">
                                 {isDiscordConnected ? (
                                     <>
-                                        <p className="text-sm font-bold text-white">Discord connected</p>
+                                        <p className="text-sm font-bold text-white">{i18n.t("socials:discordConnected")}</p>
                                         <p className="text-xs text-slate-500 truncate">@{user?.discordUsername}</p>
                                     </>
                                 ) : (
                                     <>
-                                        <p className="text-sm font-bold text-white">Connect Discord</p>
+                                        <p className="text-sm font-bold text-white">{i18n.t("socials:connectDiscord")}</p>
                                         <p className="text-xs text-slate-500 mt-0.5">
-                                            Get match reminders and messages as Discord DMs
-                                        </p>
+                                            {i18n.t("socials:connectDiscordHint")}{' '}</p>
                                     </>
                                 )}
                             </div>
@@ -281,7 +281,7 @@ export default function ManageUserSocialsPage() {
                                     type="button"
                                     onClick={() => setShowDisconnectConfirm(true)}
                                     disabled={isDisconnecting}
-                                    aria-label="Disconnect Discord"
+                                    aria-label={i18n.t("socials:disconnectDiscord")}
                                     className={cn(
                                         'w-9 h-9 shrink-0 rounded-xl bg-red-500/10 flex items-center justify-center border border-red-500/20 text-destructive',
                                         isDisconnecting && 'opacity-50',
@@ -296,10 +296,9 @@ export default function ManageUserSocialsPage() {
                             <>
                                 <div className="flex flex-row items-center justify-between mt-4 pt-4 border-t border-white/5">
                                     <div className="flex-1 pr-3">
-                                        <p className="text-sm font-bold text-white">DM notifications</p>
+                                        <p className="text-sm font-bold text-white">{i18n.t("socials:dmNotifications")}</p>
                                         <p className="text-xs text-slate-500 mt-0.5">
-                                            Match reminders and messages from the GameHubz bot
-                                        </p>
+                                            {i18n.t("socials:dmNotificationsHint")}{' '}</p>
                                     </div>
                                     <Toggle
                                         size="sm"
@@ -307,15 +306,14 @@ export default function ManageUserSocialsPage() {
                                         onValueChange={handleToggleDiscordDm}
                                         disabled={isTogglingDm}
                                         activeColor={DISCORD_BLURPLE}
-                                        label="DM notifications"
+                                        label={i18n.t("socials:dmNotifications")}
                                     />
                                 </div>
                                 <div className="flex flex-row items-center justify-between mt-3 pt-3 border-t border-white/5">
                                     <div className="flex-1 pr-3">
-                                        <p className="text-sm font-bold text-white">Show on profile</p>
+                                        <p className="text-sm font-bold text-white">{i18n.t("socials:showOnProfile")}</p>
                                         <p className="text-xs text-slate-500 mt-0.5">
-                                            Let others open your Discord from your public profile
-                                        </p>
+                                            {i18n.t("socials:showOnProfileHint")}{' '}</p>
                                     </div>
                                     <Toggle
                                         size="sm"
@@ -323,7 +321,7 @@ export default function ManageUserSocialsPage() {
                                         onValueChange={handleToggleShowOnProfile}
                                         disabled={isTogglingShow}
                                         activeColor={DISCORD_BLURPLE}
-                                        label="Show Discord on profile"
+                                        label={i18n.t("web:copy.showDiscord")}
                                     />
                                 </div>
                             </>
@@ -338,7 +336,7 @@ export default function ManageUserSocialsPage() {
                                     className="gap-2"
                                 >
                                     <MessageCircle size={16} />
-                                    <span className="text-white font-bold">Connect Discord</span>
+                                    <span className="text-white font-bold">{i18n.t("socials:connectDiscord")}</span>
                                 </Button>
                             </div>
                         )}
@@ -347,14 +345,14 @@ export default function ManageUserSocialsPage() {
 
                 {/* ─── Connected Accounts ─── */}
                 <section className="mb-6">
-                    <SectionLabel icon={<Share2 size={13} />} title="Connected Accounts" color={COLORS.info} />
+                    <h3 className="mb-4 text-base font-medium text-slate-200">{i18n.t("socials:connectedAccounts")}</h3>
 
                     {socials.length > 0 ? (
-                        <div className="flex flex-col gap-3">
+                        <div className="divide-y divide-white/10 border-y border-white/10">
                             {socials.map(social => (
                                 <div
                                     key={social.socialType ?? social.id}
-                                    className="flex flex-row items-center justify-between p-4 bg-card rounded-2xl border border-white/[0.06]"
+                                    className="flex items-center justify-between gap-5 py-4"
                                 >
                                     <div className="flex flex-row items-center gap-3 min-w-0">
                                         <span className="w-10 h-10 shrink-0 rounded-xl bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20 text-indigo-400">
@@ -369,7 +367,7 @@ export default function ManageUserSocialsPage() {
                                         type="button"
                                         onClick={() => setPendingRemove(social)}
                                         disabled={removingId === social.id}
-                                        aria-label={`Remove ${getSocialLabel(social.socialType)}`}
+                                        aria-label={i18n.t("web:copy.removeNamed", { name: getSocialLabel(social.socialType) })}
                                         className={cn(
                                             'w-9 h-9 shrink-0 rounded-xl bg-red-500/10 flex items-center justify-center border border-red-500/20 text-destructive',
                                             removingId === social.id && 'opacity-50',
@@ -386,18 +384,18 @@ export default function ManageUserSocialsPage() {
                         <EmptyState
                             icon={<Share2 size={26} />}
                             color={COLORS.info}
-                            title="No social accounts yet"
-                            description="Add your social links below"
+                            title={i18n.t("socials:noAccountsYet")}
+                            description={i18n.t("socials:addYourLinksHint")}
                         />
                     )}
                 </section>
 
                 {/* ─── Add New Account ─── */}
                 <section className="mb-8">
-                    <SectionLabel icon={<PlusCircle size={13} />} title="Add Account" />
-                    <div className="p-4 bg-card rounded-2xl border border-white/[0.06]">
+                    <h3 className="mb-4 text-base font-medium text-slate-200">{i18n.t("socials:addAccount")}</h3>
+                    <div className="border-b border-white/10 pb-7">
                         <SelectInput
-                            placeholder="Select Platform"
+                            placeholder={i18n.t("match:stream.selectPlatform")}
                             options={SOCIAL_TYPE_OPTIONS}
                             value={newSocialType}
                             onSelect={setNewSocialType}
@@ -407,7 +405,7 @@ export default function ManageUserSocialsPage() {
                         {newSocialType !== undefined && (
                             <div className="mb-3">
                                 <Input
-                                    placeholder="Username / Handle"
+                                    placeholder={i18n.t("socials:usernameHandle")}
                                     value={newSocialUsername}
                                     onChange={e => setNewSocialUsername(e.target.value)}
                                 />
@@ -423,7 +421,7 @@ export default function ManageUserSocialsPage() {
                             className="gap-2"
                         >
                             <Plus size={16} />
-                            <span className="text-white font-bold">Add Account</span>
+                            <span className="text-white font-bold">{i18n.t("socials:addAccount")}</span>
                         </Button>
                     </div>
                 </section>
@@ -441,9 +439,9 @@ export default function ManageUserSocialsPage() {
                 visible={!!pendingRemove}
                 onClose={() => setPendingRemove(null)}
                 onConfirm={handleConfirmRemove}
-                title="Remove Social Account"
-                message={`Are you sure you want to remove your ${getSocialLabel(pendingRemove?.socialType)} account?`}
-                confirmText="Remove"
+                title={i18n.t("socials:removeTitle")}
+                message={i18n.t("socials:removeUserMessage", { platform: getSocialLabel(pendingRemove?.socialType) })}
+                confirmText={i18n.t("common:remove")}
                 isDestructive
             />
 
@@ -451,13 +449,13 @@ export default function ManageUserSocialsPage() {
                 visible={showDisconnectConfirm}
                 onClose={() => setShowDisconnectConfirm(false)}
                 onConfirm={handleDisconnectDiscord}
-                title="Disconnect Discord"
-                message={`Disconnect @${user?.discordUsername || ''} from your GameHubz account? You'll stop receiving Discord DM notifications.`}
-                confirmText="Disconnect"
-                cancelText="Cancel"
+                title={i18n.t("socials:disconnectDiscord")}
+                message={i18n.t("web:copy.disconnectDiscord", { name: user?.discordUsername || '' })}
+                confirmText={i18n.t("socials:disconnect")}
+                cancelText={i18n.t("common:cancel")}
                 isDestructive
                 isLoading={isDisconnecting}
             />
-        </div>
+        </SettingsWorkspace>
     );
 }

@@ -4,6 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { User, UserSocial } from '../types/auth';
 import { API_BASE_URL, ENDPOINTS, setAuthToken, authenticatedFetch, subscribeToLogout } from '../lib/api';
 import { getItem, removeItem, setItem, STORAGE_KEYS } from '../lib/storage';
+import i18n, { STORAGE_KEY_LANGUAGE, getRequestLanguage, isSupportedLanguage, setLanguage } from '../i18n';
+import { syncLanguageWithServer, STORAGE_KEY_LAST_SYNCED_LANGUAGE } from '../lib/languageSync';
+import { resetNotificationWrites } from '../lib/notificationsApi';
 
 /**
  * Ported from gamehubz-mobile/src/context/AuthContext.tsx. Same shape and same backend
@@ -64,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const queryClient = useQueryClient();
 
     const wipeSessionCache = useCallback(() => {
+        resetNotificationWrites();
         try { queryClient.clear(); } catch { /* best-effort */ }
     }, [queryClient]);
 
@@ -95,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setRefreshToken(null);
             setAuthToken(null);
             removeItem(STORAGE_KEYS.userMeta);
+            removeItem(STORAGE_KEY_LAST_SYNCED_LANGUAGE);
         });
 
         return () => unsubscribe();
@@ -125,6 +130,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         window.addEventListener('storage', onStorage);
         return () => window.removeEventListener('storage', onStorage);
     }, [token, wipeSessionCache]);
+
+    // ─── Language on authentication ────────────────────────────────
+    // Sync runs in whichever direction this browser has something to say (same as mobile):
+    //
+    //  • No stored choice — a fresh browser. The profile is the only record of what this person
+    //    picked, so adopt it. Pushing the local default instead would quietly reset a Spanish
+    //    account to English every time they sign in somewhere new.
+    //  • A stored choice — push it, forced, because the "already synced" marker was cleared with
+    //    the previous session and may be stale against this account.
+    useEffect(() => {
+        if (!user || !token) return;
+
+        const stored = getItem(STORAGE_KEY_LANGUAGE);
+        if (!isSupportedLanguage(stored) && isSupportedLanguage(user.language)) {
+            void setLanguage(user.language);
+            return;
+        }
+
+        void syncLanguageWithServer(true);
+        // Keyed on the account, not the object: setUser runs on every profile refresh.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user?.id, token]);
 
     // Helpers
     const normalizeUser = (apiUser: any): User => {
@@ -174,6 +201,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    // Auth calls bypass apiClient, so its interceptor never adds this. Without it
+                    // the server answers in its own default and a Spanish user reads an English
+                    // validation error.
+                    'Language': getRequestLanguage(),
                 },
                 body: JSON.stringify({ email, password }),
             });
@@ -185,7 +216,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 data = JSON.parse(text);
             } catch {
                 console.error('Failed to parse login response:', text);
-                return { success: false, message: 'Invalid server response' };
+                return { success: false, message: i18n.t('common:app.invalidServerResponse') };
             }
 
             if (data.isSuccessful && data.accessToken?.token) {
@@ -205,7 +236,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 return { success: true };
             } else {
                 // Determine error message from body
-                let msg = 'Invalid credentials';
+                let msg = i18n.t('common:app.invalidCredentials');
                 if (Array.isArray(data) && data.length > 0) {
                     msg = data[0];
                 } else if (data && typeof data === 'object') {
@@ -223,7 +254,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
         } catch (error: any) {
             console.error('Login error:', error);
-            return { success: false, message: error.message || 'Network error' };
+            return { success: false, message: error.message || i18n.t('common:app.networkError') };
         } finally {
             setIsLoading(false);
         }
@@ -236,6 +267,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    // Stamps the new account: RegisterUser reads this header into User.Language.
+                    'Language': getRequestLanguage(),
                 },
                 body: JSON.stringify(formData),
             });
@@ -418,6 +451,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         removeItem(STORAGE_KEYS.accessToken);
         removeItem(STORAGE_KEYS.refreshToken);
         removeItem(STORAGE_KEYS.userMeta);
+        removeItem(STORAGE_KEY_LAST_SYNCED_LANGUAGE);
 
         setUser(null);
         setToken(null);

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useEffect } from 'react';
 import { CheckCheck, Hand, Loader2, X } from 'lucide-react';
 import { AdminInboxMatchCard } from './AdminInboxMatchCard';
@@ -50,6 +52,7 @@ export function AdminHelpRequestsModal({
     isLoading,
     onSelect,
 }: AdminHelpRequestsModalProps) {
+    useTranslation();
     useEffect(() => {
         if (!visible) return;
         const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -64,11 +67,11 @@ export function AdminHelpRequestsModal({
             className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/70 animate-fade-in"
             role="dialog"
             aria-modal="true"
-            aria-label="Help Requests"
+            aria-label={i18n.t("tournament:details.helpRequests")}
         >
-            <button type="button" aria-label="Close" className="absolute inset-0 cursor-default" onClick={onClose} />
+            <button type="button" aria-label={i18n.t("common:close")} className="absolute inset-0 cursor-default" onClick={onClose} />
 
-            <div className="relative bg-background-deep w-full sm:max-w-lg h-[92vh] sm:h-auto sm:max-h-[85vh] rounded-t-[32px] sm:rounded-[32px] border-t border-x sm:border border-white/10 flex flex-col overflow-hidden animate-slide-up">
+            <div className="relative bg-background-deep w-full sm:max-w-lg h-[92vh] sm:h-auto sm:max-h-[85vh] rounded-t-[32px] sm:rounded-2xl border-t border-x sm:border border-white/10 flex flex-col overflow-hidden animate-slide-up">
                 <span aria-hidden className="block w-10 h-1 bg-white/10 rounded-full mx-auto mt-3 mb-1 sm:hidden" />
 
                 <div className="flex flex-row items-center justify-between px-6 py-4 shrink-0">
@@ -77,18 +80,18 @@ export function AdminHelpRequestsModal({
                             <Hand size={18} />
                         </span>
                         <div className="min-w-0">
-                            <h2 className="text-base font-black text-white tracking-tight">Help Requests</h2>
+                            <h2 className="text-base font-semibold text-white tracking-tight">{i18n.t("tournament:details.helpRequests")}</h2>
                             <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-0.5">
                                 {requests.length === 0
-                                    ? 'All clear'
-                                    : `${requests.length} ${requests.length === 1 ? 'match needs' : 'matches need'} attention`}
+                                    ? i18n.t("tournament:inbox.allClear")
+                                    : i18n.t('tournament:inbox.needsAttention', { count: requests.length })}
                             </p>
                         </div>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={i18n.t("common:close")}
                         className="w-9 h-9 shrink-0 rounded-full bg-white/5 flex items-center justify-center border border-white/10 text-slate-400 hover:text-foreground transition-colors"
                     >
                         <X size={18} />
@@ -105,10 +108,9 @@ export function AdminHelpRequestsModal({
                             <span className="w-16 h-16 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center mb-4 text-primary">
                                 <CheckCheck size={26} />
                             </span>
-                            <p className="text-sm font-black text-white uppercase tracking-widest">No Help Requests</p>
+                            <p className="text-sm font-semibold text-white uppercase tracking-widest">{i18n.t("tournament:inbox.noHelpRequests")}</p>
                             <p className="text-xs text-slate-500 mt-2 text-center px-8">
-                                All matches are running smoothly. You'll be notified when a player asks for help.
-                            </p>
+                                {i18n.t("web:copy.helpEmpty")}{' '}</p>
                         </div>
                     ) : (
                         requests.map(item => (
@@ -117,13 +119,13 @@ export function AdminHelpRequestsModal({
                                 tone="warning"
                                 eyebrow={[item.groupName, item.roundNumber ? `Round ${item.roundNumber}` : null]
                                     .filter(Boolean)
-                                    .join(' · ') || 'Match'}
+                                    .join(' · ') || i18n.t("tournament:details.match")}
                                 meta={formatLocalDateTime(item.requestedOn)}
                                 home={{ username: item.homeUsername, avatarUrl: item.homeAvatarUrl, teamName: item.homeTeamName }}
                                 away={{ username: item.awayUsername, avatarUrl: item.awayAvatarUrl, teamName: item.awayTeamName }}
                                 footerIcon={<Hand size={12} />}
                                 footerLabel="Requested by"
-                                footerName={item.requestedByUsername || 'a player'}
+                                footerName={item.requestedByUsername || i18n.t("tournament:inbox.aPlayer")}
                                 ctaLabel="Open"
                                 onClick={() => onSelect(item)}
                             />

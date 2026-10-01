@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from './i18n';
 import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
@@ -37,6 +39,7 @@ const PlayerProfilePage = lazy(() => import('./pages/PlayerProfilePage'));
 const MyMatchesPage = lazy(() => import('./pages/MyMatchesPage'));
 const TeamDashboardPage = lazy(() => import('./pages/TeamDashboardPage'));
 const TeamRedirectPage = lazy(() => import('./pages/TeamRedirectPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const UpdateProfilePage = lazy(() => import('./pages/UpdateProfilePage'));
 const ManageUserSocialsPage = lazy(() => import('./pages/ManageUserSocialsPage'));
@@ -50,6 +53,7 @@ const DirectChatPage = lazy(() => import('./pages/DirectChatPage'));
 const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage'));
 
 export default function App() {
+    useTranslation();
   return (
     // Outer boundary covers the signed-out routes and the 404, which render outside AppShell
     // (the signed-in ones hit AppShell's nearer boundary first and keep the sidebar).
@@ -127,6 +131,7 @@ export default function App() {
         <Route path="/my-matches" element={<MyMatchesPage />} />
 
         {/* Account */}
+        <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         {/* Mobile reaches these only through Settings; here they are real paths, so each is linkable. */}
         <Route path="/settings/profile" element={<UpdateProfilePage />} />
@@ -143,13 +148,14 @@ export default function App() {
       <Route path="/user/:id" element={<UserRedirect />} />
 
       <Route path="/" element={<Navigate to="/home" replace />} />
-      <Route path="*" element={<PlaceholderPage title="Page not found" />} />
+      <Route path="*" element={<PlaceholderPage title={i18n.t("common:app.notFoundTitle")} />} />
     </Routes>
     </Suspense>
   );
 }
 
 function UserRedirect() {
+    useTranslation();
   const { id } = useParams();
   return <Navigate to={`/player/${id}`} replace />;
 }

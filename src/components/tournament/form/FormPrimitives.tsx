@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown, Loader2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { FIELD_HINT, FIELD_LABEL } from './tournamentFormShared';
@@ -58,13 +59,14 @@ export function FormSelect({
     options,
     value,
     onSelect,
-    placeholder = 'Select',
+    placeholder,
     disabled = false,
     isLoading = false,
     locked = false,
     hint,
     className,
 }: FormSelectProps) {
+    const { t } = useTranslation('tournament');
     const [open, setOpen] = useState(false);
     const wrapperRef = useRef<HTMLDivElement>(null);
     const labelId = useId();
@@ -114,7 +116,7 @@ export function FormSelect({
                     <Loader2 size={16} className="animate-spin text-primary" />
                 ) : (
                     <span className={cn('text-sm truncate', selected ? 'text-white' : 'text-slate-500')}>
-                        {selected ? selected.label : placeholder}
+                        {selected ? selected.label : (placeholder ?? t('form.select'))}
                     </span>
                 )}
                 {!isLoading && !locked && <ChevronDown size={16} className="text-slate-500 shrink-0" />}

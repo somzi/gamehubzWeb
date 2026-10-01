@@ -1,84 +1,106 @@
-// Team Tournament Labels — ported verbatim from gamehubz-mobile/src/lib/teamConstants.ts.
-// Copy stays identical across platforms; edit the mobile file first, then re-sync this one.
-export const TEAM_LABELS = {
+import i18n from '../i18n';
+
+/**
+ * Team tournament labels. Mobile dropped its TEAM_LABELS table when it went bilingual and reads
+ * `team:` keys straight from i18n; the web keeps the constant names its screens already use, but
+ * every one now resolves through i18n at the moment it is read — so the copy is the mobile copy,
+ * in whichever language is active.
+ *
+ * Getters, not a frozen object: a value captured at import time would stay in the language the app
+ * booted in.
+ */
+const KEYS = {
     // Mode Toggle
-    MODE_SOLO: 'Solo',
-    MODE_TEAM: 'Team',
-    MODE_LABEL: 'Tournament Mode',
+    MODE_SOLO: 'modeSolo',
+    MODE_TEAM: 'modeTeam',
+    MODE_LABEL: 'modeLabel',
 
     // Team Size
-    TEAM_SIZE_LABEL: 'Players per Team',
-    TEAM_SIZE_PLACEHOLDER: 'e.g. 2, 3, 5',
+    TEAM_SIZE_LABEL: 'teamSizeLabel',
+    TEAM_SIZE_PLACEHOLDER: 'teamSizePlaceholder',
 
     // Registration Modal
-    REGISTRATION_MODAL_TITLE: 'Join Team Tournament',
-    TAB_CREATE_TEAM: 'Create a Team',
-    TAB_JOIN_TEAM: 'Join a Team',
-    TEAM_NAME_LABEL: 'Team Name',
-    TEAM_NAME_PLACEHOLDER: 'Enter your team name',
-    CREATE_TEAM_BUTTON: 'Create Team',
-    JOIN_TEAM_BUTTON: 'Join',
-    NO_TEAMS_AVAILABLE: 'No teams available yet. Be the first to create one!',
-    TEAM_FULL: 'Full',
+    REGISTRATION_MODAL_TITLE: 'registrationModalTitle',
+    TAB_CREATE_TEAM: 'tabCreateTeam',
+    TAB_JOIN_TEAM: 'tabJoinTeam',
+    TEAM_NAME_LABEL: 'teamNameLabel',
+    TEAM_NAME_PLACEHOLDER: 'teamNamePlaceholder',
+    CREATE_TEAM_BUTTON: 'createTeamButton',
+    JOIN_TEAM_BUTTON: 'joinTeamButton',
+    NO_TEAMS_AVAILABLE: 'noTeamsAvailable',
+    TEAM_FULL: 'teamFull',
 
     // Team Dashboard
-    TEAM_DASHBOARD_TITLE: 'Team Dashboard',
-    MEMBERS_LABEL: 'Members',
-    CAPTAIN_BADGE: 'Captain',
-    LEAVE_TEAM_BUTTON: 'Leave Team',
-    REGISTER_TEAM_BUTTON: 'Register Team',
-    DELETE_TEAM_BUTTON: 'Delete Team',
-    KICK_MEMBER_BUTTON: 'Remove',
-    EDIT_TEAM_NAME: 'Edit Team Name',
-    MY_TEAM_BUTTON: 'My Team',
+    TEAM_DASHBOARD_TITLE: 'dashboardTitle',
+    MEMBERS_LABEL: 'membersLabel',
+    CAPTAIN_BADGE: 'captainBadge',
+    LEAVE_TEAM_BUTTON: 'leaveTeamButton',
+    REGISTER_TEAM_BUTTON: 'registerTeamButton',
+    DELETE_TEAM_BUTTON: 'deleteTeamButton',
+    KICK_MEMBER_BUTTON: 'kickMemberButton',
+    EDIT_TEAM_NAME: 'editTeamName',
+    MY_TEAM_BUTTON: 'myTeamButton',
 
     // Confirmation Modals
-    CONFIRM_LEAVE_TITLE: 'Leave Team',
-    CONFIRM_LEAVE_MESSAGE: 'Are you sure you want to leave this team?',
-    CONFIRM_KICK_TITLE: 'Remove Member',
-    CONFIRM_KICK_MESSAGE: 'Are you sure you want to remove this member from the team?',
-    CONFIRM_DELETE_TITLE: 'Delete Team',
-    CONFIRM_DELETE_MESSAGE: 'Are you sure you want to delete this team? This action cannot be undone.',
-    CONFIRM_BUTTON: 'Confirm',
-    CANCEL_BUTTON: 'Cancel',
-    BACK_BUTTON: 'Back',
+    CONFIRM_LEAVE_TITLE: 'confirmLeaveTitle',
+    CONFIRM_LEAVE_MESSAGE: 'confirmLeaveMessage',
+    CONFIRM_KICK_TITLE: 'confirmKickTitle',
+    CONFIRM_KICK_MESSAGE: 'confirmKickMessage',
+    CONFIRM_DELETE_TITLE: 'confirmDeleteTitle',
+    CONFIRM_DELETE_MESSAGE: 'confirmDeleteMessage',
+    CONFIRM_BUTTON: 'common:confirm',
+    CANCEL_BUTTON: 'common:cancel',
+    BACK_BUTTON: 'common:back',
 
     // Team Match Detail Modal
-    MATCH_DETAIL_TITLE: 'Team Match Details',
-    AGGREGATE_SCORE_LABEL: 'Aggregate Score',
-    SUB_MATCHES_LABEL: 'Matches',
-    TIE_BREAK_LABEL: 'Tie-Break',
-    TIE_BREAK_BANNER: 'Match Tied! A tie-break match is required.',
-    TIE_BREAK_IN_PROGRESS: 'Tie-break match in progress',
-    SELECT_REPRESENTATIVE: 'Select Your Representative',
+    MATCH_DETAIL_TITLE: 'matchDetailTitle',
+    AGGREGATE_SCORE_LABEL: 'aggregateScoreLabel',
+    SUB_MATCHES_LABEL: 'subMatchesLabel',
+    TIE_BREAK_LABEL: 'tieBreakLabel',
+    TIE_BREAK_BANNER: 'tieBreakBanner',
+    TIE_BREAK_IN_PROGRESS: 'tieBreakInProgress',
+    SELECT_REPRESENTATIVE: 'selectRepresentative',
     // Manager (hub owner / admin) variant — they nominate for both teams, not "their" team.
-    SELECT_REPRESENTATIVES: 'Select Representatives',
-    MANAGER_PICK_HINT: 'Pick one player per team',
-    CONFIRM_REPRESENTATIVE: 'Confirm Representative',
-    WILL_PLAY_TIE_BREAK_FOR: 'will play the tie-break match for',
-    TIE_BREAK_LOCK_WARNING: 'This fills the last spot and creates the tie-break match — it cannot be changed afterwards.',
-    WAITING_FOR_OPPONENT: 'Waiting for opponent captain...',
-    WAITING_LABEL: 'Waiting...',
-    SUBMIT_SCORE: 'Submit',
-    HOME_REPRESENTATIVE: 'Home Representative',
-    AWAY_REPRESENTATIVE: 'Away Representative',
-    TEAM_WINS: 'wins',
-    AWAITING_RESULTS: 'Awaiting results',
+    SELECT_REPRESENTATIVES: 'selectRepresentatives',
+    MANAGER_PICK_HINT: 'managerPickHint',
+    CONFIRM_REPRESENTATIVE: 'confirmRepresentative',
+    WILL_PLAY_TIE_BREAK_FOR: 'willPlayTieBreakFor',
+    TIE_BREAK_LOCK_WARNING: 'tieBreakLockWarning',
+    WAITING_FOR_OPPONENT: 'waitingForOpponent',
+    WAITING_LABEL: 'waitingLabel',
+    SUBMIT_SCORE: 'submitScore',
+    HOME_REPRESENTATIVE: 'homeRepresentative',
+    AWAY_REPRESENTATIVE: 'awayRepresentative',
+    TEAM_WINS: 'teamWins',
+    AWAITING_RESULTS: 'awaitingResults',
 
     // Tournament Details
-    REGISTER_CREATE_JOIN: 'Register Team',
-    TEAMS_SECTION_TITLE: 'Teams',
-    NO_TEAMS_REGISTERED: 'No teams registered yet.',
+    REGISTER_CREATE_JOIN: 'registerCreateJoin',
+    TEAMS_SECTION_TITLE: 'teamsSectionTitle',
+    NO_TEAMS_REGISTERED: 'noTeamsRegistered',
 
     // Errors
-    ERROR_CREATE_TEAM: 'Failed to create team',
-    ERROR_JOIN_TEAM: 'Failed to join team',
-    ERROR_RENAME_TEAM: 'Failed to rename team',
-    ERROR_DELETE_TEAM: 'Failed to delete team',
-    ERROR_KICK_MEMBER: 'Failed to remove member',
-    ERROR_LEAVE_TEAM: 'Failed to leave team',
-    ERROR_FETCH_TEAMS: 'Failed to load teams',
-    ERROR_SUBMIT_SCORE: 'Failed to submit score',
-    ERROR_SUBMIT_REPRESENTATIVE: 'Failed to submit representative',
-    ERROR_REGISTER_TEAM: 'Failed to register team',
+    ERROR_CREATE_TEAM: 'errors.createTeam',
+    ERROR_JOIN_TEAM: 'errors.joinTeam',
+    ERROR_RENAME_TEAM: 'errors.renameTeam',
+    ERROR_DELETE_TEAM: 'errors.deleteTeam',
+    ERROR_KICK_MEMBER: 'errors.kickMember',
+    ERROR_LEAVE_TEAM: 'errors.leaveTeam',
+    ERROR_FETCH_TEAMS: 'errors.fetchTeams',
+    ERROR_SUBMIT_SCORE: 'errors.submitScore',
+    ERROR_SUBMIT_REPRESENTATIVE: 'errors.submitRepresentative',
+    ERROR_REGISTER_TEAM: 'errors.registerTeam',
 } as const;
+
+type TeamLabelKey = keyof typeof KEYS;
+
+export const TEAM_LABELS = Object.defineProperties(
+    {} as Record<TeamLabelKey, string>,
+    Object.fromEntries(
+        (Object.keys(KEYS) as TeamLabelKey[]).map(name => {
+            const key = KEYS[name];
+            const qualified = key.includes(':') ? key : `team:${key}`;
+            return [name, { get: () => i18n.t(qualified), enumerable: true }];
+        }),
+    ),
+) as Readonly<Record<TeamLabelKey, string>>;

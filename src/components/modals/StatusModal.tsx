@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
 import { Button } from '../ui/Button';
 
@@ -24,8 +25,9 @@ export function StatusModal({
     type = 'success',
     title,
     message,
-    buttonText = 'Okay',
+    buttonText,
 }: StatusModalProps) {
+    const { t } = useTranslation('common');
     // Escape closes, matching the mobile modal's hardware-back behaviour.
     useEffect(() => {
         if (!visible) return;
@@ -49,12 +51,12 @@ export function StatusModal({
         >
             <button
                 type="button"
-                aria-label="Close"
+                aria-label={t('close')}
                 className="absolute inset-0 cursor-default"
                 onClick={onClose}
             />
 
-            <div className="relative bg-card w-full max-w-sm rounded-[32px] overflow-hidden border border-white/10 shadow-2xl animate-scale-in">
+            <div className="relative bg-card w-full max-w-sm rounded-2xl overflow-hidden border border-white/10 shadow-2xl animate-scale-in">
                 <div className="p-8 flex flex-col items-center">
                     <div
                         className="w-20 h-20 rounded-full flex items-center justify-center mb-6"
@@ -76,7 +78,7 @@ export function StatusModal({
                         variant={type === 'error' ? 'destructive' : 'default'}
                         autoFocus
                     >
-                        {buttonText}
+                        {buttonText ?? t('app.okay')}
                     </Button>
                 </div>
             </div>

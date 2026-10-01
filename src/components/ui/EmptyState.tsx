@@ -30,7 +30,7 @@ export function EmptyState({
         <div
             className={cn(
                 'flex flex-col items-center justify-center',
-                variant === 'card' ? 'py-12 bg-white/[0.02] rounded-3xl border border-white/[0.04]' : 'py-16',
+                variant === 'card' ? 'py-10 px-5 bg-card rounded-2xl border border-white/[0.08]' : 'py-16',
                 className,
             )}
         >
@@ -40,9 +40,9 @@ export function EmptyState({
             >
                 {icon}
             </div>
-            <p className="text-white font-black text-sm">{title}</p>
+            <p className="text-white font-semibold text-base">{title}</p>
             {description ? (
-                <p className="text-slate-500 text-xs mt-1 text-center px-10 leading-5 max-w-sm">{description}</p>
+                <p className="text-slate-400 text-sm mt-2 text-center leading-6 max-w-sm">{description}</p>
             ) : null}
             {action ? <div className="mt-4">{action}</div> : null}
         </div>

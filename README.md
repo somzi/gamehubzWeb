@@ -1,6 +1,10 @@
 # GameHubz Web
 
-Web version of the GameHubz mobile app. Same backend, same design language.
+Web version of GameHubz. Shared backend and features, with a dedicated desktop design.
+
+Feature coverage and intentionally deferred mobile differences are recorded in [the mobile comparison](docs/mobile-parity.md). Browser push and biometric verification are deferred by user decision.
+
+See [web design](docs/web-design.md) for layout, interaction and accessibility decisions.
 
 ## Sibling projects
 

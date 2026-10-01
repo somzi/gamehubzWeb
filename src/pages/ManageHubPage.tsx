@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -55,6 +57,7 @@ type StatusConfig = { type: 'success' | 'error' | 'info'; title: string; message
  *    navigation happens when that modal is dismissed — no timer racing the user.
  */
 export default function ManageHubPage() {
+    useTranslation();
     const { id = '' } = useParams();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
@@ -74,7 +77,7 @@ export default function ManageHubPage() {
     const hub = hubQuery.data;
 
     const hubTitleName = hub?.name || hub?.Name;
-    useDocumentTitle(hubTitleName ? `Manage · ${hubTitleName}` : 'Manage Hub');
+    useDocumentTitle(hubTitleName ? i18n.t("web:copy.manageNamed", { name: hubTitleName }) : i18n.t("hub:manage.title"));
 
     const isOwner = !!(hub?.isUserOwner || hub?.IsUserOwner);
     const hubName = hub?.name || hub?.Name || 'Hub';
@@ -98,8 +101,8 @@ export default function ManageHubPage() {
         if (!isFileSizeValid(file)) {
             setStatusModal({
                 type: 'error',
-                title: 'File Too Large',
-                message: `Maximum allowed image size is ${formatFileSize(MAX_FILE_SIZE)}. Your image is ${formatFileSize(file.size)}.`,
+                title: i18n.t("hub:manage.fileTooLarge"),
+                message: i18n.t("hub:manage.fileTooLargeMessage", { max: formatFileSize(MAX_FILE_SIZE), actual: formatFileSize(file.size) }),
             });
             return;
         }
@@ -117,17 +120,17 @@ export default function ManageHubPage() {
             if (response.ok) {
                 setStatusModal({
                     type: 'success',
-                    title: 'Hub Avatar Updated',
-                    message: 'Hub profile picture has been updated successfully.',
+                    title: i18n.t("hub:manage.avatarUpdated"),
+                    message: i18n.t("hub:manage.avatarUpdatedMessage"),
                 });
                 queryClient.invalidateQueries({ queryKey: hubKeys.detail(id) });
                 // The hub's avatar rides along on the hub cards and its tournaments.
                 queryClient.invalidateQueries({ queryKey: ['hubs'] });
             } else {
-                setStatusModal({ type: 'error', title: 'Upload Failed', message: 'Failed to update hub profile picture' });
+                setStatusModal({ type: 'error', title: i18n.t("hub:manage.uploadFailed"), message: i18n.t("hub:manage.uploadFailedMessage") });
             }
         } catch (error) {
-            setStatusModal({ type: 'error', title: 'Upload Failed', message: getErrorMessage(error) });
+            setStatusModal({ type: 'error', title: i18n.t("hub:manage.uploadFailed"), message: getErrorMessage(error) });
         } finally {
             setIsUploadingAvatar(false);
         }
@@ -147,10 +150,10 @@ export default function ManageHubPage() {
                 queryClient.invalidateQueries({ queryKey: ['hubs'] });
             } else {
                 const text = await response.text();
-                setStatusModal({ type: 'error', title: 'Error', message: getErrorMessage(text) || 'Failed to update hub.' });
+                setStatusModal({ type: 'error', title: i18n.t("common:error"), message: getErrorMessage(text) || i18n.t("hub:manage.updateHubFailed") });
             }
         } catch (error) {
-            setStatusModal({ type: 'error', title: 'Error', message: getErrorMessage(error) });
+            setStatusModal({ type: 'error', title: i18n.t("common:error"), message: getErrorMessage(error) });
         }
     };
 
@@ -161,13 +164,13 @@ export default function ManageHubPage() {
             if (response.ok) {
                 setShowDeleteConfirm(false);
                 setLeaveOnStatusClose(true);
-                setStatusModal({ type: 'success', title: 'Hub Deleted', message: 'The hub has been successfully deleted.' });
+                setStatusModal({ type: 'success', title: i18n.t("hub:manage.hubDeleted"), message: i18n.t("hub:manage.hubDeletedMessage") });
                 queryClient.invalidateQueries({ queryKey: ['hubs'] });
             } else {
-                setStatusModal({ type: 'error', title: 'Error', message: 'Failed to delete hub. Please try again.' });
+                setStatusModal({ type: 'error', title: i18n.t("common:error"), message: 'Failed to delete hub. Please try again.' });
             }
         } catch (error) {
-            setStatusModal({ type: 'error', title: 'Error', message: getErrorMessage(error) });
+            setStatusModal({ type: 'error', title: i18n.t("common:error"), message: getErrorMessage(error) });
         } finally {
             setIsDeleting(false);
         }
@@ -186,13 +189,13 @@ export default function ManageHubPage() {
     if (hubQuery.fetchStatus === 'paused' && !hub) {
         return (
             <div>
-                <PageHeader title="Manage Hub" showBack backTo={`/hub/${id}`} />
+                <PageHeader title={i18n.t("hub:manage.title")} showBack backTo={`/hub/${id}`} />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
-                    <div className="w-16 h-16 rounded-3xl bg-amber-500/10 flex items-center justify-center mb-4">
+                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mb-4">
                         <WifiOff size={28} className="text-warning" />
                     </div>
-                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">You appear to be offline</p>
-                    <p className="text-xs text-slate-600 text-center">This hub will load as soon as the connection is back.</p>
+                    <p className="text-sm text-amber-400 text-center font-semibold mb-1">{i18n.t("web:offline.title")}</p>
+                    <p className="text-xs text-slate-600 text-center">{i18n.t("web:copy.offlineHint")}</p>
                 </div>
             </div>
         );
@@ -201,7 +204,7 @@ export default function ManageHubPage() {
     if (hubQuery.isPending) {
         return (
             <div>
-                <PageHeader title="Manage Hub" showBack backTo={`/hub/${id}`} />
+                <PageHeader title={i18n.t("hub:manage.title")} showBack backTo={`/hub/${id}`} />
                 <div className="flex items-center justify-center py-24">
                     <Loader2 size={32} className="animate-spin text-primary" />
                 </div>
@@ -212,13 +215,13 @@ export default function ManageHubPage() {
     if (hubQuery.isError || !hub) {
         return (
             <div>
-                <PageHeader title="Manage Hub" showBack backTo={`/hub/${id}`} />
+                <PageHeader title={i18n.t("hub:manage.title")} showBack backTo={`/hub/${id}`} />
                 <div className="flex flex-col items-center justify-center py-24 px-6">
                     <AlertCircle size={48} className="text-destructive" />
                     <p className="text-destructive mt-4 text-center font-medium">
-                        {hubQuery.error ? getErrorMessage(hubQuery.error) : 'Hub not found'}
+                        {hubQuery.error ? getErrorMessage(hubQuery.error) : i18n.t("hub:profile.hubNotFound")}
                     </p>
-                    <Button onClick={() => hubQuery.refetch()} className="mt-6">Retry</Button>
+                    <Button onClick={() => hubQuery.refetch()} className="mt-6">{i18n.t("common:retry")}</Button>
                 </div>
             </div>
         );
@@ -226,7 +229,7 @@ export default function ManageHubPage() {
 
     return (
         <div className="pb-12">
-            <PageHeader title="Manage Hub" showBack backTo={`/hub/${id}`} />
+            <PageHeader title={i18n.t("hub:manage.title")} showBack backTo={`/hub/${id}`} />
 
             <div className="px-6 max-w-5xl mx-auto">
                 {/* Hub identity + avatar upload */}
@@ -248,7 +251,7 @@ export default function ManageHubPage() {
                                     type="button"
                                     onClick={() => fileInputRef.current?.click()}
                                     disabled={isUploadingAvatar}
-                                    aria-label="Change hub avatar"
+                                    aria-label={i18n.t("web:copy.changeHubAvatar")}
                                     className="absolute -bottom-1 -right-1 bg-primary w-8 h-8 rounded-full flex items-center justify-center border-2 border-background text-white shadow-sm disabled:opacity-70"
                                 >
                                     {isUploadingAvatar ? <Loader2 size={14} className="animate-spin" /> : <Camera size={14} />}
@@ -263,16 +266,16 @@ export default function ManageHubPage() {
                     would leave most of the viewport empty. */}
                 <div className="grid gap-5 lg:grid-cols-2 items-start">
                     <section>
-                        <SectionLabel icon={<Users size={15} />} title="Community" color={COLORS.info} />
-                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl overflow-hidden">
+                        <SectionLabel icon={<Users size={15} />} title={i18n.t("hub:manage.sectionCommunity")} color={COLORS.info} />
+                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl overflow-hidden">
                             <MenuItem
                                 icon={<UserPlus size={17} />}
-                                label="Manage Members"
+                                label={i18n.t("hub:manage.manageMembers")}
                                 onClick={() => navigate(`/hub/${id}/members`)}
                             />
                             <MenuItem
                                 icon={<Trophy size={17} />}
-                                label="Create Tournament"
+                                label={i18n.t("hub:manage.createTournament")}
                                 onClick={() => setShowCreateTournamentModal(true)}
                                 isLast
                             />
@@ -280,14 +283,14 @@ export default function ManageHubPage() {
                     </section>
 
                     <section>
-                        <SectionLabel icon={<Settings size={15} />} title="Hub Settings" />
-                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl overflow-hidden">
+                        <SectionLabel icon={<Settings size={15} />} title={i18n.t("hub:manage.sectionSettings")} />
+                        <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl overflow-hidden">
                             {isOwner && (
-                                <MenuItem icon={<Pencil size={17} />} label="Edit Hub Info" onClick={() => setShowEditModal(true)} />
+                                <MenuItem icon={<Pencil size={17} />} label={i18n.t("hub:manage.editHubInfo")} onClick={() => setShowEditModal(true)} />
                             )}
                             <MenuItem
                                 icon={<Share2 size={17} />}
-                                label="Manage Socials"
+                                label={i18n.t("hub:manage.manageSocials")}
                                 onClick={() => navigate(`/hub/${id}/socials`)}
                                 isLast={!isOwner}
                             />
@@ -300,11 +303,11 @@ export default function ManageHubPage() {
                                         discordWebhookUrl ? (
                                             <span className="flex flex-row items-center gap-1 bg-indigo-500/15 border border-indigo-500/30 px-2.5 py-1 rounded-full text-indigo-300">
                                                 <Check size={11} />
-                                                <span className="text-[10px] font-black uppercase tracking-wider">Connected</span>
+                                                <span className="text-[10px] font-semibold uppercase tracking-wider">{i18n.t("hub:manage.connected")}</span>
                                             </span>
                                         ) : (
                                             <span className="bg-white/[0.05] border border-white/10 px-2.5 py-1 rounded-full">
-                                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">Off</span>
+                                                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{i18n.t("hub:manage.off")}</span>
                                             </span>
                                         )
                                     }
@@ -313,24 +316,24 @@ export default function ManageHubPage() {
                             {isOwner && (
                                 <MenuItem
                                     icon={<ShieldCheck size={17} />}
-                                    label="Verification"
+                                    label={i18n.t("hub:manage.verification")}
                                     onClick={() => setShowVerificationModal(true)}
                                     isLast
                                     rightElement={
                                         isVerified ? (
                                             <span className="flex flex-row items-center gap-1 bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 rounded-full text-sky-300">
                                                 <Check size={11} />
-                                                <span className="text-[10px] font-black uppercase tracking-wider">Verified</span>
+                                                <span className="text-[10px] font-semibold uppercase tracking-wider">{i18n.t("hub:manage.verified")}</span>
                                             </span>
                                         ) : verificationStatus === HubVerificationStatus.Pending ? (
                                             <span className="flex flex-row items-center gap-1 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-full text-amber-300">
                                                 <Clock size={11} />
-                                                <span className="text-[10px] font-black uppercase tracking-wider">Pending</span>
+                                                <span className="text-[10px] font-semibold uppercase tracking-wider">{i18n.t("hub:manage.pending")}</span>
                                             </span>
                                         ) : verificationStatus === HubVerificationStatus.Rejected ? (
                                             <span className="flex flex-row items-center gap-1 bg-red-500/15 border border-red-500/30 px-2.5 py-1 rounded-full text-red-300">
                                                 <X size={11} />
-                                                <span className="text-[10px] font-black uppercase tracking-wider">Rejected</span>
+                                                <span className="text-[10px] font-semibold uppercase tracking-wider">{i18n.t("hub:manage.rejected")}</span>
                                             </span>
                                         ) : null
                                     }
@@ -341,11 +344,11 @@ export default function ManageHubPage() {
 
                     {isOwner && (
                         <section>
-                            <SectionLabel icon={<LogOut size={15} />} title="Owner Actions" color={COLORS.destructive} />
-                            <div className="bg-white/[0.02] border border-white/[0.05] rounded-3xl overflow-hidden">
+                            <SectionLabel icon={<LogOut size={15} />} title={i18n.t("hub:manage.sectionOwnerActions")} color={COLORS.destructive} />
+                            <div className="bg-white/[0.02] border border-white/[0.05] rounded-2xl overflow-hidden">
                                 <MenuItem
                                     icon={<Trash2 size={17} />}
-                                    label="Delete Hub"
+                                    label={i18n.t("hub:manage.deleteHub")}
                                     onClick={() => setShowDeleteConfirm(true)}
                                     destructive
                                     showChevron={false}
@@ -384,9 +387,9 @@ export default function ManageHubPage() {
                 visible={showDeleteConfirm}
                 onClose={() => setShowDeleteConfirm(false)}
                 onConfirm={handleDeleteHub}
-                title="Delete Hub"
-                message="Are you sure you want to delete this hub? This action is permanent and cannot be undone."
-                confirmText="Delete"
+                title={i18n.t("hub:manage.deleteHub")}
+                message={i18n.t("hub:manage.deleteHubMessage")}
+                confirmText={i18n.t("common:delete")}
                 isDestructive
                 isLoading={isDeleting}
             />

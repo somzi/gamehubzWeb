@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { ENDPOINTS, authenticatedFetch } from '../lib/api';
@@ -37,7 +38,7 @@ export function useUserInfo(userId: string) {
         queryKey: profileKeys.userInfo(userId),
         queryFn: async () => {
             const res = await authenticatedFetch(ENDPOINTS.GET_USER_INFO(userId));
-            if (!res.ok) throw new Error('Could not load player data');
+            if (!res.ok) throw new Error(i18n.t("profile:couldNotLoadPlayer"));
             const data = await res.json();
             const d = data.result || data;
             return {
@@ -63,7 +64,7 @@ export function usePlayerStats(userId: string) {
         queryKey: profileKeys.stats(userId),
         queryFn: async () => {
             const res = await authenticatedFetch(ENDPOINTS.GET_PLAYER_STATS(userId));
-            if (!res.ok) throw new Error('Failed to load stats');
+            if (!res.ok) throw new Error(i18n.t("profile:loadProfileFailed"));
             const statsData = await res.json();
             const s = statsData.result || statsData;
             return {
@@ -93,7 +94,7 @@ export function useProfileTournaments(userId: string, enabled: boolean) {
         queryFn: async ({ pageParam }) => {
             const page = pageParam as number;
             const response = await authenticatedFetch(ENDPOINTS.GET_PROFILE_TOURNAMENTS(userId, page));
-            if (!response.ok) throw new Error('Failed to load tournaments');
+            if (!response.ok) throw new Error(i18n.t("web:copy.loadTournamentsFailed"));
             const data = await response.json();
             const items = data.items || data.Items || data.result || data;
             const itemsArray = Array.isArray(items) ? items : [];
@@ -113,7 +114,7 @@ export function useProfileMatches(userId: string, enabled: boolean) {
         queryFn: async ({ pageParam }) => {
             const page = pageParam as number;
             const response = await authenticatedFetch(ENDPOINTS.GET_PROFILE_MATCHES(userId, page));
-            if (!response.ok) throw new Error('Failed to load matches');
+            if (!response.ok) throw new Error(i18n.t("web:copy.loadMatchesFailed"));
             const data = await response.json();
             const items = data.items || data.Items || data.result || data;
             const itemsArray = Array.isArray(items) ? items : [];

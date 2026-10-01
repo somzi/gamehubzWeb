@@ -1,3 +1,4 @@
+import i18n from '../../i18n';
 import { memo } from 'react';
 import { PlayerAvatar } from '../ui/PlayerAvatar';
 import { cn } from '../../lib/utils';
@@ -27,7 +28,7 @@ const RESULT_THEME = {
         bgTo: 'rgba(16, 185, 129, 0.10)',
         tint: 'rgba(16, 185, 129, 0.12)',
         glow: '#10B981',
-        label: 'VICTORY',
+        get label() { return i18n.t("common:app.victory"); },
     },
     loss: {
         main: '#EF4444',
@@ -38,7 +39,7 @@ const RESULT_THEME = {
         bgTo: 'rgba(239, 68, 68, 0.10)',
         tint: 'rgba(239, 68, 68, 0.12)',
         glow: '#EF4444',
-        label: 'DEFEAT',
+        get label() { return i18n.t("common:app.defeat"); },
     },
     draw: {
         main: '#6366F1',
@@ -49,7 +50,7 @@ const RESULT_THEME = {
         bgTo: 'rgba(99, 102, 241, 0.10)',
         tint: 'rgba(99, 102, 241, 0.12)',
         glow: '#6366F1',
-        label: 'DRAW',
+        get label() { return i18n.t("common:app.drawResult"); },
     },
 } as const;
 
@@ -80,7 +81,7 @@ export const MatchHistoryCard = memo(function MatchHistoryCard({
         <Wrapper {...wrapperProps}>
             <div
                 className="relative rounded-[22px] overflow-hidden"
-                style={{ backgroundColor: '#131B2E', boxShadow: `0 6px 16px ${theme.glow}24` }}
+                style={{ backgroundColor: '#181B1F', boxShadow: `0 6px 16px ${theme.glow}24` }}
             >
                 {/* Status-tinted gradient (subtle, left-to-right) */}
                 <span
@@ -107,16 +108,16 @@ export const MatchHistoryCard = memo(function MatchHistoryCard({
                                 <div className="flex flex-row items-center gap-1.5 mb-0.5">
                                     <span aria-hidden className="w-1 h-1 rounded-full shrink-0" style={{ backgroundColor: theme.main }} />
                                     <span
-                                        className="text-[10px] font-black uppercase tracking-[2px] truncate"
+                                        className="text-xs font-semibold uppercase tracking-[2px] truncate"
                                         style={{ color: theme.light }}
                                     >
                                         {hubName}
                                     </span>
                                 </div>
                             )}
-                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider truncate">{tournamentName}</p>
+                            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider truncate">{tournamentName}</p>
                         </div>
-                        <span className="text-[10px] font-bold text-slate-500 shrink-0">{date}</span>
+                        <span className="text-xs font-bold text-slate-500 shrink-0">{date}</span>
                     </div>
 
                     {/* Versus row */}
@@ -129,17 +130,17 @@ export const MatchHistoryCard = memo(function MatchHistoryCard({
                             >
                                 <PlayerAvatar src={userAvatarUrl} name={userName} size="md" className="rounded-xl" />
                             </div>
-                            <p className="text-[11px] font-black text-white mt-2 text-center truncate w-full">{userName}</p>
+                            <p className="text-[11px] font-semibold text-white mt-2 text-center truncate w-full">{userName}</p>
                         </div>
 
                         {/* Score + Result pill */}
                         <div className="flex flex-col items-center flex-1 px-2 min-w-0">
                             {hasScore ? (
-                                <span className="text-[26px] font-black text-white tracking-[3px] leading-[30px]">
+                                <span className="text-[26px] font-semibold text-white tracking-[3px] leading-[30px]">
                                     {userScore} : {opponentScore}
                                 </span>
                             ) : (
-                                <span className="text-base font-black text-slate-600 uppercase tracking-widest">VS</span>
+                                <span className="text-base font-semibold text-slate-600 uppercase tracking-widest">VS</span>
                             )}
 
                             <span
@@ -150,7 +151,7 @@ export const MatchHistoryCard = memo(function MatchHistoryCard({
                                     boxShadow: `0 2px 6px ${theme.glow}4D`,
                                 }}
                             >
-                                <span className="text-[10px] font-black uppercase tracking-[1.4px]" style={{ color: theme.text }}>
+                                <span className="text-xs font-semibold uppercase tracking-[1.4px]" style={{ color: theme.text }}>
                                     {theme.label}
                                 </span>
                             </span>

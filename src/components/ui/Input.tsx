@@ -42,8 +42,8 @@ export function Input({
             )}
             <div
                 className={cn(
-                    'flex flex-row items-center w-full h-12 bg-card/50 border rounded-xl px-3',
-                    'transition-colors focus-within:border-primary focus-within:bg-card',
+                    'flex flex-row items-center w-full h-12 bg-background/60 border rounded-xl px-3.5',
+                    'transition-colors focus-within:border-primary/70 focus-within:ring-2 focus-within:ring-primary/10',
                     error ? 'border-destructive' : 'border-border',
                 )}
             >

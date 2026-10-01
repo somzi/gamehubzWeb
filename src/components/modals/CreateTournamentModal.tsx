@@ -1,5 +1,7 @@
+import i18n from '../../i18n';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { TournamentFormModal } from '../tournament/form/TournamentFormModal';
 import { TournamentFormSections } from '../tournament/form/TournamentFormSections';
 import {
@@ -38,6 +40,7 @@ interface HubOption {
  *  - The two DateTimePickerModals become `<input type="datetime-local">`.
  */
 export function CreateTournamentModal({ visible, onClose, hubId }: CreateTournamentModalProps) {
+    const { t } = useTranslation('tournament');
     const { user } = useAuth();
     const queryClient = useQueryClient();
     const form = useTournamentForm('create', CREATE_FORM_DEFAULTS);
@@ -48,13 +51,13 @@ export function CreateTournamentModal({ visible, onClose, hubId }: CreateTournam
         queryKey: ['user-hubs-for-create', user?.id],
         queryFn: async () => {
             const response = await authenticatedFetch(ENDPOINTS.GET_USER_HUBS(user!.id));
-            if (!response.ok) throw new Error('Failed to load hubs');
+            if (!response.ok) throw new Error(i18n.t("web:copy.loadHubsFailed"));
             const data = await response.json();
             // Handle both direct array and wrapped { items: [] } pattern
             const list = Array.isArray(data) ? data : (data.items || []);
             return (list as Record<string, any>[])
                 .filter(h => h.id || h.hubId) // ONLY hubs with a GUID
-                .map(h => ({ id: h.id || h.hubId, name: h.name || h.hubName || 'Unnamed Hub' }));
+                .map(h => ({ id: h.id || h.hubId, name: h.name || h.hubName || t('form.unnamedHub') }));
         },
         enabled: visible && !!user?.id,
         staleTime: 60_000,
@@ -100,7 +103,7 @@ export function CreateTournamentModal({ visible, onClose, hubId }: CreateTournam
 
             if (!response.ok) {
                 const text = await response.text().catch(() => '');
-                throw new Error(getErrorMessage(text) || 'Failed to create tournament');
+                throw new Error(getErrorMessage(text) || t('validation.createFailed'));
             }
 
             // Mobile relies on its screens refetching on focus; here the lists are query-cached.
@@ -109,7 +112,7 @@ export function CreateTournamentModal({ visible, onClose, hubId }: CreateTournam
             queryClient.invalidateQueries({ queryKey: ['hub', form.values.hubId] });
             onClose();
         } catch (err) {
-            setError(getErrorMessage(err) || 'An unexpected error occurred');
+            setError(getErrorMessage(err) || t('common:unexpectedError'));
         } finally {
             setIsSubmitting(false);
         }
@@ -119,9 +122,9 @@ export function CreateTournamentModal({ visible, onClose, hubId }: CreateTournam
         <TournamentFormModal
             visible={visible}
             onClose={onClose}
-            eyebrow="New Tournament"
-            title="Create Tournament"
-            submitLabel="Create Tournament"
+            eyebrow={t('form.newTournament')}
+            title={t('form.createTournament')}
+            submitLabel={t('form.createTournament')}
             isSubmitting={isSubmitting}
             error={error}
             onSubmit={handleSubmit}

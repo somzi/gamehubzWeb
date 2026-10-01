@@ -1,3 +1,6 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { dateLocale } from '../../i18n';
 import { shareTournament } from '../../lib/share';
 import { getCurrencyLabel } from '../../lib/utils';
 import { getTournamentRegionShort } from '../../types/tournament';
@@ -51,22 +54,22 @@ interface ShareTournamentCardModalProps {
 type TournamentPosterData = Omit<ShareTournamentCardModalProps, 'visible' | 'onClose' | 'tournamentId'>;
 
 const STATUS_META: Record<number, { label: string; color: string; bg: string; border: string }> = {
-    0: { label: 'OPEN', color: '#818CF8', bg: 'rgba(99,102,241,0.12)', border: 'rgba(99,102,241,0.35)' },
-    1: { label: 'UPCOMING', color: '#818CF8', bg: 'rgba(99,102,241,0.12)', border: 'rgba(99,102,241,0.35)' },
-    2: { label: 'REG. CLOSED', color: '#FBBF24', bg: 'rgba(251,191,36,0.10)', border: 'rgba(251,191,36,0.3)' },
-    3: { label: 'LIVE', color: '#10B981', bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.35)' },
-    4: { label: 'COMPLETED', color: '#94A3B8', bg: 'rgba(148,163,184,0.10)', border: 'rgba(148,163,184,0.25)' },
+    0: { get label() { return i18n.t("tournament:details.statusOpen"); }, color: '#818CF8', bg: 'rgba(99,102,241,0.12)', border: 'rgba(99,102,241,0.35)' },
+    1: { get label() { return i18n.t("tournament:details.statusUpcoming"); }, color: '#818CF8', bg: 'rgba(99,102,241,0.12)', border: 'rgba(99,102,241,0.35)' },
+    2: { get label() { return i18n.t("tournament:details.statusRegClosed"); }, color: '#FBBF24', bg: 'rgba(251,191,36,0.10)', border: 'rgba(251,191,36,0.3)' },
+    3: { get label() { return i18n.t("tournament:details.statusLive"); }, color: '#10B981', bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.35)' },
+    4: { get label() { return i18n.t("tournament:details.statusCompleted"); }, color: '#94A3B8', bg: 'rgba(148,163,184,0.10)', border: 'rgba(148,163,184,0.25)' },
 };
 
 // getTournamentFormatLabel's full labels don't fit a stat column — short forms only.
 const FORMAT_SHORT: Record<number, string> = {
-    0: 'League',
-    1: 'Groups + SE',
-    2: 'Groups + DE',
-    3: 'Single Elim',
-    4: 'Double Elim',
-    5: 'Groups + KO',
-    6: 'Swiss',
+    0: 'common:share.fmtLeague',
+    1: 'common:share.fmtGroupsSE',
+    2: 'common:share.fmtGroupsDE',
+    3: 'common:share.fmtSingleElim',
+    4: 'common:share.fmtDoubleElim',
+    5: 'common:share.fmtGroupsKO',
+    6: 'common:share.fmtSwiss',
 };
 
 const NAME_LINE_H = 32;
@@ -92,33 +95,33 @@ function tournamentPoster(data: TournamentPosterData): PosterDraw {
     const { name, status, isTeam, participants, teamSize, prize, prizeCurrency, format, startDate, countries, countryFlags, hubName } = data;
 
     const statusMeta = STATUS_META[status] ?? STATUS_META[1];
-    const participantsLabel = isTeam ? 'TEAMS' : 'PLAYERS';
+    const participantsLabel = i18n.t(isTeam ? 'common:share.teams' : 'common:share.players');
     const prizeText = prize != null && String(prize).trim() !== '' ? String(prize).trim() : null;
-    const formatLabel = FORMAT_SHORT[Number(format)] ?? 'Custom';
+    const formatLabel = i18n.t(FORMAT_SHORT[Number(format)] ?? 'common:share.custom');
     const currencyLabel = getCurrencyLabel(prizeCurrency);
 
     let regionValue = getTournamentRegionShort(data.region);
-    let regionLabel = 'REGION';
+    let regionLabel = i18n.t('tournament:details.regionLabel');
     if (countries && countries.length === 1) {
         regionValue = `${countryFlags?.[0] ? `${countryFlags[0]} ` : ''}${countries[0]}`;
-        regionLabel = 'COUNTRY';
+        regionLabel = i18n.t('tournament:details.countryLabel');
     } else if (countries && countries.length > 1) {
         regionValue = String(countries.length);
-        regionLabel = 'COUNTRIES';
+        regionLabel = i18n.t('tournament:details.countriesLabel');
     }
 
     const dateValue = startDate
-        ? new Date(startDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
-        : 'TBD';
-    const modeValue = isTeam ? (teamSize ? `${teamSize}v${teamSize}` : 'Team') : 'Solo';
+        ? new Date(startDate).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
+        : i18n.t('common:app.tbd');
+    const modeValue = isTeam ? (teamSize ? `${teamSize}v${teamSize}` : i18n.t('team:modeTeam')) : i18n.t('team:modeSolo');
 
     // Prize takes the center column when there is one; otherwise participants do.
     const participantsStat: SideStatSpec = { icon: 'users', iconColor: 'rgba(129,140,248,0.75)', value: participants, label: participantsLabel };
-    const formatStat: SideStatSpec = { icon: 'list', iconColor: 'rgba(167,139,250,0.75)', value: formatLabel, label: 'FORMAT', valueSize: 15 };
+    const formatStat: SideStatSpec = { icon: 'list', iconColor: 'rgba(167,139,250,0.75)', value: formatLabel, label: i18n.t("tournament:form.format"), valueSize: 15 };
     const stats: SideStatSpec[] = prizeText
         ? [
             participantsStat,
-            { icon: 'trophy', iconColor: 'rgba(251,191,36,0.8)', value: prizeText, label: `${currencyLabel.toUpperCase()} PRIZE`, valueColor: '#FBBF24' },
+            { icon: 'trophy', iconColor: 'rgba(251,191,36,0.8)', value: prizeText, label: i18n.t("common:share.prizeLabel", { currency: currencyLabel.toUpperCase() }), valueColor: '#FBBF24' },
             formatStat,
         ]
         : [
@@ -128,8 +131,8 @@ function tournamentPoster(data: TournamentPosterData): PosterDraw {
         ];
 
     const pills: StatPillSpec[] = [
-        { value: modeValue, label: 'MODE', background: 'rgba(45,212,237,0.08)', border: 'rgba(45,212,237,0.22)', valueColor: '#2DD4ED', labelColor: 'rgba(45,212,237,0.7)', valueSize: 16 },
-        { value: dateValue, label: 'DATE', background: 'rgba(167,139,250,0.08)', border: 'rgba(167,139,250,0.25)', valueColor: '#A78BFA', labelColor: 'rgba(167,139,250,0.7)', valueSize: 16 },
+        { value: modeValue, label: i18n.t("tournament:details.modeLabel"), background: 'rgba(45,212,237,0.08)', border: 'rgba(45,212,237,0.22)', valueColor: '#2DD4ED', labelColor: 'rgba(45,212,237,0.7)', valueSize: 16 },
+        { value: dateValue, label: i18n.t("common:share.statDate"), background: 'rgba(167,139,250,0.08)', border: 'rgba(167,139,250,0.25)', valueColor: '#A78BFA', labelColor: 'rgba(167,139,250,0.7)', valueSize: 16 },
     ];
     if (prizeText) {
         pills.push({ value: regionValue, label: regionLabel, background: 'rgba(148,163,184,0.06)', border: 'rgba(148,163,184,0.18)', valueColor: '#94A3B8', labelColor: '#64748B', valueSize: 16 });
@@ -182,7 +185,7 @@ function tournamentPoster(data: TournamentPosterData): PosterDraw {
 
                 if (hubName) {
                     y += 16;
-                    const prefix = 'HOSTED BY ';
+                    const prefix = i18n.t("web:copy.hostedBy");
                     const hub = hubName.toUpperCase();
                     const prefixW = pp.width(prefix, 9, 700, 1.5);
                     const hubW = pp.width(hub, 9, 700, 1.5);
@@ -198,6 +201,7 @@ function tournamentPoster(data: TournamentPosterData): PosterDraw {
 }
 
 export function ShareTournamentCardModal({ visible, onClose, tournamentId, ...data }: ShareTournamentCardModalProps) {
+    useTranslation();
     const { name } = data;
     // No memoization: the shell reads this through a ref and only calls it when the modal opens,
     // so a fresh closure per render costs nothing and always sees the current props.
@@ -208,9 +212,9 @@ export function ShareTournamentCardModal({ visible, onClose, tournamentId, ...da
         <ShareCardShell
             visible={visible}
             onClose={onClose}
-            headerTitle="Tournament Card"
-            dialogTitle={`${name} — GameHubz tournament`}
-            fileName={name || 'tournament'}
+            headerTitle={i18n.t("common:share.tournamentCard")}
+            dialogTitle={i18n.t("common:share.tournamentDialogTitle", { name: name })}
+            fileName={name || i18n.t("tournament:details.headerTournament")}
             onShareLink={() => shareTournament(tournamentId, name)}
             buildPoster={buildPoster}
         />

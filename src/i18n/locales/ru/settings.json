@@ -1,0 +1,49 @@
+{
+  "aboutUs": "О нас",
+  "contactUs": "Связаться с нами",
+  "deleteAccount": "Удалить аккаунт",
+  "deleteConfirm": {
+    "message": "Точно удалить аккаунт? Действие необратимо, отменить его нельзя.",
+    "title": "Удалить аккаунт"
+  },
+  "deleteFailed": {
+    "message": "Не удалось удалить аккаунт. Попробуй позже.",
+    "title": "Не удалось удалить"
+  },
+  "deleteSuccess": {
+    "message": "Аккаунт успешно удалён.",
+    "title": "Аккаунт удалён"
+  },
+  "editProfile": "Редактировать профиль",
+  "helpCenter": "Справочный центр",
+  "language": "Язык",
+  "languagePicker": {
+    "subtitle": "Выбери язык приложения",
+    "title": "Язык"
+  },
+  "logOut": "Выйти",
+  "logOutConfirm": {
+    "message": "Точно выйти из аккаунта?",
+    "title": "Выход"
+  },
+  "manageSocials": "Управление соцсетями",
+  "notifications": {
+    "moderatedChats": "Чаты, которые я модерирую",
+    "moderatedChatsHint": "Оповещать, когда игроки пишут в чате матча, куда ты заходишь как организатор.",
+    "push": "Пуш-уведомления",
+    "pushOff": "Выкл.",
+    "pushOn": "Вкл.",
+    "saveFailedMessage": "Настройка уведомлений не сохранилась. Попробуй ещё раз через минуту.",
+    "saveFailedTitle": "Не удалось сохранить",
+    "title": "Уведомления"
+  },
+  "passwordSecurity": "Пароль и безопасность",
+  "sections": {
+    "account": "Аккаунт",
+    "accountActions": "Действия с аккаунтом",
+    "preferences": "Предпочтения",
+    "support": "Поддержка"
+  },
+  "title": "Настройки",
+  "version": "GameHubz Mobile v{{version}}"
+}

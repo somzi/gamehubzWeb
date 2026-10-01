@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 import { apiClient, API_BASE_URL, getApiErrorMessage } from './api';
 
 /**
@@ -24,9 +25,9 @@ export async function downloadAuthenticatedFile(url: string, filename: string): 
         const data = err?.response?.data;
         if (data instanceof Blob) {
             const text = await data.text().catch(() => '');
-            throw new Error(getApiErrorMessage(text, 'Download failed'));
+            throw new Error(getApiErrorMessage(text, i18n.t("web:copy.downloadFailed")));
         }
-        throw new Error(getApiErrorMessage(data, err?.message || 'Download failed'));
+        throw new Error(getApiErrorMessage(data, err?.message || i18n.t("web:copy.downloadFailed")));
     }
 
     downloadBlob(blob, filename);

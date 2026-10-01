@@ -1,10 +1,12 @@
-import { Calendar, DollarSign, FileText, Lock, SlidersHorizontal, Trophy, Users } from 'lucide-react';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Calendar, DollarSign, FileText, Lock, LockOpen, SlidersHorizontal, Trophy, Users, X } from 'lucide-react';
 import { CollapsibleSection } from '../../ui/CollapsibleSection';
 import { CountryPicker } from '../../ui/CountryPicker';
 import { SegmentedToggle } from '../../ui/SegmentedToggle';
+import { MatchFormatPicker } from '../../match/MatchFormatPicker';
 import { ChipMultiSelect, Field, FormSelect } from './FormPrimitives';
 import { COLORS } from '../../../lib/theme';
-import { TEAM_LABELS } from '../../../lib/teamConstants';
 import { SWISS_KNOCKOUT_OPTIONS, TEAM_TOURNAMENT_FORMATS, TOURNAMENT_FORMAT_OPTIONS } from '../../../types/tournament';
 import {
     DURATION_UNIT_OPTIONS,
@@ -19,7 +21,6 @@ import {
     formatScheduleSummaryDate,
 } from './tournamentFormShared';
 import type { TournamentFormMode } from './tournamentFormShared';
-import { FORMAT_GROUP_LABELS } from './useTournamentForm';
 import type { TournamentFormApi } from './useTournamentForm';
 
 interface TournamentFormSectionsProps {
@@ -29,6 +30,11 @@ interface TournamentFormSectionsProps {
     canEditAll?: boolean;
     /** Edit only — false once registration is closed; the deadline alone stays locked. */
     canEditDeadline?: boolean;
+    /**
+     * Edit only — a tournament still waiting for its scheduled registration opening. The only state
+     * in which the opening time can be moved; once registration is live the field is history.
+     */
+    isScheduled?: boolean;
     /** Create only — the hubs the user can create in. */
     hubs?: { id: string; name: string }[];
     isLoadingHubs?: boolean;
@@ -43,7 +49,8 @@ interface TournamentFormSectionsProps {
  *  - create shows the hub picker, the Solo/Team switch and a collapsed format list (Bracket +
  *    Single/Double sub-toggle); edit lists the raw formats and locks the team flag.
  *  - edit greys out the structural fields once play has started (`canEditAll`) and the deadline
- *    once registration closed (`canEditDeadline`).
+ *    once registration closed (`canEditDeadline`). The series format stays editable throughout:
+ *    matches already reported keep the format they were played under.
  *
  * On lg the sections lay out in two columns — the mobile form is a single 1000px-tall column, which
  * on a desktop viewport is mostly scrolling.
@@ -53,61 +60,96 @@ export function TournamentFormSections({
     form,
     canEditAll = true,
     canEditDeadline = true,
+    isScheduled = false,
     hubs = [],
     isLoadingHubs = false,
     hubLocked = false,
 }: TournamentFormSectionsProps) {
+    const { t } = useTranslation('tournament');
+    const { t: tTeam } = useTranslation('team');
+    const { t: tw } = useTranslation('web');
     const { values: v, derived: d, set } = form;
     const isCreate = mode === 'create';
     // Create has nothing to lock: the tournament doesn't exist yet.
     const structuralEditable = isCreate || canEditAll;
 
+    // Labels resolved per render rather than at module scope, so switching language re-renders them.
+    const yesNoOptions = useMemo(() => YES_NO_OPTIONS.map(o => ({ value: o.value, label: t(o.labelKey) })), [t]);
+    const regionOptions = useMemo(() => REGION_OPTIONS.map(o => ({ value: o.value, label: t(o.labelKey) })), [t]);
+    const durationUnitOptions = useMemo(() => DURATION_UNIT_OPTIONS.map(o => ({ value: o.value, label: t(o.labelKey) })), [t]);
+    const teamWinConditionOptions = useMemo(
+        () => TEAM_WIN_CONDITION_OPTIONS.map(o => ({ value: o.value, label: t(o.labelKey) })), [t]);
+    const formatGroupOptions = useMemo(() => FORMAT_GROUP_OPTIONS.map(o => ({ value: o.value, label: t(o.labelKey) })), [t]);
+    const tournamentFormatOptions = useMemo(
+        () => TOURNAMENT_FORMAT_OPTIONS.map(o => ({ value: o.value, label: t(o.labelKey) })), [t]);
+    const swissKnockoutOptions = useMemo(
+        () => SWISS_KNOCKOUT_OPTIONS.map(o => ({ value: o.value, label: t(o.labelKey) })), [t]);
+
     const regionLabel = v.regions.includes('global')
-        ? 'Global (No Restrictions)'
+        ? t('scope.global')
         : v.regions.length === 1
-            ? REGION_OPTIONS.find(r => r.value === v.regions[0])?.label ?? 'Region'
-            : `${v.regions.length} Regions Selected`;
-    const currencyLabel = PRIZE_CURRENCY_OPTIONS.find(c => c.value === v.prizeCurrency)?.label || 'Currency';
+            ? regionOptions.find(r => r.value === v.regions[0])?.label ?? t('form.region')
+            : t('form.regionsSelected', { count: v.regions.length });
+    const currencyLabel = PRIZE_CURRENCY_OPTIONS.find(c => c.value === v.prizeCurrency)?.label || t('form.currency');
     const formatLabel = isCreate
-        ? FORMAT_GROUP_LABELS[d.formatGroup] || 'Select Format'
-        : TOURNAMENT_FORMAT_OPTIONS.find(f => f.value === v.format)?.label || 'Select Format';
+        ? formatGroupOptions.find(f => f.value === d.formatGroup)?.label || t('form.selectFormat')
+        : tournamentFormatOptions.find(f => f.value === v.format)?.label || t('form.selectFormat');
     const hubLabel = isLoadingHubs
-        ? 'Loading hubs...'
+        ? t('form.loadingHubs')
         : hubs.length === 0
-            ? 'No hubs found'
-            : hubs.find(h => h.id === v.hubId)?.name || 'Select Hub';
+            ? t('form.noHubsFound')
+            : hubs.find(h => h.id === v.hubId)?.name || t('form.selectHub');
 
     // Team tournaments only support a subset of formats, so edit's raw list is filtered to those.
     const formatOptions = v.isTeamTournament
-        ? TOURNAMENT_FORMAT_OPTIONS.filter(o => TEAM_TOURNAMENT_FORMATS.some(f => f === Number(o.value)))
-        : TOURNAMENT_FORMAT_OPTIONS;
+        ? tournamentFormatOptions.filter(o => TEAM_TOURNAMENT_FORMATS.some(f => f === Number(o.value)))
+        : tournamentFormatOptions;
+
+    // What the phase before a separate knockout is called, for the format labels.
+    const firstPhaseLabel = d.isSwiss ? t('form.swissRounds') : t('form.groupStage');
 
     // Collapsed-header recaps.
     const basicsSummary = [
-        v.name.trim() || (isCreate ? 'No name yet' : 'Unnamed'),
+        v.name.trim() || (isCreate ? t('form.summaryNoName') : t('form.summaryUnnamed')),
         formatLabel,
-        v.maxPlayers ? `${v.maxPlayers} players` : null,
+        v.maxPlayers ? t('form.summaryPlayers', { count: Number(v.maxPlayers) }) : null,
     ].filter(Boolean).join(' · ');
-    const detailsSummary = (v.description.trim() || v.rules.trim()) ? 'Added' : 'Optional';
+    const detailsSummary = (v.description.trim() || v.rules.trim()) ? t('form.summaryAdded') : t('form.summaryOptional');
     const accessSummary = [
-        v.isTeamTournament ? TEAM_LABELS.MODE_TEAM : TEAM_LABELS.MODE_SOLO,
-        v.isTeamTournament && v.allowReserves && v.maxReserves ? `+${v.maxReserves} reserves` : null,
-        v.scopeMode === 'region'
-            ? regionLabel
-            : `${v.countries.length} ${v.countries.length === 1 ? 'country' : 'countries'}`,
-        v.isExclusive ? 'Exclusive' : null,
+        v.isTeamTournament ? tTeam('modeTeam') : tTeam('modeSolo'),
+        v.isTeamTournament && v.allowReserves && v.maxReserves ? t('form.summaryReserves', { count: Number(v.maxReserves) }) : null,
+        v.scopeMode === 'region' ? regionLabel : t('form.summaryCountries', { count: v.countries.length }),
+        v.isExclusive ? t('form.summaryExclusive') : null,
     ].filter(Boolean).join(' · ');
     const matchSettingsSummary = [
-        v.requireResultApproval ? 'Result approval' : null,
-        d.canShowThirdPlace && v.hasThirdPlaceMatch ? 'Third place' : null,
-        d.isLeagueOrGroup && v.doubleRoundRobin ? 'Double round robin' : null,
-    ].filter(Boolean).join(' · ') || 'Defaults';
+        v.bestOf > 1
+            ? `Bo${v.bestOf} · ${v.seriesWinCondition === 1 ? t('form.summaryTotalScore') : t('form.summaryGamesWon')}`
+            : t('form.summarySingleGame'),
+        v.requireResultApproval ? t('form.summaryResultApproval') : null,
+        d.canShowThirdPlace && v.hasThirdPlaceMatch ? t('form.summaryThirdPlace') : null,
+        d.isLeagueOrGroup && v.doubleRoundRobin ? t('form.summaryDoubleRoundRobin') : null,
+    ].filter(Boolean).join(' · ') || t('form.summaryDefaults');
     const scheduleSummary = isCreate
-        ? (v.startDate && v.registrationDeadline ? `Starts ${v.startDate.replace('T', ' ')}` : 'Not set yet')
-        : (v.startDate ? `Starts ${formatScheduleSummaryDate(v.startDate)}` : 'Not set');
+        ? (v.startDate && v.registrationDeadline
+            ? (v.registrationOpensAt
+                ? t('form.summaryOpensStarts', {
+                    opens: formatScheduleSummaryDate(v.registrationOpensAt),
+                    starts: formatScheduleSummaryDate(v.startDate),
+                })
+                : t('form.summaryStarts', { starts: formatScheduleSummaryDate(v.startDate) }))
+            : t('form.summaryNotSet'))
+        : (v.startDate
+            ? (isScheduled && v.registrationOpensAt
+                ? t('form.summaryOpensAt', { opens: formatScheduleSummaryDate(v.registrationOpensAt) })
+                : t('form.summaryStartsAt', { starts: formatScheduleSummaryDate(v.startDate) }))
+            : t('form.summaryNotSetShort'));
     const prizeSummary = isCreate
-        ? (v.prize ? `${v.prize} ${currencyLabel}` : 'Optional')
-        : (v.prize && v.prize !== '0' ? `${v.prize} ${currencyLabel}` : 'None');
+        ? (v.prize ? `${v.prize} ${currencyLabel}` : t('form.summaryOptional'))
+        : (v.prize && v.prize !== '0' ? `${v.prize} ${currencyLabel}` : t('form.none'));
+
+    // The opening field only exists while it can do something: always on create, and on edit only
+    // for a tournament still waiting to open.
+    const showOpensField = isCreate || isScheduled;
 
     return (
         <>
@@ -116,18 +158,16 @@ export function TournamentFormSections({
             {!isCreate && !canEditAll && (
                 <div className="flex flex-row items-start gap-2.5 bg-amber-500/[0.06] border border-amber-500/20 rounded-2xl p-3.5 lg:col-span-2">
                     <Lock size={14} className="text-warning mt-0.5 shrink-0" />
-                    <p className="text-xs leading-4 text-[#FCD34D]">
-                        The tournament has started — only the description, rules and result approval can still be changed.
-                    </p>
+                    <p className="text-xs leading-4 text-[#FCD34D]">{t('form.lockedNotice')}</p>
                 </div>
             )}
 
             {/* ── Basics: hub, name, size, format ── */}
-            <CollapsibleSection icon={<Trophy size={17} />} title="Basics" defaultOpen summary={basicsSummary}>
+            <CollapsibleSection icon={<Trophy size={17} />} title={t('form.sectionBasicInfo')} defaultOpen summary={basicsSummary}>
                 <div className="flex flex-col gap-4">
                     {isCreate && (
                         <FormSelect
-                            label="Hub"
+                            label={t('form.hub')}
                             options={hubs.map(h => ({ value: h.id, label: h.name }))}
                             value={v.hubId}
                             onSelect={val => set('hubId', val)}
@@ -137,11 +177,11 @@ export function TournamentFormSections({
                         />
                     )}
 
-                    <Field label="Tournament Name *" htmlFor="tf-name">
+                    <Field label={t('form.name')} htmlFor="tf-name">
                         <input
                             id="tf-name"
                             className={FIELD_INPUT}
-                            placeholder="Enter tournament name"
+                            placeholder={t('form.namePlaceholder')}
                             value={v.name}
                             disabled={!structuralEditable}
                             onChange={e => set('name', e.target.value)}
@@ -149,11 +189,11 @@ export function TournamentFormSections({
                     </Field>
 
                     <div className="grid grid-cols-2 gap-3">
-                        <Field label="Max Players *" htmlFor="tf-max-players">
+                        <Field label={t('form.maxPlayers')} htmlFor="tf-max-players">
                             <input
                                 id="tf-max-players"
                                 className={FIELD_INPUT}
-                                placeholder="e.g. 16"
+                                placeholder={t('form.egMaxPlayers')}
                                 inputMode="numeric"
                                 value={v.maxPlayers}
                                 disabled={!structuralEditable}
@@ -162,15 +202,15 @@ export function TournamentFormSections({
                         </Field>
                         {isCreate ? (
                             <FormSelect
-                                label="Format"
-                                options={FORMAT_GROUP_OPTIONS}
+                                label={t('form.format')}
+                                options={formatGroupOptions}
                                 value={d.formatGroup}
                                 onSelect={form.setFormatGroup}
                                 placeholder={formatLabel}
                             />
                         ) : (
                             <FormSelect
-                                label="Format"
+                                label={t('form.format')}
                                 options={formatOptions}
                                 value={v.format}
                                 onSelect={val => set('format', val)}
@@ -183,30 +223,22 @@ export function TournamentFormSections({
                     {/* Groups + Bracket: groups count and qualifiers-per-group drive the knockout size. */}
                     {d.isGroupsBracket && (
                         <div className="grid grid-cols-2 gap-3">
-                            <Field
-                                label="Groups Count"
-                                htmlFor="tf-groups"
-                                hint="How many groups players will be split into."
-                            >
+                            <Field label={t('form.groupsCount')} htmlFor="tf-groups" hint={t('form.groupsCountHint')}>
                                 <input
                                     id="tf-groups"
                                     className={FIELD_INPUT}
-                                    placeholder="e.g. 4"
+                                    placeholder={t('form.egGroups')}
                                     inputMode="numeric"
                                     value={v.groupsCount}
                                     disabled={!structuralEditable}
                                     onChange={e => set('groupsCount', e.target.value)}
                                 />
                             </Field>
-                            <Field
-                                label="Qualifiers / Group"
-                                htmlFor="tf-qualifiers"
-                                hint="How many players from each group advance to the knockout bracket."
-                            >
+                            <Field label={t('form.qualifiersPerGroup')} htmlFor="tf-qualifiers" hint={t('form.qualifiersPerGroupHint')}>
                                 <input
                                     id="tf-qualifiers"
                                     className={FIELD_INPUT}
-                                    placeholder="e.g. 2"
+                                    placeholder={t('form.egQualifiers')}
                                     inputMode="numeric"
                                     value={v.qualifiersPerGroup}
                                     disabled={!structuralEditable}
@@ -221,11 +253,11 @@ export function TournamentFormSections({
                         <div className="flex flex-col gap-4">
                             <div>
                                 <div className="grid grid-cols-2 gap-3">
-                                    <Field label="Swiss Rounds" htmlFor="tf-swiss-rounds">
+                                    <Field label={t('form.swissRounds')} htmlFor="tf-swiss-rounds">
                                         <input
                                             id="tf-swiss-rounds"
                                             className={FIELD_INPUT}
-                                            placeholder="Auto"
+                                            placeholder={t('form.swissRoundsPlaceholder')}
                                             inputMode="numeric"
                                             value={v.swissRounds}
                                             disabled={!structuralEditable}
@@ -233,33 +265,36 @@ export function TournamentFormSections({
                                         />
                                     </Field>
                                     <FormSelect
-                                        label="Knockout Stage"
-                                        options={SWISS_KNOCKOUT_OPTIONS}
+                                        label={t('form.knockoutStage')}
+                                        options={swissKnockoutOptions}
                                         value={v.swissKnockout}
                                         onSelect={val => set('swissKnockout', val)}
-                                        placeholder="None"
+                                        placeholder={t('form.none')}
                                         disabled={!structuralEditable}
                                     />
                                 </div>
-                                <p className="text-[11px] text-slate-500 mt-2">
-                                    Everyone plays every round against opponents on a similar score. Leave rounds empty for the standard count.
-                                </p>
+                                <p className="text-[11px] text-slate-500 mt-2">{t('form.swissRoundsHint')}</p>
                             </div>
 
                             {d.swissKnockoutSize > 0 && (
                                 <Field
-                                    label="Direct Qualifiers (optional play-in)"
+                                    label={t('form.directQualifiers')}
                                     htmlFor="tf-swiss-direct"
                                     hint={
                                         d.swissPlayInPlayers > 0 && !isNaN(d.swissDirectCount)
-                                            ? `Top ${d.swissDirectCount} go straight to the bracket. Standings ${d.swissDirectCount + 1}–${d.swissDirectCount + d.swissPlayInPlayers} play one play-in round (best vs worst) for the remaining ${d.swissKnockoutSize - d.swissDirectCount} spots.`
-                                            : `Top ${d.swissKnockoutSize} from the standings are seeded into the bracket (1 vs ${d.swissKnockoutSize}, 2 vs ${d.swissKnockoutSize - 1}, …).`
+                                            ? t(isCreate ? 'form.swissPlayInHint' : 'form.swissPlayInHintShort', {
+                                                direct: d.swissDirectCount,
+                                                from: d.swissDirectCount + 1,
+                                                to: d.swissDirectCount + d.swissPlayInPlayers,
+                                                spots: d.swissKnockoutSize - d.swissDirectCount,
+                                            })
+                                            : t('form.swissDirectHint', { size: d.swissKnockoutSize, second: d.swissKnockoutSize - 1 })
                                     }
                                 >
                                     <input
                                         id="tf-swiss-direct"
                                         className={FIELD_INPUT}
-                                        placeholder={`All ${d.swissKnockoutSize} direct — enter fewer to add a play-in`}
+                                        placeholder={t('form.directQualifiersPlaceholder', { count: d.swissKnockoutSize })}
                                         inputMode="numeric"
                                         value={v.swissDirect}
                                         disabled={!structuralEditable}
@@ -272,15 +307,12 @@ export function TournamentFormSections({
 
                     {/* Bracket / Groups+Bracket / Swiss: Single vs Double elimination for the knockout. */}
                     {d.showKnockoutTypeToggle && (
-                        <Field
-                            label="Knockout Bracket"
-                            hint="Single: one loss and you're out. Double: a losers bracket gives everyone a second chance before elimination."
-                        >
+                        <Field label={t('form.knockoutBracket')} hint={t('form.knockoutHint')}>
                             <SegmentedToggle
-                                label="Knockout Bracket"
+                                label={t('form.knockoutBracket')}
                                 options={[
-                                    { value: '1', label: 'Single' },
-                                    { value: '2', label: 'Double' },
+                                    { value: '1', label: t('form.single') },
+                                    { value: '2', label: t('form.double') },
                                 ]}
                                 value={d.currentElimType}
                                 onChange={val => form.setElimType(val as '1' | '2')}
@@ -294,25 +326,25 @@ export function TournamentFormSections({
             {/* ── Description & Rules (always editable) ── */}
             <CollapsibleSection
                 icon={<FileText size={17} />}
-                title="Description & Rules"
+                title={t('form.sectionDescriptionRules')}
                 color="#94A3B8"
                 summary={detailsSummary}
             >
                 <div className="flex flex-col gap-4">
-                    <Field label="Description" htmlFor="tf-description">
+                    <Field label={t('form.description')} htmlFor="tf-description">
                         <textarea
                             id="tf-description"
                             className={FIELD_MULTILINE}
-                            placeholder="Describe your tournament..."
+                            placeholder={t('form.descriptionPlaceholder')}
                             value={v.description}
                             onChange={e => set('description', e.target.value)}
                         />
                     </Field>
-                    <Field label="Rules" htmlFor="tf-rules">
+                    <Field label={t('form.rules')} htmlFor="tf-rules">
                         <textarea
                             id="tf-rules"
                             className={FIELD_MULTILINE}
-                            placeholder={isCreate ? 'Enter tournament rules (e.g., Best of 3...)' : 'Tournament rules...'}
+                            placeholder={isCreate ? t('form.rulesPlaceholder') : t('form.rulesPlaceholderShort')}
                             value={v.rules}
                             onChange={e => set('rules', e.target.value)}
                         />
@@ -323,19 +355,19 @@ export function TournamentFormSections({
             {/* ── Players & Access ── */}
             <CollapsibleSection
                 icon={<Users size={17} />}
-                title="Players & Access"
+                title={t('form.sectionPlayersAccess')}
                 color="#818CF8"
                 summary={accessSummary}
             >
                 <div className="flex flex-col gap-4">
                     {/* Solo/Team can only be chosen at creation — it is locked forever after. */}
                     {isCreate && (
-                        <Field label={TEAM_LABELS.MODE_LABEL}>
+                        <Field label={tTeam('modeLabel')}>
                             <SegmentedToggle
-                                label={TEAM_LABELS.MODE_LABEL}
+                                label={tTeam('modeLabel')}
                                 options={[
-                                    { value: 'solo', label: TEAM_LABELS.MODE_SOLO },
-                                    { value: 'team', label: TEAM_LABELS.MODE_TEAM },
+                                    { value: 'solo', label: tTeam('modeSolo') },
+                                    { value: 'team', label: tTeam('modeTeam') },
                                 ]}
                                 value={v.isTeamTournament ? 'team' : 'solo'}
                                 onChange={val => set('isTeamTournament', val === 'team')}
@@ -345,11 +377,11 @@ export function TournamentFormSections({
 
                     {v.isTeamTournament && (
                         <div className="grid grid-cols-2 gap-3">
-                            <Field label={`${TEAM_LABELS.TEAM_SIZE_LABEL} *`} htmlFor="tf-team-size">
+                            <Field label={`${tTeam('teamSizeLabel')} *`} htmlFor="tf-team-size">
                                 <input
                                     id="tf-team-size"
                                     className={FIELD_INPUT}
-                                    placeholder={TEAM_LABELS.TEAM_SIZE_PLACEHOLDER}
+                                    placeholder={tTeam('teamSizePlaceholder')}
                                     inputMode="numeric"
                                     value={v.teamSize}
                                     disabled={!structuralEditable}
@@ -357,11 +389,11 @@ export function TournamentFormSections({
                                 />
                             </Field>
                             <FormSelect
-                                label="Win Condition"
-                                options={TEAM_WIN_CONDITION_OPTIONS}
+                                label={t('form.winCondition')}
+                                options={teamWinConditionOptions}
                                 value={v.teamWinCondition}
                                 onSelect={val => set('teamWinCondition', val)}
-                                placeholder="Select"
+                                placeholder={t('form.select')}
                                 disabled={!structuralEditable}
                             />
                         </div>
@@ -371,48 +403,44 @@ export function TournamentFormSections({
                         starter for a reserve between rounds. */}
                     {v.isTeamTournament && (
                         <div>
-                            <span className={FIELD_LABEL}>Allow Reserves</span>
+                            <span className={FIELD_LABEL}>{t('form.allowReserves')}</span>
                             <SegmentedToggle
-                                label="Allow Reserves"
-                                options={YES_NO_OPTIONS}
+                                label={t('form.allowReserves')}
+                                options={yesNoOptions}
                                 value={v.allowReserves ? 'yes' : 'no'}
                                 onChange={val => set('allowReserves', val === 'yes')}
                                 disabled={!structuralEditable}
                             />
                             {v.allowReserves ? (
                                 <div className="mt-3">
-                                    <label htmlFor="tf-max-reserves" className={FIELD_LABEL}>Reserves Per Team *</label>
+                                    <label htmlFor="tf-max-reserves" className={FIELD_LABEL}>{t('form.reservesPerTeam')}</label>
                                     <input
                                         id="tf-max-reserves"
                                         className={FIELD_INPUT}
-                                        placeholder="e.g. 2"
+                                        placeholder={t('form.egReserves')}
                                         inputMode="numeric"
                                         value={v.maxReserves}
                                         disabled={!structuralEditable}
                                         onChange={e => set('maxReserves', e.target.value)}
                                     />
                                     <p className="text-[11px] text-slate-500 mt-2">
-                                        Extra squad slots on top of the {v.teamSize || 'lineup'} players who play. Teams can
-                                        fill anywhere from 0 up to this many — the bench is optional. Captains swap a reserve
-                                        in for a starter between rounds, and the reserve always takes that player's exact game.
+                                        {t('form.reservesDetailHint', { lineup: v.teamSize || t('form.lineupWord') })}
                                     </p>
                                 </div>
                             ) : (
-                                <p className="text-[11px] text-slate-500 mt-2">
-                                    When OFF, the roster is the lineup — every member plays.
-                                </p>
+                                <p className="text-[11px] text-slate-500 mt-2">{t('form.reservesHint')}</p>
                             )}
                         </div>
                     )}
 
                     {/* Tournament Scope: region-based or country-based */}
                     <div>
-                        <span className={FIELD_LABEL}>Tournament Scope</span>
+                        <span className={FIELD_LABEL}>{t('form.tournamentScope')}</span>
                         <SegmentedToggle
-                            label="Tournament Scope"
+                            label={t('form.tournamentScope')}
                             options={[
-                                { value: 'region', label: 'By Region' },
-                                { value: 'country', label: 'By Country' },
+                                { value: 'region', label: t('form.byRegion') },
+                                { value: 'country', label: t('form.byCountry') },
                             ]}
                             value={v.scopeMode}
                             onChange={val => set('scopeMode', val as 'region' | 'country')}
@@ -424,13 +452,13 @@ export function TournamentFormSections({
                                 // edit holds exactly one.
                                 isCreate ? (
                                     <ChipMultiSelect
-                                        options={REGION_OPTIONS}
+                                        options={regionOptions}
                                         values={v.regions}
                                         onToggle={form.toggleRegion}
                                     />
                                 ) : (
                                     <FormSelect
-                                        options={REGION_OPTIONS}
+                                        options={regionOptions}
                                         value={v.regions[0]}
                                         onSelect={val => set('regions', [val])}
                                         placeholder={regionLabel}
@@ -439,7 +467,7 @@ export function TournamentFormSections({
                                 )
                             ) : (
                                 <CountryPicker
-                                    placeholder="Select countries"
+                                    placeholder={t('form.selectCountries')}
                                     multiple
                                     values={v.countries}
                                     onToggle={form.toggleCountry}
@@ -449,13 +477,13 @@ export function TournamentFormSections({
                         </div>
                     </div>
 
-                    <Field
-                        label="Exclusive Members Only"
-                        hint="When ON, only hub members with the Exclusive role (or admins/owner) can see and join this tournament."
-                    >
+                    <Field label={t('form.visibility')} hint={isCreate ? t('form.visibilityPrivateHint') : t('form.visibilityPrivateEditHint')}>
+                        <SegmentedToggle label={t('form.visibility')} options={[{ value: 'public', label: t('form.visibilityPublic') }, { value: 'private', label: t('form.visibilityPrivate') }]} value={v.isPrivate ? 'private' : 'public'} onChange={val => set('isPrivate', val === 'private')} />
+                    </Field>
+                    <Field label={t('form.exclusiveOnly')} hint={t('form.exclusiveHint')}>
                         <SegmentedToggle
-                            label="Exclusive Members Only"
-                            options={YES_NO_OPTIONS}
+                            label={t('form.exclusiveOnly')}
+                            options={yesNoOptions}
                             value={v.isExclusive ? 'yes' : 'no'}
                             onChange={val => set('isExclusive', val === 'yes')}
                             disabled={!structuralEditable}
@@ -467,24 +495,47 @@ export function TournamentFormSections({
             {/* ── Match Settings ── */}
             <CollapsibleSection
                 icon={<SlidersHorizontal size={17} />}
-                title="Match Settings"
+                title={t('form.sectionMatchSettings')}
                 color="#38BDF8"
                 summary={matchSettingsSummary}
             >
                 <div className="flex flex-col gap-4">
+                    {/* How a single match is played — the format everything else in this section
+                        builds on, so it comes first. Editable at any point in the tournament:
+                        matches already reported keep the format they were played under. */}
+                    <MatchFormatPicker
+                        bestOf={v.bestOf}
+                        onBestOfChange={val => set('bestOf', val)}
+                        winCondition={v.seriesWinCondition}
+                        onWinConditionChange={val => set('seriesWinCondition', val)}
+                        tiebreakBestOf={v.tiebreakBestOf}
+                        onTiebreakBestOfChange={val => set('tiebreakBestOf', val)}
+                        hasKnockout={d.hasKnockoutPhase}
+                        hasSeparateKnockoutPhase={d.hasSeparateKnockoutPhase}
+                        firstPhaseLabel={firstPhaseLabel}
+                        knockoutBestOf={v.knockoutBestOf}
+                        onKnockoutBestOfChange={val => set('knockoutBestOf', val)}
+                        isTeamTournament={v.isTeamTournament}
+                    />
+
+                    <Field label={t('form.readyCheck')} hint={t('form.readyCheckHint')}>
+                        <SegmentedToggle label={t('form.readyCheck')} options={yesNoOptions} value={v.requireMatchCheckIn ? 'yes' : 'no'} onChange={val => set('requireMatchCheckIn', val === 'yes')} />
+                    </Field>
+                    {v.requireMatchCheckIn && <Field label={t('form.checkInGrace')} hint={t('form.checkInGraceHint')}>
+                        <input type="number" min={1} max={180} value={v.checkInGraceMinutes} onChange={e => set('checkInGraceMinutes', e.target.value)} className={FIELD_INPUT} aria-label={t('form.checkInGrace')} />
+                    </Field>}
+                    <Field label={t('form.resultVerification')} hint={t('form.resultVerificationHint')}>
+                        <SegmentedToggle label={t('form.resultVerification')} options={yesNoOptions} value={v.requireResultVerification ? 'yes' : 'no'} onChange={val => set('requireResultVerification', val === 'yes')} />
+                    </Field>
                     {/* Approval can be toggled any time — even mid-tournament — since it only affects
                         how future results are confirmed, not the bracket structure. */}
                     <Field
-                        label="Require Result Approval"
-                        hint={
-                            isCreate
-                                ? 'When ON, the opposing participant must confirm a reported result. The hub owner or admin can override.'
-                                : 'Opponent must confirm a reported result. Owner / admin can override.'
-                        }
+                        label={t('form.requireApproval')}
+                        hint={isCreate ? t('form.requireApprovalHint') : t('form.requireApprovalHintShort')}
                     >
                         <SegmentedToggle
-                            label="Require Result Approval"
-                            options={YES_NO_OPTIONS}
+                            label={t('form.requireApproval')}
+                            options={yesNoOptions}
                             value={v.requireResultApproval ? 'yes' : 'no'}
                             onChange={val => set('requireResultApproval', val === 'yes')}
                         />
@@ -493,16 +544,12 @@ export function TournamentFormSections({
                     {/* Third Place Match — hidden for League, double-elim brackets, and pure Swiss */}
                     {d.canShowThirdPlace && (
                         <Field
-                            label="Third Place Match"
-                            hint={
-                                isCreate
-                                    ? 'Adds a third place match between the semi-final losers. Skipped if the bracket ends up with fewer than 4 entrants.'
-                                    : 'Adds a third place match between the semi-final losers. Skipped if the bracket ends up with fewer than 4 entrants. Takes effect when the bracket is generated.'
-                            }
+                            label={t('form.thirdPlaceMatch')}
+                            hint={isCreate ? t('form.thirdPlaceHint') : t('form.thirdPlaceHintEdit')}
                         >
                             <SegmentedToggle
-                                label="Third Place Match"
-                                options={YES_NO_OPTIONS}
+                                label={t('form.thirdPlaceMatch')}
+                                options={yesNoOptions}
                                 value={v.hasThirdPlaceMatch ? 'yes' : 'no'}
                                 onChange={val => set('hasThirdPlaceMatch', val === 'yes')}
                                 disabled={!structuralEditable}
@@ -512,13 +559,10 @@ export function TournamentFormSections({
 
                     {/* Double round robin — every pair plays twice (home + away). League / Groups+Bracket. */}
                     {d.isLeagueOrGroup && (
-                        <Field
-                            label="Double Round Robin"
-                            hint="Every pair plays twice — one home leg and one away leg. Doubles the match count."
-                        >
+                        <Field label={t('form.doubleRoundRobin')} hint={t('form.doubleRoundRobinHint')}>
                             <SegmentedToggle
-                                label="Double Round Robin"
-                                options={YES_NO_OPTIONS}
+                                label={t('form.doubleRoundRobin')}
+                                options={yesNoOptions}
                                 value={v.doubleRoundRobin ? 'yes' : 'no'}
                                 onChange={val => set('doubleRoundRobin', val === 'yes')}
                                 disabled={!structuralEditable}
@@ -527,22 +571,19 @@ export function TournamentFormSections({
                     )}
 
                     {d.showRoundDuration && (
-                        <Field
-                            label="Round Duration (optional)"
-                            hint={isCreate ? 'How long each round stays open before results are due.' : undefined}
-                        >
+                        <Field label={t('form.roundDuration')} hint={isCreate ? t('form.roundDurationHint') : undefined}>
                             <div className="grid grid-cols-2 gap-3">
                                 <input
-                                    aria-label="Round duration"
+                                    aria-label={t('form.roundDuration')}
                                     className={FIELD_INPUT}
-                                    placeholder="e.g. 2"
+                                    placeholder={t('form.egQualifiers')}
                                     inputMode="numeric"
                                     value={v.roundDurationValue}
                                     disabled={!structuralEditable}
                                     onChange={e => set('roundDurationValue', e.target.value)}
                                 />
                                 <FormSelect
-                                    options={DURATION_UNIT_OPTIONS}
+                                    options={durationUnitOptions}
                                     value={v.roundDurationUnit}
                                     onSelect={val => set('roundDurationUnit', val)}
                                     disabled={!structuralEditable}
@@ -554,9 +595,9 @@ export function TournamentFormSections({
             </CollapsibleSection>
 
             {/* ── Schedule ── */}
-            <CollapsibleSection icon={<Calendar size={17} />} title="Schedule" defaultOpen summary={scheduleSummary}>
+            <CollapsibleSection icon={<Calendar size={17} />} title={t('form.sectionSchedule')} defaultOpen summary={scheduleSummary}>
                 <div className="grid grid-cols-2 gap-3">
-                    <Field label={isCreate ? 'Reg. Deadline *' : 'Reg. Deadline'} htmlFor="tf-deadline">
+                    <Field label={isCreate ? t('form.regDeadline') : t('form.regDeadlinePlain')} htmlFor="tf-deadline">
                         <input
                             id="tf-deadline"
                             type="datetime-local"
@@ -566,7 +607,7 @@ export function TournamentFormSections({
                             onChange={e => set('registrationDeadline', e.target.value)}
                         />
                     </Field>
-                    <Field label={isCreate ? 'Start Date *' : 'Start Date'} htmlFor="tf-start">
+                    <Field label={isCreate ? t('form.startDate') : t('form.startDatePlain')} htmlFor="tf-start">
                         <input
                             id="tf-start"
                             type="datetime-local"
@@ -577,22 +618,63 @@ export function TournamentFormSections({
                         />
                     </Field>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-2">Times are shown in your local timezone</p>
+
+                {showOpensField && (
+                    <div className="mt-3">
+                        <label htmlFor="tf-opens" className={FIELD_LABEL}>{t('form.registrationOpens')}</label>
+                        <div className="relative">
+                            <LockOpen
+                                size={15}
+                                className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+                                style={{ color: COLORS.info }}
+                            />
+                            <input
+                                id="tf-opens"
+                                type="datetime-local"
+                                className={`${FIELD_INPUT} pl-10 ${isCreate && v.registrationOpensAt ? 'pr-12' : ''}`}
+                                value={v.registrationOpensAt}
+                                onChange={e => {
+                                    // Edit: the time can be moved but not removed — dropping it would
+                                    // leave a draft nothing ever opens ("Open Registration" starts early).
+                                    if (!isCreate && !e.target.value) return;
+                                    set('registrationOpensAt', e.target.value);
+                                }}
+                            />
+                            {/* Empty = open the moment the tournament is created. The native control's
+                                own clear is inconsistent across browsers, so offer one explicitly. */}
+                            {isCreate && v.registrationOpensAt && (
+                                <button
+                                    type="button"
+                                    onClick={() => set('registrationOpensAt', '')}
+                                    aria-label={t('form.openImmediately')}
+                                    title={t('form.openImmediately')}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                                >
+                                    <X size={15} />
+                                </button>
+                            )}
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-2 leading-4">
+                            {isCreate ? t('form.scheduleHint') : t('form.opensClosedNotice')}
+                        </p>
+                    </div>
+                )}
+                <p className="text-[11px] text-slate-500 mt-2">{tw('localTimezoneHint')}</p>
             </CollapsibleSection>
 
             {/* ── Prize Pool ── */}
             <CollapsibleSection
                 icon={<DollarSign size={17} />}
-                title="Prize Pool"
+                title={t('form.sectionPrizePool')}
                 color={COLORS.warning}
                 summary={prizeSummary}
             >
                 <div className="flex flex-row gap-3">
-                    <Field label="Amount" htmlFor="tf-prize" className="flex-1">
+                    <Field label={t('form.amount')} htmlFor="tf-prize" className="flex-1">
                         <input
                             id="tf-prize"
                             className={FIELD_INPUT}
-                            placeholder={isCreate ? 'e.g. 500' : 'Amount'}
+                            placeholder={isCreate ? t('form.egPrize') : t('form.amountPlaceholder')}
                             inputMode="numeric"
                             value={v.prize}
                             disabled={!structuralEditable}
@@ -600,7 +682,7 @@ export function TournamentFormSections({
                         />
                     </Field>
                     <FormSelect
-                        label="Currency"
+                        label={t('form.currency')}
                         options={PRIZE_CURRENCY_OPTIONS}
                         value={v.prizeCurrency}
                         onSelect={val => set('prizeCurrency', val)}

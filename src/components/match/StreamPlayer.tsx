@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useState } from 'react';
 import { ExternalLink, Play } from 'lucide-react';
 import { getPlatformMeta } from '../../lib/stream';
@@ -29,7 +31,8 @@ interface StreamPlayerProps {
  * manifests). The mesh-gradient play poster is the same two-radial idea, expressed as CSS
  * radial-gradients instead of react-native-svg.
  */
-export function StreamPlayer({ source, title = 'Open stream', platform, live, isPlaying, onPlayClick }: StreamPlayerProps) {
+export function StreamPlayer({ source, title = i18n.t("match:player.openStream"), platform, live, isPlaying, onPlayClick }: StreamPlayerProps) {
+    useTranslation();
     // Uncontrolled fallback: internal "started" state when the parent doesn't pass isPlaying.
     const [internalStarted, setInternalStarted] = useState(false);
     const controlled = isPlaying !== undefined;
@@ -48,7 +51,7 @@ export function StreamPlayer({ source, title = 'Open stream', platform, live, is
                 <span className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-3 text-primary">
                     <ExternalLink size={22} />
                 </span>
-                <p className="text-sm font-bold text-white text-center">Can't play in-app</p>
+                <p className="text-sm font-bold text-white text-center">{i18n.t("match:player.cantPlayInApp")}</p>
                 {!!effectiveSource.reason && (
                     <p className="text-xs text-slate-500 text-center mt-1">{effectiveSource.reason}</p>
                 )}
@@ -59,7 +62,7 @@ export function StreamPlayer({ source, title = 'Open stream', platform, live, is
                     className="mt-4 bg-primary rounded-2xl py-3 px-6 flex flex-row items-center gap-2 hover:opacity-90 transition-opacity"
                 >
                     <Play size={16} className="text-primary-foreground" />
-                    <span className="text-xs font-black text-primary-foreground uppercase tracking-widest">{title}</span>
+                    <span className="text-xs font-semibold text-primary-foreground uppercase tracking-widest">{title}</span>
                 </a>
             </div>
         );
@@ -91,7 +94,7 @@ export function StreamPlayer({ source, title = 'Open stream', platform, live, is
 
                 {/* Refined white play button — drop shadow makes it float above the gradient */}
                 <span
-                    className="relative flex items-center justify-center text-[#0F172A]"
+                    className="relative flex items-center justify-center text-[#101214]"
                     style={{
                         width: 56,
                         height: 56,
@@ -109,7 +112,7 @@ export function StreamPlayer({ source, title = 'Open stream', platform, live, is
                 {live && (
                     <span className="absolute top-3 right-3 flex flex-row items-center gap-1 bg-red-500/20 border border-red-500/40 px-2 py-1 rounded-md">
                         <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-red-500" />
-                        <span className="text-[9px] font-black text-red-300 uppercase tracking-widest">Live</span>
+                        <span className="text-[9px] font-semibold text-red-300 uppercase tracking-widest">{i18n.t("match:status.live")}</span>
                     </span>
                 )}
             </button>

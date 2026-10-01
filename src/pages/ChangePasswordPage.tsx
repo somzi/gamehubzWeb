@@ -1,18 +1,20 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, ChevronRight, Eye, EyeOff, Info, KeyRound, Lock } from 'lucide-react';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
-import { SectionLabel } from '../components/ui/SectionLabel';
 import { StatusModal } from '../components/modals/StatusModal';
-import { PageHeader } from '../components/layout/PageHeader';
+import { SettingsWorkspace } from '../components/settings/SettingsWorkspace';
 import { authenticatedFetch, ENDPOINTS } from '../lib/api';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** Web port of gamehubz-mobile/src/screens/ChangePasswordScreen.tsx. */
 export default function ChangePasswordPage() {
-    useDocumentTitle('Change Password');
+    useTranslation('auth');
+    useDocumentTitle(i18n.t('auth:change.title'));
     const navigate = useNavigate();
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
@@ -34,8 +36,8 @@ export default function ChangePasswordPage() {
         if (!currentPassword || !newPassword || !confirmPassword) {
             setStatusModalConfig({
                 type: 'error',
-                title: 'Missing Fields',
-                message: 'Please fill in all password fields.',
+                title: i18n.t('auth:change.missingFields'),
+                message: i18n.t('auth:change.missingFieldsMessage'),
             });
             setShowStatusModal(true);
             return;
@@ -44,8 +46,8 @@ export default function ChangePasswordPage() {
         if (newPassword !== confirmPassword) {
             setStatusModalConfig({
                 type: 'error',
-                title: 'Mismatch',
-                message: 'New password and retype password do not match.',
+                title: i18n.t('auth:change.mismatch'),
+                message: i18n.t('auth:change.mismatchMessage'),
             });
             setShowStatusModal(true);
             return;
@@ -54,8 +56,8 @@ export default function ChangePasswordPage() {
         if (newPassword.length < 6) {
             setStatusModalConfig({
                 type: 'error',
-                title: 'Weak Password',
-                message: 'New password must be at least 6 characters long.',
+                title: i18n.t('auth:change.weakPassword'),
+                message: i18n.t('auth:change.weakPasswordMessage'),
             });
             setShowStatusModal(true);
             return;
@@ -76,15 +78,15 @@ export default function ChangePasswordPage() {
             if (response.ok) {
                 setStatusModalConfig({
                     type: 'success',
-                    title: 'Password Changed',
-                    message: 'Your password has been updated successfully.',
+                    title: i18n.t('auth:change.changedTitle'),
+                    message: i18n.t('auth:change.changedMessage'),
                     onClose: () => navigate(-1),
                 });
                 setShowStatusModal(true);
             } else {
                 const responseText = await response.text();
 
-                let errorMsg = 'Please check your current password.';
+                let errorMsg = i18n.t('auth:change.checkCurrentPassword');
                 try {
                     const errorData = JSON.parse(responseText);
                     if (errorData.message) errorMsg = errorData.message;
@@ -95,7 +97,7 @@ export default function ChangePasswordPage() {
 
                 setStatusModalConfig({
                     type: 'error',
-                    title: 'Update Failed',
+                    title: i18n.t('auth:change.updateFailed'),
                     message: errorMsg,
                 });
                 setShowStatusModal(true);
@@ -104,8 +106,8 @@ export default function ChangePasswordPage() {
             console.error('Password change error:', error);
             setStatusModalConfig({
                 type: 'error',
-                title: 'Network Error',
-                message: 'Unable to connect to the server. Please try again later.',
+                title: i18n.t('auth:networkError'),
+                message: i18n.t('auth:change.networkErrorMessage'),
             });
             setShowStatusModal(true);
         } finally {
@@ -114,42 +116,41 @@ export default function ChangePasswordPage() {
     };
 
     return (
-        <div className="min-h-full flex flex-col">
-            <PageHeader title="Change Password" showBack backTo="/profile" />
+        <SettingsWorkspace>
 
-            <form onSubmit={handleChangePassword} noValidate className="flex-1 flex flex-col">
-                <div className="flex-1 px-5 py-6">
-                    <div className="w-full max-w-lg bg-white/[0.02] border border-white/[0.05] rounded-3xl p-5">
-                        <SectionLabel icon={<Lock size={13} />} title="Security" />
+            <h2 className="mb-8 text-2xl font-medium tracking-tight text-white">{i18n.t("settings:passwordSecurity")}</h2>
+            <form onSubmit={handleChangePassword} noValidate className="max-w-2xl">
+                <div className="pb-8">
+                    <div className="max-w-xl">
                         <div className="flex flex-col gap-4">
                             <Input
-                                label="CURRENT PASSWORD"
+                                label={i18n.t('auth:change.currentPasswordLabel')}
                                 value={currentPassword}
                                 onChange={e => setCurrentPassword(e.target.value)}
-                                placeholder="Enter current password"
+                                placeholder={i18n.t('auth:change.currentPasswordPlaceholder')}
                                 type={showPasswords ? 'text' : 'password'}
                                 autoComplete="current-password"
                                 leftIcon={<Lock size={20} />}
                                 rightIcon={showPasswords ? <EyeOff size={20} /> : <Eye size={20} />}
-                                rightIconLabel={showPasswords ? 'Hide passwords' : 'Show passwords'}
+                                rightIconLabel={showPasswords ? i18n.t("web:copy.hidePasswords") : i18n.t("web:copy.showPasswords")}
                                 onRightIconClick={() => setShowPasswords(!showPasswords)}
                             />
 
                             <Input
-                                label="NEW PASSWORD"
+                                label={i18n.t('auth:change.newPasswordLabel')}
                                 value={newPassword}
                                 onChange={e => setNewPassword(e.target.value)}
-                                placeholder="Enter new password"
+                                placeholder={i18n.t('auth:change.newPasswordPlaceholder')}
                                 type={showPasswords ? 'text' : 'password'}
                                 autoComplete="new-password"
                                 leftIcon={<KeyRound size={20} />}
                             />
 
                             <Input
-                                label="RETYPE NEW PASSWORD"
+                                label={i18n.t('auth:change.retypePasswordLabel')}
                                 value={confirmPassword}
                                 onChange={e => setConfirmPassword(e.target.value)}
-                                placeholder="Confirm new password"
+                                placeholder={i18n.t('auth:change.retypePasswordPlaceholder')}
                                 type={showPasswords ? 'text' : 'password'}
                                 autoComplete="new-password"
                                 leftIcon={<CheckCircle2 size={20} />}
@@ -157,21 +158,21 @@ export default function ChangePasswordPage() {
 
                             <div className="flex flex-row items-center gap-1.5 mt-1 text-slate-500">
                                 <Info size={13} />
-                                <span className="text-slate-500 text-xs">Password must be at least 6 characters long.</span>
+                                <span className="text-slate-500 text-xs">{i18n.t('auth:change.minLengthHint')} </span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div className="p-5 border-t border-white/5">
+                <div className="flex justify-end border-t border-white/10 pt-6">
                     <Button
                         type="submit"
                         loading={isProcessing}
                         size="lg"
-                        className="w-full max-w-lg h-14 rounded-2xl shadow-lg shadow-primary/30"
+                        className="h-11 rounded-lg"
                     >
                         <span className="flex flex-row items-center justify-center gap-2">
-                            <span className="text-primary-foreground font-black text-base">Update Password</span>
+                            <span className="text-primary-foreground font-semibold text-base">{i18n.t('auth:change.updatePassword')} </span>
                             <ChevronRight size={16} />
                         </span>
                     </Button>
@@ -188,6 +189,6 @@ export default function ChangePasswordPage() {
                 title={statusModalConfig.title}
                 message={statusModalConfig.message}
             />
-        </div>
+        </SettingsWorkspace>
     );
 }

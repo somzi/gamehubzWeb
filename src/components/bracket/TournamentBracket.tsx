@@ -1,11 +1,16 @@
+import { dateLocale } from '../../i18n';
 import { Fragment, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CalendarDays, Clock } from 'lucide-react';
 import { BracketMatch, teamProgressFrom } from './BracketMatch';
 import { BracketZoomControls } from './BracketZoomControls';
+import { SeriesFormatChip, roundSeriesFormat } from './SeriesFormatChip';
 import {
     BASE_GAP,
+    CARD_OVERHANG,
     CONNECTOR_W,
+    FORMAT_ROW_H,
     HEADER_H,
     LINE_DEFAULT,
     LINE_MY_PATH,
@@ -61,14 +66,21 @@ export function TournamentBracket({
     isTeamTournament,
     headerLeft,
 }: TournamentBracketProps) {
+    const { t } = useTranslation('bracket');
     /* Total height of the match area — driven by the first (largest) round */
     const maxR1 = rounds?.[0]?.matches.length || 1;
-    const totalH = maxR1 * UNIT - BASE_GAP;
+    const totalH = maxR1 * UNIT - BASE_GAP + CARD_OVERHANG;
+
+    /* Best-of caption per round. It lives in the header, not on the cards: the cards sit in fixed
+       MATCH_H slots, so a strip on them would overflow into the next slot. */
+    const roundFormats = useMemo(() => (rounds ?? []).map(r => roundSeriesFormat(r.matches)), [rounds]);
+    /* One height for every column, so the cards of all rounds stay on the same baseline. */
+    const headerH = HEADER_H + (roundFormats.some(Boolean) ? FORMAT_ROW_H : 0);
 
     /* Exact pixel dimensions of the bracket canvas */
     const roundCount = rounds?.length ?? 0;
     const contentWidth = roundCount * MATCH_W + Math.max(0, roundCount - 1) * CONNECTOR_W;
-    const contentHeight = HEADER_H + totalH;
+    const contentHeight = headerH + totalH;
 
     const { containerRef, scale, zoomIn, zoomOut } = useBracketZoom(contentWidth, 0.7);
 
@@ -100,7 +112,7 @@ export function TournamentBracket({
                             {/* Header pill */}
                             <div
                                 className="flex flex-col items-center justify-end pb-2.5"
-                                style={{ height: HEADER_H }}
+                                style={{ height: headerH }}
                             >
                                 <div className="flex flex-row items-center gap-1.5">
                                     <span
@@ -137,7 +149,7 @@ export function TournamentBracket({
                                         <button
                                             type="button"
                                             onClick={() => onEditDeadline?.(round)}
-                                            aria-label={`Edit ${round.name} schedule`}
+                                            aria-label={`${t('card.editSchedule')} · ${round.name}`}
                                             className="w-7 h-7 rounded-full flex items-center justify-center"
                                             style={{
                                                 backgroundColor: 'rgba(99,102,241,0.1)',
@@ -153,11 +165,18 @@ export function TournamentBracket({
                                     <div className="flex flex-row items-center gap-1 mt-1">
                                         <Clock size={9} style={{ color: '#F87171' }} />
                                         <span className="text-[9px] font-semibold" style={{ color: '#F87171' }}>
-                                            {parseUtcDate(round.roundDeadline).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                                            {parseUtcDate(round.roundDeadline).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })}
                                             {' '}
-                                            {parseUtcDate(round.roundDeadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
+                                            {parseUtcDate(round.roundDeadline).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', hour12: false })}
                                         </span>
                                     </div>
+                                )}
+                                {roundFormats[roundIdx] && (
+                                    <SeriesFormatChip
+                                        format={roundFormats[roundIdx]!}
+                                        isTeamTournament={isTeamTournament}
+                                        style={{ marginTop: 4 }}
+                                    />
                                 )}
                             </div>
 
@@ -190,14 +209,14 @@ export function TournamentBracket({
 
                         {/* ── Connector column ──────────────────────────── */}
                         {!isLastRound && (
-                            <div className="relative" style={{ width: CONNECTOR_W, height: HEADER_H + totalH }}>
+                            <div className="relative" style={{ width: CONNECTOR_W, height: headerH + totalH }}>
                                 {Array.from({ length: Math.floor(round.matches.length / 2) }, (_, j) => {
                                     const topMatch = round.matches[2 * j];
                                     const botMatch = round.matches[2 * j + 1];
                                     if (!topMatch || !botMatch) return null;
 
-                                    const topCenter = HEADER_H + computeMatchTop(roundIdx, 2 * j) + MATCH_H / 2;
-                                    const botCenter = HEADER_H + computeMatchTop(roundIdx, 2 * j + 1) + MATCH_H / 2;
+                                    const topCenter = headerH + computeMatchTop(roundIdx, 2 * j) + MATCH_H / 2;
+                                    const botCenter = headerH + computeMatchTop(roundIdx, 2 * j + 1) + MATCH_H / 2;
                                     const midCenter = (topCenter + botCenter) / 2;
                                     const halfW = CONNECTOR_W / 2;
 

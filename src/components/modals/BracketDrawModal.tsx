@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -81,34 +83,34 @@ const MODE_ICON: Record<BracketSeedingMode, ReactNode> = {
 
 function modeTitle(mode: BracketSeedingMode) {
     switch (mode) {
-        case BracketSeedingMode.Manual: return 'Manual';
-        case BracketSeedingMode.Seeded: return 'Seeded';
-        case BracketSeedingMode.Pots: return 'Pot draw';
-        default: return 'Random';
+        case BracketSeedingMode.Manual: return i18n.t("bracket:mode.manual");
+        case BracketSeedingMode.Seeded: return i18n.t("bracket:mode.seeded");
+        case BracketSeedingMode.Pots: return i18n.t("bracket:mode.pots");
+        default: return i18n.t("bracket:mode.random");
     }
 }
 
 function modeSubtitle(mode: BracketSeedingMode, options: BracketDrawOptions, isGroups: boolean) {
-    const who = options.isTeamTournament ? 'teams' : 'players';
+    const who = i18n.t(options.isTeamTournament ? 'bracket:teams' : 'bracket:players');
 
     switch (mode) {
         case BracketSeedingMode.Random:
             return isGroups
-                ? `The ${who} are shuffled and spread evenly across the groups.`
-                : `The ${who} are shuffled into the bracket. One tap, nothing to set up.`;
+                ? i18n.t("bracket:blurb.randomGroups", { who: who })
+                : i18n.t("bracket:blurb.randomBracket", { who: who });
 
         case BracketSeedingMode.Manual:
             return isGroups
-                ? 'You fill every group sheet yourself.'
-                : `You place every entrant yourself — pick the pairings and who gets a bye.`;
+                ? i18n.t("bracket:blurb.manualGroups")
+                : i18n.t("bracket:blurb.manualBracket");
 
         case BracketSeedingMode.Seeded:
             return isGroups
-                ? 'Registration order snakes across the groups, so the early joiners are split up.'
-                : 'Registration order is the ranking: #1 v #N, #2 v #N-1 … and the top seeds take the byes.';
+                ? i18n.t("bracket:blurb.seededGroups")
+                : i18n.t("bracket:blurb.seededBracket");
 
         case BracketSeedingMode.Pots:
-            return `Sort the ${who} into ${options.potCount ?? 0} pots — each group draws one name out of every pot.`;
+            return i18n.t("bracket:blurb.pots", { who: who, count: options.potCount ?? 0 });
 
         default:
             return '';
@@ -152,6 +154,7 @@ export function BracketDrawModal({
     onRetry,
     onConfirm,
 }: BracketDrawModalProps) {
+    useTranslation();
     const [step, setStep] = useState<Step>('mode');
     const [mode, setMode] = useState<BracketSeedingMode>(BracketSeedingMode.Random);
     /** Elimination: one entry per bracket slot, null = empty (a bye once the draw is complete). */
@@ -320,31 +323,30 @@ export function BracketDrawModal({
     const problem = useMemo(() => {
         if (step !== 'arrange' || !options) return null;
         if (unassigned.length > 0) {
-            const noun = options.isTeamTournament ? 'team' : 'player';
-            return `${unassigned.length} ${noun}${unassigned.length === 1 ? '' : 's'} still to place.`;
+            return i18n.t(options.isTeamTournament ? 'bracket:stillToPlaceTeams' : 'bracket:stillToPlacePlayers', { count: unassigned.length });
         }
         if (bucketKind === 'pot') {
             const bad = buckets.findIndex((b, i) => b.length !== potTarget(i));
-            if (bad >= 0) return `Pot ${bad + 1} needs exactly ${potTarget(bad)} — it has ${buckets[bad].length}.`;
+            if (bad >= 0) return i18n.t("bracket:potNeedsExactly", { pot: bad + 1, target: potTarget(bad), actual: buckets[bad].length });
         } else if (isGroups) {
             const bad = buckets.findIndex(b => b.length < 2);
-            if (bad >= 0) return `Group ${groupLetter(bad)} needs at least 2 — a one-entrant group never plays.`;
+            if (bad >= 0) return i18n.t("bracket:groupNeedsTwo", { group: groupLetter(bad) });
         } else {
             // Both sides empty isn't a bye, it's a match nobody can ever play — and the round it
             // feeds would wait forever for a winner. The server rejects it too.
             const bad = emptyMatchIndex();
-            if (bad >= 0) return `Match ${bad + 1} is empty — spread the byes out so every match has someone in it.`;
+            if (bad >= 0) return i18n.t("bracket:matchEmpty", { match: bad + 1 });
         }
         return null;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [step, options, unassigned.length, buckets, bucketKind, isGroups, slots]);
+    }, [step, options, unassigned.length, buckets, bucketKind, isGroups, slots, i18n.language]);
 
     // The server validates a plan against its own entrant list, so a payload whose list doesn't
     // match its own count could never produce a valid draw — say so instead of rendering an empty
     // bracket that reports "everyone is placed".
     const payloadBroken = !!options && (options.entrants?.length ?? 0) !== entrantCount;
     const shownError = error ?? (payloadBroken
-        ? 'The entrant list came back incomplete. Refresh the tournament and open the draw again.'
+        ? i18n.t("bracket:payloadBroken")
         : null);
 
     const needsSetup = mode === BracketSeedingMode.Manual || mode === BracketSeedingMode.Pots;
@@ -409,7 +411,7 @@ export function BracketDrawModal({
                     borderStyle: entrant ? 'solid' : 'dashed',
                 }}
             >
-                <span className="text-[10px] font-black text-slate-600 w-4 shrink-0">{sideLabel}</span>
+                <span className="text-[10px] font-semibold text-slate-600 w-4 shrink-0">{sideLabel}</span>
 
                 {entrant ? (
                     <>
@@ -425,7 +427,7 @@ export function BracketDrawModal({
                             <Plus size={16} />
                         </span>
                         <span className="flex-1 text-[12px] font-bold text-slate-600">
-                            {drawDone ? 'BYE' : 'Click to add'}
+                            {drawDone ? i18n.t("bracket:bye") : i18n.t("bracket:tapToAdd")}
                         </span>
                     </>
                 )}
@@ -449,24 +451,22 @@ export function BracketDrawModal({
                     return (
                         <div
                             key={`match-${i}`}
-                            className="rounded-3xl border p-3"
+                            className="rounded-2xl border p-3"
                             style={{
                                 backgroundColor: 'rgba(255,255,255,0.02)',
                                 borderColor: isEmpty ? 'rgba(239,68,68,0.45)' : 'rgba(255,255,255,0.06)',
                             }}
                         >
                             <div className="flex flex-row items-center justify-between mb-2 px-1">
-                                <span className="text-[10px] font-black tracking-widest uppercase text-slate-500">
-                                    Match {i + 1}
+                                <span className="text-[10px] font-semibold tracking-widest uppercase text-slate-500">
+                                    {i18n.t("profile:matchWord")}{' '}{i + 1}
                                 </span>
                                 {isEmpty ? (
-                                    <span className="px-2 py-0.5 rounded-full bg-red-500/15 border border-red-500/30 text-[9px] font-black tracking-wider text-red-300">
-                                        NOBODY HERE
-                                    </span>
+                                    <span className="px-2 py-0.5 rounded-full bg-red-500/15 border border-red-500/30 text-[9px] font-semibold tracking-wider text-red-300">
+                                        {i18n.t("bracket:nobodyHere")}{' '}</span>
                                 ) : isBye ? (
-                                    <span className="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-[9px] font-black tracking-wider text-amber-300">
-                                        BYE
-                                    </span>
+                                    <span className="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-[9px] font-semibold tracking-wider text-amber-300">
+                                        {i18n.t("bracket:bye")}{' '}</span>
                                 ) : null}
                             </div>
 
@@ -492,13 +492,13 @@ export function BracketDrawModal({
                 return (
                     <div
                         key={`bucket-${index}`}
-                        className="rounded-3xl border p-3"
+                        className="rounded-2xl border p-3"
                         style={{ backgroundColor: 'rgba(255,255,255,0.02)', borderColor: 'rgba(255,255,255,0.06)' }}
                     >
                         <div className="flex flex-row items-center justify-between mb-2.5 px-1">
                             <div className="flex flex-row items-center gap-2 min-w-0">
                                 <span
-                                    className="w-6 h-6 shrink-0 rounded-lg flex items-center justify-center text-[10px] font-black"
+                                    className="w-6 h-6 shrink-0 rounded-lg flex items-center justify-center text-[10px] font-semibold"
                                     style={{
                                         backgroundColor: withAlpha(accent, 0.12),
                                         border: `1px solid ${withAlpha(accent, 0.22)}`,
@@ -507,13 +507,13 @@ export function BracketDrawModal({
                                 >
                                     {isPot ? index + 1 : groupLetter(index)}
                                 </span>
-                                <span className="text-[13px] font-black text-white truncate">
-                                    {isPot ? `Pot ${index + 1}` : `Group ${groupLetter(index)}`}
+                                <span className="text-[13px] font-semibold text-white truncate">
+                                    {isPot ? i18n.t("bracket:potN", { n: index + 1 }) : i18n.t("bracket:groupN", { n: groupLetter(index) })}
                                 </span>
                             </div>
 
                             <span
-                                className="text-[10px] font-black tracking-wide shrink-0"
+                                className="text-[10px] font-semibold tracking-wide shrink-0"
                                 style={{ color: isPot && isFull ? COLORS.primary : COLORS.slate500 }}
                             >
                                 {isPot ? `${bucket.length}/${target}` : `${bucket.length}`}
@@ -531,11 +531,11 @@ export function BracketDrawModal({
                                         className="w-full flex flex-row items-center gap-2.5 px-3 py-2 rounded-2xl border border-white/[0.07] text-left transition-transform active:scale-[0.99]"
                                         style={{ backgroundColor: 'rgba(255,255,255,0.045)' }}
                                     >
-                                        <span className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center bg-white/[0.06] text-[9px] font-black text-slate-300">
+                                        <span className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center bg-white/[0.06] text-[9px] font-semibold text-slate-300">
                                             {initialsOf(entrant?.displayName ?? '?')}
                                         </span>
                                         <span className="flex-1 min-w-0 text-[13px] font-bold text-slate-100 truncate">
-                                            {entrant?.displayName ?? 'Unknown'}
+                                            {entrant?.displayName ?? i18n.t("common:unknown")}
                                         </span>
                                         <XCircle size={16} className="text-slate-600 shrink-0" />
                                     </button>
@@ -550,8 +550,8 @@ export function BracketDrawModal({
                                     style={{ borderColor: withAlpha(accent, 0.3), backgroundColor: withAlpha(accent, 0.06), color: accent }}
                                 >
                                     <Plus size={15} />
-                                    <span className="text-[12px] font-black">
-                                        Add {options?.isTeamTournament ? 'team' : 'player'}
+                                    <span className="text-[12px] font-semibold">
+                                        {i18n.t("common:add")}{' '}{options?.isTeamTournament ? i18n.t("team:modeTeam") : i18n.t("bracket:card.player")}
                                     </span>
                                 </button>
                             ) : null}
@@ -570,8 +570,7 @@ export function BracketDrawModal({
                 <div className="py-12 px-8 flex flex-col items-center">
                     <Users size={32} className="text-slate-600" />
                     <p className="text-slate-400 text-sm text-center mt-3">
-                        A bracket needs at least 2 {options.isTeamTournament ? 'teams' : 'players'} — there
-                        {entrantCount === 1 ? ' is 1' : ' are none'} so far.
+                        {i18n.t('bracket:needTwoEntrants', { noun: i18n.t(options.isTeamTournament ? 'bracket:teams' : 'bracket:players') })}{i18n.t(entrantCount === 1 ? 'bracket:isOne' : 'bracket:areNone')} {i18n.t('bracket:soFar')}
                     </p>
                 </div>
             );
@@ -588,7 +587,7 @@ export function BracketDrawModal({
                             key={supported}
                             type="button"
                             onClick={() => setMode(supported)}
-                            className="flex flex-row items-center gap-3.5 rounded-3xl border p-4 text-left transition-transform active:scale-[0.99]"
+                            className="flex flex-row items-center gap-3.5 rounded-2xl border p-4 text-left transition-transform active:scale-[0.99]"
                             style={{
                                 backgroundColor: active ? withAlpha(accent, 0.08) : 'rgba(255,255,255,0.02)',
                                 borderColor: active ? withAlpha(accent, 0.4) : 'rgba(255,255,255,0.06)',
@@ -606,7 +605,7 @@ export function BracketDrawModal({
                             </span>
 
                             <span className="flex-1 min-w-0">
-                                <span className="block text-[15px] font-black text-white">{modeTitle(supported)}</span>
+                                <span className="block text-[15px] font-semibold text-white">{modeTitle(supported)}</span>
                                 <span className="block text-slate-400 text-[11px] mt-1 leading-4">
                                     {modeSubtitle(supported, options, isGroups)}
                                 </span>
@@ -626,8 +625,8 @@ export function BracketDrawModal({
                     <Info size={15} className="text-slate-500 shrink-0" />
                     <p className="flex-1 text-[11px] text-slate-500 leading-4">
                         {isGroups
-                            ? `${entrantCount} entrants · ${groupsCount} groups${options.qualifiersPerGroup ? ` · top ${options.qualifiersPerGroup} advance` : ''}`
-                            : `${entrantCount} entrants · bracket of ${bracketSize}${(options.byeCount ?? 0) > 0 ? ` · ${options.byeCount} bye${options.byeCount === 1 ? '' : 's'}` : ''}`}
+                            ? i18n.t(options.qualifiersPerGroup ? 'bracket:summaryGroupsAdvance' : 'bracket:summaryGroups', { count: entrantCount, groups: groupsCount, advance: options.qualifiersPerGroup })
+                            : (options.byeCount ? i18n.t('bracket:summaryBracketByes', { entrants: entrantCount, size: bracketSize, count: options.byeCount }) : i18n.t('bracket:summaryBracket', { count: entrantCount, size: bracketSize }))}
                     </p>
                 </div>
             </div>
@@ -645,7 +644,7 @@ export function BracketDrawModal({
         const occupant = occupantId ? entrantById.get(occupantId) : undefined;
 
         const title = picker.kind === 'slot'
-            ? `Match ${Math.floor(picker.index / 2) + 1} · side ${(picker.index % 2) + 1}`
+            ? i18n.t("bracket:matchSide", { match: Math.floor(picker.index / 2) + 1, side: (picker.index % 2) + 1 })
             : bucketKind === 'pot'
                 ? `Pot ${picker.index + 1}`
                 : `Group ${groupLetter(picker.index)}`;
@@ -659,21 +658,21 @@ export function BracketDrawModal({
                     <button
                         type="button"
                         onClick={closePicker}
-                        aria-label="Back"
+                        aria-label={i18n.t("common:back")}
                         className="w-9 h-9 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.05] border border-white/[0.06] text-slate-300"
                     >
                         <ChevronLeft size={18} />
                     </button>
 
                     <div className="flex-1 min-w-0">
-                        <h3 className="text-[16px] font-black text-white truncate">{title}</h3>
-                        <p className="text-[11px] text-slate-500 mt-0.5">{unassigned.length} left to place</p>
+                        <h3 className="text-[16px] font-semibold text-white truncate">{title}</h3>
+                        <p className="text-[11px] text-slate-500 mt-0.5">{unassigned.length} {' '}{i18n.t("web:copy.leftToPlace")}</p>
                     </div>
 
                     <button
                         type="button"
                         onClick={closePicker}
-                        aria-label="Close"
+                        aria-label={i18n.t("common:close")}
                         className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-white/[0.04] text-slate-400 hover:text-foreground transition-colors"
                     >
                         <X size={17} />
@@ -684,7 +683,7 @@ export function BracketDrawModal({
                     <SearchInput
                         value={search}
                         onChange={setSearch}
-                        placeholder={`Search ${options.isTeamTournament ? 'teams' : 'players'}…`}
+                        placeholder={i18n.t("bracket:searchEntrants", { noun: options.isTeamTournament ? i18n.t("bracket:teams") : i18n.t("bracket:players") })}
                     />
                 </div>
 
@@ -700,7 +699,7 @@ export function BracketDrawModal({
                                 <X size={16} />
                             </span>
                             <span className="flex-1 min-w-0 text-[13px] font-bold text-red-300 truncate">
-                                Clear this spot ({occupant.displayName})
+                                {i18n.t('web:copy.clearSpot', { name: occupant.displayName })}
                             </span>
                         </button>
                     ) : null}
@@ -724,8 +723,8 @@ export function BracketDrawModal({
                     {visiblePool.length === 0 ? (
                         <p className="text-[12px] text-slate-500 py-8 text-center">
                             {unassigned.length === 0
-                                ? 'Everyone is already placed.'
-                                : `Nobody left to place matches “${search.trim()}”.`}
+                                ? i18n.t("bracket:everyonePlaced")
+                                : i18n.t("bracket:nobodyMatches", { search: search.trim() })}
                         </p>
                     ) : null}
                 </div>
@@ -734,32 +733,30 @@ export function BracketDrawModal({
     };
 
     const headerSubtitle = step === 'mode'
-        ? 'How should the opening fixtures be decided?'
+        ? i18n.t("bracket:howDecided")
         : mode === BracketSeedingMode.Pots
-            ? 'Click a pot to fill it'
+            ? i18n.t("bracket:tapPot")
             : isGroups
-                ? 'Click a group to fill it'
-                : 'Click a spot to put someone in it';
+                ? i18n.t("bracket:tapGroup")
+                : i18n.t("bracket:tapSpot");
 
     const ctaLabel = step === 'mode'
-        ? (needsSetup ? 'Set up the draw' : 'Generate bracket')
-        : 'Generate bracket';
+        ? (needsSetup ? i18n.t("bracket:setUpDraw") : i18n.t("bracket:generateBracket"))
+        : i18n.t("bracket:generateBracket");
 
     // What the organiser is about to commit to, spelled out before anyone gets a notification.
     const shapeLine = isGroups
-        ? `${groupsCount} group${groupsCount === 1 ? '' : 's'}`
-        : `bracket of ${bracketSize}${(options?.byeCount ?? 0) > 0 ? ` · ${options?.byeCount} bye${options?.byeCount === 1 ? '' : 's'}` : ''}`;
+        ? i18n.t('bracket:shapeGroups', { count: groupsCount })
+        : options?.byeCount ? i18n.t('bracket:shapeBracketByes', { size: bracketSize, count: options.byeCount }) : i18n.t('bracket:shapeBracket', { size: bracketSize });
 
-    const confirmMessage =
-        `${modeTitle(mode)} draw · ${entrantCount} ${options?.isTeamTournament ? 'teams' : 'players'} · ${shapeLine}.\n\n`
-        + 'Everyone registered gets a notification and the tournament goes live. The draw cannot be re-run afterwards'
-        + (isGroups ? '.' : ' — after this you can only swap two positions.');
+    const confirmMessage = i18n.t('bracket:confirmIntro', { mode: modeTitle(mode), count: entrantCount, noun: i18n.t(options?.isTeamTournament ? 'bracket:teams' : 'bracket:players'), shape: shapeLine })
+        + i18n.t('bracket:confirmNotice') + (isGroups ? '.' : i18n.t('bracket:confirmTailBracket'));
 
     // Placement progress, so a big field doesn't need counting by eye.
     const placedCount = entrantCount - unassigned.length;
     const progressLine = isGroups
-        ? `${placedCount} of ${entrantCount} placed`
-        : `${placedCount} of ${entrantCount} placed · ${Math.max(0, bracketSize - entrantCount)} byes`;
+        ? i18n.t("bracket:placedCount", { placed: placedCount, total: entrantCount })
+        : i18n.t("bracket:placedCountByes", { placed: placedCount, total: entrantCount, byes: Math.max(0, bracketSize - entrantCount) });
 
     return (
         <>
@@ -769,7 +766,7 @@ export function BracketDrawModal({
                 className="fixed inset-0 z-50 flex flex-col bg-background animate-fade-in"
                 role="dialog"
                 aria-modal="true"
-                aria-label="Bracket draw"
+                aria-label={i18n.t("bracket:bracketDraw")}
             >
                 <div className="relative flex-1 flex flex-col min-h-0">
                     <div className="mx-auto w-full max-w-5xl flex-1 flex flex-col min-h-0">
@@ -780,7 +777,7 @@ export function BracketDrawModal({
                                     <button
                                         type="button"
                                         onClick={() => { if (!busy) { closePicker(); setStep('mode'); } }}
-                                        aria-label="Back to draw modes"
+                                        aria-label={i18n.t("web:copy.backToDraw")}
                                         className="w-9 h-9 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.05] border border-white/[0.06] text-slate-300"
                                     >
                                         <ChevronLeft size={18} />
@@ -799,8 +796,8 @@ export function BracketDrawModal({
                                 )}
 
                                 <div className="flex-1 min-w-0">
-                                    <h2 className="text-xl font-black text-white truncate">
-                                        {step === 'mode' ? 'Bracket draw' : modeTitle(mode)}
+                                    <h2 className="text-xl font-semibold text-white truncate">
+                                        {step === 'mode' ? i18n.t("bracket:bracketDraw") : modeTitle(mode)}
                                     </h2>
                                     <p className="text-[11px] text-slate-500 mt-0.5 truncate">
                                         {step === 'arrange' && !shownError ? progressLine : headerSubtitle}
@@ -810,7 +807,7 @@ export function BracketDrawModal({
                                 <button
                                     type="button"
                                     onClick={busy ? undefined : onClose}
-                                    aria-label="Close"
+                                    aria-label={i18n.t("common:close")}
                                     className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full bg-white/[0.04] text-slate-400 hover:text-foreground transition-colors"
                                 >
                                     <X size={18} />
@@ -829,7 +826,7 @@ export function BracketDrawModal({
                                     className="flex-1 flex flex-row items-center justify-center gap-2 py-2.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.06] transition-colors disabled:opacity-40"
                                 >
                                     <Shuffle size={14} />
-                                    <span className="text-[12px] font-black">Auto-fill rest</span>
+                                    <span className="text-[12px] font-semibold">{i18n.t("bracket:autoFillRest")}</span>
                                 </button>
                                 <button
                                     type="button"
@@ -838,7 +835,7 @@ export function BracketDrawModal({
                                     className="flex-1 flex flex-row items-center justify-center gap-2 py-2.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.06] transition-colors disabled:opacity-40"
                                 >
                                     <RefreshCw size={14} />
-                                    <span className="text-[12px] font-black">Clear</span>
+                                    <span className="text-[12px] font-semibold">{i18n.t("bracket:clear")}</span>
                                 </button>
                             </div>
                         ) : null}
@@ -848,7 +845,7 @@ export function BracketDrawModal({
                             {loading ? (
                                 <div className="py-16 flex flex-col items-center justify-center">
                                     <Loader2 size={20} className="animate-spin text-primary" />
-                                    <p className="text-slate-500 text-xs mt-3">Loading the field…</p>
+                                    <p className="text-slate-500 text-xs mt-3">{i18n.t("bracket:loadingField")}</p>
                                 </div>
                             ) : shownError ? (
                                 <div className="py-12 px-8 flex flex-col items-center">
@@ -858,10 +855,9 @@ export function BracketDrawModal({
                                         <button
                                             type="button"
                                             onClick={onRetry}
-                                            className="mt-4 px-4 py-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] text-[12px] font-black text-slate-300 hover:bg-white/[0.06] transition-colors"
+                                            className="mt-4 px-4 py-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] text-[12px] font-semibold text-slate-300 hover:bg-white/[0.06] transition-colors"
                                         >
-                                            Try again
-                                        </button>
+                                            {i18n.t("bracket:tryAgain")}{' '}</button>
                                     ) : null}
                                 </div>
                             ) : !options ? null : step === 'mode' ? (
@@ -897,7 +893,7 @@ export function BracketDrawModal({
                                     ) : (
                                         <Zap size={16} />
                                     )}
-                                    <span className="text-sm font-black">{ctaLabel}</span>
+                                    <span className="text-sm font-semibold">{ctaLabel}</span>
                                 </button>
                             </div>
                         ) : null}
@@ -913,9 +909,9 @@ export function BracketDrawModal({
                 visible={confirming}
                 onClose={() => setConfirming(false)}
                 onConfirm={generate}
-                title="Start the tournament?"
+                title={i18n.t("tournament:details.startTournamentTitle")}
                 message={confirmMessage}
-                confirmText="Generate bracket"
+                confirmText={i18n.t("bracket:generateBracket")}
                 isDestructive={false}
                 stacked
             />

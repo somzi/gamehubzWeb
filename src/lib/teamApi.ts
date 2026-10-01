@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 /**
  * Ported from gamehubz-mobile/src/lib/teamApi.ts.
  *
@@ -16,11 +17,12 @@ import type {
 
 // --- Team CRUD ---
 
-export async function createTeam(tournamentId: string, teamName: string, requiresApproval: boolean = false): Promise<TeamDto> {
+export async function createTeam(tournamentId: string, teamName: string, requiresApproval: boolean = false, joinCode?: string | null): Promise<TeamDto> {
     const response = await apiClient.post<TeamDto>(`/api/teams`, {
         tournamentId,
         teamName,
         requiresApproval,
+        ...(joinCode ? { joinCode } : {}),
     });
     return response.data;
 }
@@ -48,19 +50,13 @@ export async function getTeamShareSummary(teamId: string): Promise<TeamShareSumm
     };
 }
 
-export async function joinTeam(teamId: string): Promise<TeamDto> {
-    const response = await apiClient.post<TeamDto>(`/api/teams/${teamId}/join`);
+export async function joinTeam(teamId: string, joinCode?: string | null): Promise<TeamDto> {
+    const response = await apiClient.post<TeamDto>(`/api/teams/${teamId}/join`, joinCode ? { joinCode } : {});
     return response.data;
 }
 
-export async function requestJoinTeam(teamId: string): Promise<void> {
-    const response = await authenticatedFetch(`/api/teams/${teamId}/request-join`, {
-        method: 'POST',
-    });
-    if (!response.ok) {
-        const text = await response.text().catch(() => 'Failed to request join');
-        throw new Error(text);
-    }
+export async function requestJoinTeam(teamId: string, joinCode?: string | null): Promise<void> {
+    await apiClient.post(`/api/teams/${teamId}/request-join`, joinCode ? { joinCode } : {});
 }
 
 export async function getTeamJoinRequests(teamId: string): Promise<TeamJoinRequestDto[]> {
@@ -74,7 +70,7 @@ export async function approveJoinRequest(requestId: string): Promise<void> {
         method: 'PUT',
     });
     if (!response.ok) {
-        const text = await response.text().catch(() => 'Failed to approve request');
+        const text = await response.text().catch(() => i18n.t("team:errors.approveRequest"));
         throw new Error(text);
     }
 }
@@ -84,7 +80,7 @@ export async function rejectJoinRequest(requestId: string): Promise<void> {
         method: 'PUT',
     });
     if (!response.ok) {
-        const text = await response.text().catch(() => 'Failed to reject request');
+        const text = await response.text().catch(() => i18n.t("hub:members.rejectFailed"));
         throw new Error(text);
     }
 }
@@ -113,7 +109,7 @@ export async function kickMember(teamId: string, userId: string): Promise<void> 
         method: 'DELETE',
     });
     if (!response.ok) {
-        const text = await response.text().catch(() => 'Failed to kick member');
+        const text = await response.text().catch(() => i18n.t("team:errors.kickMemberApi"));
         throw new Error(text);
     }
 }
@@ -140,7 +136,7 @@ export async function leaveTeam(teamId: string): Promise<void> {
         method: 'DELETE',
     });
     if (!response.ok) {
-        const text = await response.text().catch(() => 'Failed to leave team');
+        const text = await response.text().catch(() => i18n.t("team:errors.leaveTeam"));
         throw new Error(text);
     }
 }

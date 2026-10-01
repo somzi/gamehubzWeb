@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 /**
  * State derivation and payload normalization for the team-match modal.
  *
@@ -70,18 +71,18 @@ export function paletteFor(state: TeamState | SubState) {
     const C = TEAM_MATCH_COLORS;
     switch (state) {
         case 'completed':
-            return { accent: C.emerald, soft: C.emeraldSoft, ring: C.emeraldRing, label: 'Completed' };
+            return { accent: C.emerald, soft: C.emeraldSoft, ring: C.emeraldRing, label: i18n.t("match:status.completed") };
         case 'live':
-            return { accent: C.emerald, soft: C.emeraldSoft, ring: C.emeraldRing, label: 'Live' };
+            return { accent: C.emerald, soft: C.emeraldSoft, ring: C.emeraldRing, label: i18n.t("match:status.live") };
         case 'tieBreak':
-            return { accent: C.amber, soft: C.amberSoft, ring: C.amberRing, label: 'Tie-Break' };
+            return { accent: C.amber, soft: C.amberSoft, ring: C.amberRing, label: i18n.t("match:status.tieBreak") };
         case 'awaitingApproval':
-            return { accent: C.amber, soft: C.amberSoft, ring: C.amberRing, label: 'Awaiting Approval' };
+            return { accent: C.amber, soft: C.amberSoft, ring: C.amberRing, label: i18n.t("match:status.awaitingApproval") };
         case 'noShow':
             // Administratively closed, nobody played — muted slate so it reads as "void", not progress.
-            return { accent: C.void, soft: 'rgba(100,116,139,0.10)', ring: 'rgba(100,116,139,0.28)', label: 'No Show' };
+            return { accent: C.void, soft: 'rgba(100,116,139,0.10)', ring: 'rgba(100,116,139,0.28)', label: i18n.t("match:status.noShow") };
         default:
-            return { accent: C.amber, soft: C.amberSoft, ring: C.amberRing, label: 'Pending' };
+            return { accent: C.amber, soft: C.amberSoft, ring: C.amberRing, label: i18n.t("match:status.pending") };
     }
 }
 
