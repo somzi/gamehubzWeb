@@ -53,6 +53,8 @@ interface BracketTabProps {
     onResetBracket: (knockoutMatchCount: number) => void;
     onSwapSeeds: () => void;
     swappableTeamCount: number;
+    /** Swapping seeds is platform-admin only — tournament staff live with the automatic draw. */
+    isPlatformAdmin: boolean;
 }
 
 /**
@@ -82,6 +84,7 @@ export function BracketTab({
     onResetBracket,
     onSwapSeeds,
     swappableTeamCount,
+    isPlatformAdmin,
 }: BracketTabProps) {
     useTranslation();
     const [selectedStageIndex, setSelectedStageIndex] = useState(0);
@@ -262,7 +265,7 @@ export function BracketTab({
     // that can be torn down without touching the group standings.
     const showReset = knockout.hasGroupStage && knockout.knockoutDrawn && !knockout.anyKnockoutPlayed;
     const showDraw = knockout.hasGroupStage && !knockout.knockoutDrawn && knockout.groupComplete;
-    const canSwap = knockout.hasGroupStage && knockout.knockoutDrawn && swappableTeamCount >= 2;
+    const canSwap = isPlatformAdmin && knockout.hasGroupStage && knockout.knockoutDrawn && swappableTeamCount >= 2;
     const showAdminActions = canManage && (showReset || showDraw);
 
     const bracketProps = {

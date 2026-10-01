@@ -55,6 +55,7 @@ import { cn, parseUtcDate } from '../lib/utils';
 import { downloadAuthenticatedFile, safeFileBase } from '../lib/download';
 import { rosterInfo } from '../lib/roster';
 import { SEEDING_CHOICE_FORMATS, getSwappableBracketTeams } from '../lib/bracket';
+import { isPlatformAdminToken } from '../lib/platformRole';
 import { joinTeam, requestJoinTeam } from '../lib/teamApi';
 import { BracketSeedingMode, TournamentFormat, getTournamentFormatLabel } from '../types/tournament';
 import type { BracketDrawOptions, BracketDrawPlan } from '../types/tournament';
@@ -140,7 +141,7 @@ export default function TournamentDetailsPage() {
     useTranslation();
     const { id = '' } = useParams();
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { user, token } = useAuth();
     const { tournamentApprovals, refresh: refreshBadges } = useBadges();
     const queryClient = useQueryClient();
 
@@ -1256,6 +1257,7 @@ export default function TournamentDetailsPage() {
                         onResetBracket={setResetConfirmCount}
                         onSwapSeeds={() => setShowSwapBracketModal(true)}
                         swappableTeamCount={swappableTeams.length}
+                        isPlatformAdmin={isPlatformAdminToken(token)}
                     />
                 )}
 
