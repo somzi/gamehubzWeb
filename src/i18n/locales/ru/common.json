@@ -1,4 +1,6 @@
 {
+  "chatSavedDraft": "Сохранённый черновик",
+  "chatRestoreDraft": "Восстановить черновик",
   "add": "Добавить",
   "app": {
     "activitiesCount_one": "{{count}} активность",
@@ -25,6 +27,7 @@
     "maybeLater": "Позже",
     "me": "Я",
     "networkError": "Ошибка сети",
+    "requestTimedOut": "Сервер не ответил. Попробуйте ещё раз.",
     "noHighlightsHint": "Здесь появится активность хабов и новости турниров",
     "noHighlightsYet": "Лента пока пуста",
     "noMoreActivities": "Больше активностей нет",
@@ -89,6 +92,8 @@
   "player": "Игрок",
   "remove": "Убрать",
   "retry": "Повторить",
+  "refreshFailed": "Не удалось обновить",
+  "loadFailed": "Не удалось загрузить",
   "save": "Сохранить",
   "search": "Поиск",
   "share": {
@@ -176,5 +181,10 @@
     "title": "Нужно обновление",
     "body": "Эта версия GameHubz больше не поддерживается. Обнови приложение до последней версии, чтобы продолжить играть.",
     "button": "Обновить"
-  }
+  },
+  "chatConnecting": "Подключение…",
+  "chatReconnecting": "Переподключение…",
+  "chatSending": "Отправка…",
+  "chatSendFailed": "Не отправлено",
+  "chatNewMessages": "Новые сообщения"
 }

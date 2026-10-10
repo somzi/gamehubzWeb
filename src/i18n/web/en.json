@@ -27,9 +27,6 @@
     "tiebreakNoteTail": "matches always go to a tiebreak; league, group and Swiss matches record it as a draw.",
     "roundOverrideHint": "Each round can still be changed on its own once the bracket exists."
   },
-  "series": {
-    "tapToPlayTiebreak": "Click to play a tiebreak — best of {{n}}."
-  },
   "evidence": {
     "videoTooLarge": "Video is too large: {{names}}. Maximum size is {{max}}.",
     "videoUnsupported": "This video format isn't supported: {{names}}. Use MP4, MOV or WebM."
@@ -231,5 +228,8 @@
   "socialPage": {
     "pickTitle": "Choose a conversation",
     "pickHint": "Open a chat from the list, or message someone from your friends."
+  },
+  "tournamentForm": {
+    "lockedNotice": "The tournament has started — only the description, rules and result approval can still be changed."
   }
 }

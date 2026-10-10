@@ -291,10 +291,20 @@ function ProgressBar({ done, total, height = 6 }: { done: number; total: number;
     );
 }
 
+/** One side of the pairing: a small avatar and the name, which has the card's full width. */
+function FixtureSide({ name, avatarUrl }: { name: string; avatarUrl?: string | null }) {
+    return (
+        <span className="flex flex-row items-center">
+            <PlayerAvatar src={avatarUrl || undefined} name={name} size="sm" />
+            <span className="flex-1 min-w-0 ml-2.5 text-sm leading-[18px] font-semibold text-ink break-words line-clamp-2">{name}</span>
+        </span>
+    );
+}
+
 /**
- * One outstanding fixture. The two sides are mirrored around the "vs" chip so each avatar sits
- * against the name it belongs to, the group and the state ride in the eyebrow, and a tinted rail
- * down the left edge carries the state colour at a glance. The whole card opens the match.
+ * One outstanding fixture. The two sides are stacked, home over away, so a long name keeps its end;
+ * the group and the state ride in the eyebrow, and a tinted rail down the left edge carries the state
+ * colour at a glance. The whole card opens the match.
  */
 function FixtureRow({ fixture, onOpen }: { fixture: Fixture; onOpen: () => void }) {
     const { t } = useTranslation('tournament');
@@ -338,21 +348,12 @@ function FixtureRow({ fixture, onOpen }: { fixture: Fixture; onOpen: () => void 
                     </span>
                 </span>
 
-                {/* Matchup — mirrored columns, avatar always beside its own name. */}
-                <span className="flex flex-row items-center">
-                    <span className="flex-1 min-w-0 flex flex-row items-center">
-                        <PlayerAvatar src={fixture.homeAvatarUrl || undefined} name={fixture.homeName} size="sm" />
-                        <span className="flex-1 min-w-0 ml-2 text-[13px] font-bold text-ink truncate">{fixture.homeName}</span>
-                    </span>
-
-                    <span className="px-2 py-1 mx-1 rounded-lg bg-ink/[0.04] shrink-0 text-xs font-semibold text-ink-4">
-                        vs
-                    </span>
-
-                    <span className="flex-1 min-w-0 flex flex-row items-center justify-end">
-                        <span className="flex-1 min-w-0 mr-2 text-[13px] font-bold text-ink text-right truncate">{fixture.awayName}</span>
-                        <PlayerAvatar src={fixture.awayAvatarUrl || undefined} name={fixture.awayName} size="sm" />
-                    </span>
+                {/* Matchup — home over away, each name on a full-width row. Side by side, half the
+                    card cut anything past a dozen characters; stacked, a long team name wraps to a
+                    second line instead of losing its end. */}
+                <span className="flex flex-col gap-1.5">
+                    <FixtureSide name={fixture.homeName} avatarUrl={fixture.homeAvatarUrl} />
+                    <FixtureSide name={fixture.awayName} avatarUrl={fixture.awayAvatarUrl} />
                 </span>
             </span>
         </button>

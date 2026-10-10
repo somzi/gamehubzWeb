@@ -7,6 +7,7 @@ import { PremiumTabs } from '../components/ui/PremiumTabs';
 import { Button } from '../components/ui/Button';
 import { ConfirmationModal } from '../components/modals/ConfirmationModal';
 import { StatusModal } from '../components/modals/StatusModal';
+import { PlayerAvatar } from '../components/ui/PlayerAvatar';
 import { useNotifications } from '../context/NotificationsContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { fetchNotificationPage, NOTIFICATIONS_KEY } from '../lib/notificationsApi';
@@ -111,7 +112,18 @@ export default function NotificationsPage() {
                             const external = externalLinkFromNotification(item.data);
                             return <li key={item.id}><button type="button" onClick={() => open(item)} className={`group flex w-full items-start gap-3 px-5 py-3 text-left transition-colors hover:bg-card-elevated xl:items-center ${item.readOn ? '' : 'bg-primary/[0.03]'}`}>
                                 <span className="mt-1.5 flex w-2 shrink-0 justify-center xl:mt-0">{!item.readOn && <span className="h-2 w-2 rounded-full bg-primary" aria-label={t('a11y.unread')} />}</span>
-                                <span className={`mt-0.5 shrink-0 xl:mt-0 ${isAction ? 'text-warning' : 'text-ink-4'}`}>{isAction ? <Zap size={16} /> : <Bell size={16} />}</span>
+                                {/* The server attaches the hub's avatar to every row that names a hub or a
+                                    tournament — match rows included — so the kind moves to a dot on its corner. */}
+                                {item.hubAvatarUrl ? (
+                                    <span className="relative -my-1 shrink-0">
+                                        <PlayerAvatar src={item.hubAvatarUrl} name="" size="sm" className="rounded-lg" />
+                                        <span className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-card ${item.readOn ? 'bg-ink-5 text-card' : isAction ? 'bg-warning text-white' : 'bg-primary text-primary-foreground'}`}>
+                                            {isAction ? <Zap size={8} /> : <Bell size={8} />}
+                                        </span>
+                                    </span>
+                                ) : (
+                                    <span className={`flex w-8 shrink-0 justify-center pt-0.5 xl:pt-0 ${isAction ? 'text-warning' : 'text-ink-4'}`}>{isAction ? <Zap size={16} /> : <Bell size={16} />}</span>
+                                )}
                                 <span className="min-w-0 flex-1 xl:grid xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] xl:items-center xl:gap-5">
                                     <span className={`block truncate text-sm ${item.readOn ? 'font-medium text-ink-2' : 'font-semibold text-ink'}`}>{item.title}</span>
                                     {item.body && <span className="mt-0.5 block text-sm leading-6 text-ink-3 xl:mt-0 xl:truncate" title={item.body}>{item.body}</span>}

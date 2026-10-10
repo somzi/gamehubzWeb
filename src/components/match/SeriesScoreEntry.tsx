@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Undo2, Zap } from 'lucide-react';
+import { Undo2, Zap } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { PlayerAvatar } from '../ui/PlayerAvatar';
 import { PlayerIdentity, hasNickname } from './PlayerIdentity';
@@ -39,10 +39,20 @@ interface SeriesScoreEntryProps {
     allowTiebreak: boolean;
     /** Games already reported, in the same left/right orientation as the labels. */
     initialGames?: SeriesGame[];
-    /** Fires on every edit. `isComplete` means the series is finished and safe to submit. */
-    onChange: (games: SeriesGame[], outcome: SeriesOutcome, isComplete: boolean) => void;
+    /**
+     * Fires on every edit. `isComplete`: the series as typed is played out (verification reads this).
+     * `isNew`: it differs from the level series the form opened a tiebreak after — false while that
+     * tiebreak is still empty, when there is nothing new to report yet (the submit button reads both).
+     */
+    onChange: (games: SeriesGame[], outcome: SeriesOutcome, isComplete: boolean, isNew: boolean) => void;
     /** False for viewers who can't report this match — the games still render, read-only. */
     editable?: boolean;
+    /**
+     * Opens the tiebreak right away when the games it starts with are a level series that goes to one —
+     * only for games ON RECORD (a parked match, or one just reported level): the replay is all there is
+     * left to enter. Never for a pending proposal's games, which still have to be reported as they are.
+     */
+    openTiebreak?: boolean;
 }
 
 const isFilled = (row: GameRow) => row.left !== '' && row.right !== '';
@@ -96,6 +106,8 @@ function buildRows(initialGames: SeriesGame[] | undefined, format: SeriesFormat)
     return rows;
 }
 
+const gamesKey = (games: SeriesGame[]) => games.map(g => `${g.seriesNumber}:${g.homeScore}-${g.awayScore}`).join(',');
+
 function collectGames(rows: GameRow[]): SeriesGame[] {
     const games: SeriesGame[] = [];
 
@@ -136,11 +148,26 @@ export function SeriesScoreEntry({
     initialGames,
     onChange,
     editable = true,
+    openTiebreak = false,
 }: SeriesScoreEntryProps) {
     const { t } = useTranslation('match');
-    const { t: tw } = useTranslation('web');
+    // The level series the form opened a tiebreak after: that is on record already, so it is not
+    // something to report again — only the tiebreak games are.
+    const openedAfter = useRef<string | null>(null);
     // The raw `format` prop is fine here: the initializer runs once, so identity churn can't reach it.
-    const [rows, setRows] = useState<GameRow[]>(() => buildRows(initialGames, format));
+    const [rows, setRows] = useState<GameRow[]>(() => {
+        const built = buildRows(initialGames, format);
+        if (!openTiebreak || !allowTiebreak || !editable) return built;
+        const seeded = collectGames(built);
+        const start = evaluateSeries(seeded, format);
+        if (!start.isLevel || !start.currentSeriesOver) return built;
+        openedAfter.current = gamesKey(seeded);
+        const next = start.currentSeriesNumber + 1;
+        return [
+            ...built,
+            ...Array.from({ length: bestOfForSeries(next, format) }, () => ({ left: '', right: '', seriesNumber: next })),
+        ];
+    });
 
     // Callers build the format object inline, so a fresh identity arrives on every parent render.
     // Rebuilding it from its primitive fields keeps everything memoised below stable — otherwise the
@@ -157,10 +184,13 @@ export function SeriesScoreEntry({
     useEffect(() => {
         // Reportable as soon as the current series is played out. A level knockout series counts:
         // the tiebreak is a game still to be played, often days later, so the server records the
-        // series and parks the match awaiting it rather than forcing one all-in-one submission.
+        // series and parks the match awaiting it rather than forcing one all-in-one submission. Once
+        // reported, the form comes back with that tiebreak open: the series is still over, but there is
+        // nothing new to send until the tiebreak's games are in.
         const isComplete = games.length > 0 && outcome.currentSeriesOver;
+        const isNew = gamesKey(games) !== openedAfter.current;
 
-        onChange(games, outcome, isComplete);
+        onChange(games, outcome, isComplete, isNew);
         // onChange identity is not stable across parent renders; the payload is what matters.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [games, outcome, allowTiebreak]);
@@ -168,17 +198,6 @@ export function SeriesScoreEntry({
     const setCell = (index: number, side: 'left' | 'right', value: string) => {
         const digits = value.replace(/[^0-9]/g, '').slice(0, 3);
         setRows(current => current.map((r, i) => (i === index ? { ...r, [side]: digits } : r)));
-    };
-
-    const startTiebreak = () => {
-        setRows(current => {
-            const next = outcome.currentSeriesNumber + 1;
-            const length = bestOfForSeries(next, stableFormat);
-            return [
-                ...current,
-                ...Array.from({ length }, () => ({ left: '', right: '', seriesNumber: next })),
-            ];
-        });
     };
 
     /** Clears the last recorded game rather than removing its row — the layout stays put. */
@@ -339,24 +358,6 @@ export function SeriesScoreEntry({
                 {!isSingleGame && <SeriesSummary outcome={outcome} format={stableFormat} leftName={leftName} rightName={rightName} />}
             </div>
 
-            {outcome.isLevel && allowTiebreak && editable && (
-                <button
-                    type="button"
-                    onClick={startTiebreak}
-                    className="rounded-xl p-4 flex flex-row items-center gap-3 bg-warning/[0.08] border border-warning/20 text-left hover:bg-warning/[0.12] transition-colors"
-                >
-                    <span className="w-10 h-10 rounded-xl bg-warning/15 flex items-center justify-center shrink-0 text-warning">
-                        <Zap size={18} />
-                    </span>
-                    <span className="flex-1 min-w-0">
-                        <span className="block text-xs font-semibold text-warning">{t('series.matchTied')}</span>
-                        <span className="block text-[11px] text-ink-3 mt-0.5">
-                            {tw('series.tapToPlayTiebreak', { n: bestOfForSeries(outcome.currentSeriesNumber + 1, stableFormat) })}
-                        </span>
-                    </span>
-                    <ChevronRight size={18} className="text-warning shrink-0" />
-                </button>
-            )}
         </div>
     );
 }

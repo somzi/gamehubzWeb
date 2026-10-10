@@ -1,4 +1,6 @@
 {
+  "chatSavedDraft": "Sačuvan nacrt",
+  "chatRestoreDraft": "Vrati nacrt",
   "cancel": "Otkaži",
   "save": "Sačuvaj",
   "delete": "Obriši",
@@ -10,6 +12,8 @@
   "confirm": "Potvrdi",
   "submit": "Pošalji",
   "retry": "Pokušaj ponovo",
+  "refreshFailed": "Osvežavanje nije uspelo",
+  "loadFailed": "Učitavanje nije uspelo",
   "search": "Pretraži",
   "loading": "Učitavanje...",
   "error": "Greška",
@@ -98,6 +102,7 @@
     "invalidServerResponse": "Neispravan odgovor servera",
     "invalidCredentials": "Neispravni podaci za prijavu",
     "networkError": "Greška mreže",
+    "requestTimedOut": "Server nije odgovorio. Pokušaj ponovo.",
     "loadBadgesFailed": "Nije uspelo učitavanje bedževa",
     "loadApprovalsFailed": "Nije uspelo učitavanje odobrenja",
     "pushTokenFailed": "Nije uspelo preuzimanje push tokena. Da li koristiš fizički uređaj?",
@@ -175,5 +180,10 @@
     "title": "Potrebno ažuriranje",
     "body": "Ova verzija GameHubz aplikacije više nije podržana. Ažuriraj na najnoviju verziju i nastavi da igraš.",
     "button": "Ažuriraj sada"
-  }
+  },
+  "chatConnecting": "Povezivanje…",
+  "chatReconnecting": "Ponovno povezivanje…",
+  "chatSending": "Slanje…",
+  "chatSendFailed": "Nije poslato",
+  "chatNewMessages": "Nove poruke"
 }

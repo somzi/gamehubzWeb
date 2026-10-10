@@ -15,7 +15,7 @@ import {
     WifiOff,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { BracketMatch, teamProgressFrom } from '../bracket/BracketMatch';
+import { BracketMatch, teamProgressFrom, missingEvidenceFrom } from '../bracket/BracketMatch';
 import { TournamentBracket } from '../bracket/TournamentBracket';
 import { LosersBracket } from '../bracket/LosersBracket';
 import { TournamentGroups } from '../bracket/TournamentGroups';
@@ -399,6 +399,7 @@ export function BracketTab({
                                             isAdmin={canManage}
                                             isTeamTournament={tournament.isTeamTournament}
                                             teamProgress={teamProgressFrom(thirdPlaceMatch)}
+                                            noEvidence={missingEvidenceFrom(thirdPlaceMatch, tournament.status)}
                                         />
                                     </div>
                                 )}
@@ -512,6 +513,7 @@ function SideMatch({
                     isAdmin={canManage}
                     isTeamTournament={tournament.isTeamTournament}
                     teamProgress={teamProgressFrom(match)}
+                    noEvidence={missingEvidenceFrom(match, tournament.status)}
                 />
             </div>
         </div>

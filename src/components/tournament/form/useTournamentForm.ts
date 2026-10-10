@@ -55,6 +55,11 @@ export interface TournamentFormValues {
     requireMatchCheckIn: boolean;
     checkInGraceMinutes: string;
     requireResultVerification: boolean;
+    /** "Agreed outside the app" — on by default; off means a kick-off can only come from the
+     *  availability calendar. */
+    allowScheduleOutsideApp: boolean;
+    /** A player's match chat opens only once their side has marked free hours in the calendar. */
+    requireAvailabilityForChat: boolean;
     isExclusive: boolean;
     // Match settings
     /**
@@ -112,6 +117,8 @@ export const CREATE_FORM_DEFAULTS: TournamentFormValues = {
     requireMatchCheckIn: false,
     checkInGraceMinutes: '10',
     requireResultVerification: false,
+    allowScheduleOutsideApp: true,
+    requireAvailabilityForChat: false,
     isExclusive: false,
     bestOf: 1,
     seriesWinCondition: 0,
@@ -165,6 +172,10 @@ export function tournamentToFormValues(tournament: Record<string, any> | null | 
         requireMatchCheckIn: Boolean(t.requireMatchCheckIn ?? t.RequireMatchCheckIn),
         checkInGraceMinutes: String(t.checkInGraceMinutes ?? t.CheckInGraceMinutes ?? 10),
         requireResultVerification: Boolean(t.requireResultVerification ?? t.RequireResultVerification),
+        // Defaults ON, so only an explicit false switches it off — a server that predates the
+        // setting sends nothing.
+        allowScheduleOutsideApp: (t.allowScheduleOutsideApp ?? t.AllowScheduleOutsideApp) !== false,
+        requireAvailabilityForChat: Boolean(t.requireAvailabilityForChat ?? t.RequireAvailabilityForChat),
         isExclusive: Boolean(t.isExclusive ?? t.IsExclusive),
         bestOf: normalizeBestOf(t.bestOf ?? t.BestOf),
         seriesWinCondition: normalizeCondition(t.seriesWinCondition ?? t.SeriesWinCondition),
@@ -577,6 +588,9 @@ export function buildTournamentPayload(
         RequireMatchCheckIn: v.requireMatchCheckIn,
         CheckInGraceMinutes: v.requireMatchCheckIn ? (Number(v.checkInGraceMinutes) || null) : null,
         RequireResultVerification: v.requireResultVerification,
+        // Both always sent: the server reads their absence as "an older app, keep what is stored".
+        AllowScheduleOutsideApp: v.allowScheduleOutsideApp,
+        RequireAvailabilityForChat: v.requireAvailabilityForChat,
         IsExclusive: v.isExclusive,
         DoubleRoundRobin: d.isLeagueOrGroup ? v.doubleRoundRobin : false,
     };

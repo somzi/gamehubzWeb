@@ -31,6 +31,7 @@ import { PlayerAvatar } from '../components/ui/PlayerAvatar';
 import { ConfirmationModal } from '../components/modals/ConfirmationModal';
 import { StatusModal } from '../components/modals/StatusModal';
 import { ShareHubCardModal } from '../components/modals/ShareHubCardModal';
+import { SourceNotificationsButton } from '../components/ui/SourceNotificationsButton';
 import { HubHero } from '../components/hub/HubHero';
 import { HubRoleBadge } from '../components/hub/HubRoleBadge';
 import { useAuth } from '../context/AuthContext';
@@ -339,6 +340,15 @@ export default function HubProfilePage() {
                     <button type="button" onClick={handleRefresh} aria-label={i18n.t("web:refresh")} title={i18n.t("web:refresh")} className="web-icon-button">
                         <RefreshCw size={16} className={hubQuery.isFetching ? 'animate-spin' : undefined} />
                     </button>
+                    {hub && (
+                        <SourceNotificationsButton
+                            kind="hubs"
+                            id={id}
+                            name={hubName}
+                            avatarUrl={hubAvatarUrl}
+                            involved={isFollowing || isOwner || isAdmin}
+                        />
+                    )}
                     <button type="button" onClick={() => setShareCardVisible(true)} aria-label={i18n.t("hub:profile.shareHub")} title={i18n.t("hub:profile.shareHub")} className="web-icon-button">
                         <Share2 size={16} />
                     </button>

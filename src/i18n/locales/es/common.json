@@ -1,4 +1,6 @@
 {
+  "chatSavedDraft": "Borrador guardado",
+  "chatRestoreDraft": "Restaurar borrador",
   "cancel": "Cancelar",
   "save": "Guardar",
   "delete": "Eliminar",
@@ -10,6 +12,8 @@
   "confirm": "Confirmar",
   "submit": "Enviar",
   "retry": "Reintentar",
+  "refreshFailed": "No se pudo actualizar",
+  "loadFailed": "No se pudo cargar",
   "search": "Buscar",
   "loading": "Cargando...",
   "error": "Error",
@@ -98,6 +102,7 @@
     "invalidServerResponse": "Respuesta del servidor no válida",
     "invalidCredentials": "Credenciales no válidas",
     "networkError": "Error de conexión",
+    "requestTimedOut": "El servidor no respondió. Inténtalo de nuevo.",
     "loadBadgesFailed": "No se pudieron cargar los indicadores",
     "loadApprovalsFailed": "No se pudieron cargar las aprobaciones",
     "pushTokenFailed": "No se pudo obtener el token de notificaciones. ¿Estás en un dispositivo físico?",
@@ -174,5 +179,10 @@
     "title": "Actualización necesaria",
     "body": "Esta versión de GameHubz ya no es compatible. Actualiza a la última versión para seguir jugando.",
     "button": "Actualizar ahora"
-  }
+  },
+  "chatConnecting": "Conectando…",
+  "chatReconnecting": "Reconectando…",
+  "chatSending": "Enviando…",
+  "chatSendFailed": "No enviado",
+  "chatNewMessages": "Mensajes nuevos"
 }

@@ -157,8 +157,13 @@ export const ENDPOINTS = {
     // Per-thread mute: GET reads the caller's flag, PUT { muted } sets it. Muting stops push,
     // Discord DMs and the aggregate badge for that match; the thread stays in the inbox.
     MATCH_CHAT_MUTED: (matchId: string) => `${API_BASE_URL}/api/MatchChat/${matchId}/mute`,
-    // Per-user notification switches (GET / PUT). Today: moderatedChatNotifications.
+    // { lockedUntilAvailability } — asked only in tournaments that keep the chat shut until the
+    // player's side has offered hours in the availability calendar.
+    MATCH_CHAT_ACCESS: (matchId: string) => `${API_BASE_URL}/api/MatchChat/${matchId}/access`,
+    // Per-user notification switches and muted hub/tournament ids (GET / PUT).
     NOTIFICATION_SETTINGS: `${API_BASE_URL}/api/userProfile/notification-settings`,
+    NOTIFICATION_SOURCES: (kind: 'hubs' | 'tournaments', page: number, search: string) =>
+        `${API_BASE_URL}/api/userProfile/notification-sources?kind=${kind}&page=${page}&search=${encodeURIComponent(search)}`,
     UPLOAD_AVATAR: `${API_BASE_URL}/api/userProfile/avatar`,
     UPLOAD_HUB_AVATAR: (id: string) => `${API_BASE_URL}/api/hub/${id}/avatar`,
     DELETE_HUB: (id: string) => `${API_BASE_URL}/api/hub/${id}`,
@@ -199,6 +204,10 @@ export const ENDPOINTS = {
     VERIFICATION_START: (matchId: string) => `${API_BASE_URL}/api/match/${matchId}/verification/start`,
     VERIFICATION_BIOMETRIC: (verificationId: string) => `${API_BASE_URL}/api/match/verification/${verificationId}/biometric`,
     VERIFICATION_EVIDENCE: (verificationId: string) => `${API_BASE_URL}/api/match/verification/${verificationId}/evidence`,
+    VERIFICATION_PHONE: (tournamentId: string) => `${API_BASE_URL}/api/tournament/${tournamentId}/verification-phone`,
+    VERIFICATION_PHONES_PENDING: (tournamentId: string) => `${API_BASE_URL}/api/tournament/${tournamentId}/verification-phones/pending`,
+    VERIFICATION_PHONE_DECISION: (tournamentId: string, requestId: string, decision: 'approve' | 'reject') =>
+        `${API_BASE_URL}/api/tournament/${tournamentId}/verification-phones/${requestId}/${decision}`,
 
     // ─── Match streaming ────────────────────────────────────────────────
     GET_MATCH_STREAM: (matchId: string) => `${API_BASE_URL}/api/match/${matchId}/stream`,
@@ -208,6 +217,16 @@ export const ENDPOINTS = {
     SET_MATCH_STREAM_VOD: (matchId: string) => `${API_BASE_URL}/api/match/${matchId}/stream/vod`,
     DELETE_MATCH_STREAM: (matchId: string, streamerUserId?: string) =>
         `${API_BASE_URL}/api/match/${matchId}/stream${streamerUserId ? `?streamerUserId=${encodeURIComponent(streamerUserId)}` : ''}`,
+
+    // ─── In-app broadcast to a linked Twitch / Kick channel ─────────────
+    // Linking runs fully on the backend (like Discord); the app just opens authorizeUrl.
+    STREAM_ACCOUNTS: `${API_BASE_URL}/api/StreamAccount`,
+    STREAM_ACCOUNT_LINK_START: (platform: 'twitch' | 'kick') => `${API_BASE_URL}/api/StreamAccount/${platform}/link/start`,
+    STREAM_ACCOUNT_UNLINK: (platform: 'twitch' | 'kick') => `${API_BASE_URL}/api/StreamAccount/${platform}`,
+    BROADCAST_PREPARE: (matchId: string) => `${API_BASE_URL}/api/Broadcast/match/${matchId}/prepare`,
+    BROADCAST_STOP: (matchId: string) => `${API_BASE_URL}/api/Broadcast/match/${matchId}/stop`,
+    // Called by the native broadcaster (no JWT; X-Broadcast-Token header). It appends started/heartbeat/stopped.
+    BROADCAST_SESSION_BASE: `${API_BASE_URL}/api/Broadcast`,
 
     // ─── Match admin help ───────────────────────────────────────────────
     REQUEST_MATCH_ADMIN_HELP: (matchId: string) => `${API_BASE_URL}/api/match/${matchId}/adminHelp`,

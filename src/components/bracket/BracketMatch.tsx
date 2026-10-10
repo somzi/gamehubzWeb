@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Ban, CheckCircle2, ChevronRight, Clock, Hourglass, SkipForward, Users, Zap } from 'lucide-react';
+import { AlertTriangle, Ban, CheckCircle2, ChevronRight, Clock, Hourglass, SkipForward, Users, Zap } from 'lucide-react';
 import { PlayerAvatar } from '../ui/PlayerAvatar';
 import { cn, withAlpha } from '../../lib/utils';
 import type { BracketParticipant } from '../../types/bracket';
@@ -30,6 +30,25 @@ export function teamProgressFrom(match: any): TeamProgress | null {
     };
 }
 
+/**
+ * Whether a match payload says its result stands on nothing: no screenshot, no clip, no
+ * verification recording. Unknown reads as "not missing" — team ties never carry their games'
+ * evidence and older backends send no list — and so does a ready-check forfeit (one side turned
+ * up, nobody played). Only while the tournament runs: clips are purged a few days after it ends,
+ * which would flag every result that was proven by video alone.
+ */
+export function missingEvidenceFrom(match: any, tournamentStatus?: number | string): boolean {
+    if (Number(tournamentStatus) !== 3) return false;
+    if (match?.teamMatchId ?? match?.TeamMatchId) return false;
+
+    const homeIn = !!(match?.homeCheckedInOn ?? match?.HomeCheckedInOn);
+    const awayIn = !!(match?.awayCheckedInOn ?? match?.AwayCheckedInOn);
+    if (homeIn !== awayIn) return false;
+
+    const items = match?.evidenceItems ?? match?.EvidenceItems ?? match?.evidences ?? match?.Evidences;
+    return Array.isArray(items) && items.length === 0;
+}
+
 interface BracketMatchProps {
     home: BracketParticipant | null;
     away: BracketParticipant | null;
@@ -45,6 +64,8 @@ interface BracketMatchProps {
     proposedByUserId?: string | null;
     /** Team fixtures only: lets the card show the running score mid-fixture instead of a dash. */
     teamProgress?: TeamProgress | null;
+    /** See missingEvidenceFrom. Only an organizer is told. */
+    noEvidence?: boolean;
 }
 
 /** Web port of gamehubz-mobile/src/components/bracket/BracketMatch.tsx. */
@@ -61,6 +82,7 @@ export function BracketMatch({
     isTeamTournament,
     proposedByUserId,
     teamProgress,
+    noEvidence,
 }: BracketMatchProps) {
     const { t } = useTranslation('bracket');
     const { t: tw } = useTranslation('web');
@@ -225,6 +247,11 @@ export function BracketMatch({
     const canReport = canShowDetails && !isAwaitingApproval && canUserReport
         && (isTieBreakNeeded || (!isAlreadyReported && (status === 2 || status === 1)));
 
+    // A played result with nothing behind it. For the organizer only: the two players already know,
+    // and to everyone else it would read as an accusation against a result both sides accepted.
+    const isMissingEvidence = !!isAdmin && !!noEvidence && isCompleted && !!home && !!away
+        && !isDoubleWalkover && isAlreadyReported;
+
     const glow = canReport || isLive ? 'rgb(var(--primary))' : isAwaitingApproval ? 'rgb(var(--warning))' : null;
 
     const showHeader = canReport || isAwaitingApproval || isLive || isCompleted || isNoShow || isTeamInProgress || isTieBreakNeeded;
@@ -241,7 +268,7 @@ export function BracketMatch({
                 : undefined}
             className={cn(
                 'relative rounded-lg bg-card border overflow-hidden',
-                canReport ? 'border-primary/45' : isAwaitingApproval ? 'border-warning/40' : 'border-ink/10',
+                canReport ? 'border-primary/45' : isAwaitingApproval || isMissingEvidence ? 'border-warning/40' : 'border-ink/10',
                 canShowDetails && 'cursor-pointer transition-[border-color,box-shadow] hover:border-ink/25 hover:shadow-float',
                 className,
             )}
@@ -318,6 +345,14 @@ export function BracketMatch({
                         <span className="flex flex-row items-center gap-1.5">
                             <CheckCircle2 size={11} className="text-primary" />
                             <span className="text-xs font-semibold text-ink-4">{t('card.completed')}</span>
+                        </span>
+                    )}
+                    {/* A result with no evidence stays "Completed"; the note beside it and the amber
+                        border are what flag it. */}
+                    {!canReport && !isAwaitingApproval && isMissingEvidence && (
+                        <span className="flex flex-row items-center gap-1 min-w-0">
+                            <AlertTriangle size={11} className="text-warning shrink-0" />
+                            <span className="text-[11px] font-semibold text-warning truncate">{t('card.noEvidence')}</span>
                         </span>
                     )}
                     {!canReport && !isAwaitingApproval && isDoubleWalkover && (

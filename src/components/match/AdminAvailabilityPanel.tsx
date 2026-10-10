@@ -2,7 +2,7 @@ import { dateLocale } from '../../i18n';
 import { useMemo, useState } from 'react';
 import type { ComponentType, CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, Calendar, Check, CheckCircle2, ChevronDown, ChevronUp, Clock, GitCompare, Loader2, X, XCircle } from 'lucide-react';
+import { AlertCircle, Calendar, Check, CheckCircle2, ChevronDown, ChevronUp, Clock, GitCompare, Loader2, MessagesSquare, X, XCircle } from 'lucide-react';
 import { PlayerAvatar } from '../ui/PlayerAvatar';
 import { cn, formatDateTimeShort, parseUtcDate } from '../../lib/utils';
 import { COLORS } from '../../lib/theme';
@@ -23,6 +23,10 @@ export interface AdminAvailability {
     matchId?: string;
     confirmedTime?: string | null;
     matchDeadline?: string | null;
+    /** Who marked the match agreed outside the app. Then confirmedTime is only when they did. */
+    agreedOutsideAppByUserId?: string | null;
+    /** Null for a deleted account even when the id is set. */
+    agreedOutsideAppByName?: string | null;
     home: AdminAvailabilitySide;
     away: AdminAvailabilitySide;
     /** Hours both sides offered. Empty while one is silent AND when the two simply never met. */
@@ -33,7 +37,7 @@ export interface AdminAvailability {
 const answered = (side: AdminAvailabilitySide) =>
     side?.hasSubmitted ?? (side?.slots?.length ?? 0) > 0;
 
-type Verdict = 'scheduled' | 'noOverlap' | 'waitingOne' | 'waitingBoth';
+type Verdict = 'scheduled' | 'agreedOutside' | 'noOverlap' | 'waitingOne' | 'waitingBoth';
 
 /**
  * Groups a side's hours under their day, so twelve slots read as two lines instead of twelve
@@ -148,6 +152,7 @@ function SideRow({
 
 const VERDICT_META: Record<Verdict, { Icon: ComponentType<{ size?: number; className?: string; style?: CSSProperties }>; color: string; tint: string }> = {
     scheduled: { Icon: CheckCircle2, color: COLORS.primary, tint: 'bg-primary/[0.08]' },
+    agreedOutside: { Icon: MessagesSquare, color: COLORS.info, tint: 'bg-info/[0.08]' },
     noOverlap: { Icon: GitCompare, color: COLORS.warning, tint: 'bg-warning/[0.08]' },
     waitingOne: { Icon: AlertCircle, color: COLORS.destructive, tint: 'bg-destructive/[0.07]' },
     waitingBoth: { Icon: Clock, color: COLORS.slate400, tint: 'bg-ink/[0.03]' },
@@ -179,8 +184,10 @@ export function AdminAvailabilityPanel({
     const awayAnswered = answered(availability.away);
     const overlap = availability.overlappingSlots ?? [];
 
+    // A time someone marked as agreed outside the app is not one the two lists met on — the
+    // organizer has to be able to tell, and to see who pressed it.
     const verdict: Verdict = availability.confirmedTime
-        ? 'scheduled'
+        ? (availability.agreedOutsideAppByUserId ? 'agreedOutside' : 'scheduled')
         : homeAnswered && awayAnswered
             ? 'noOverlap'
             : homeAnswered || awayAnswered
@@ -194,20 +201,27 @@ export function AdminAvailabilityPanel({
     const verdictText =
         verdict === 'scheduled'
             ? t('adminAvailability.scheduledFor', { time: formatDateTimeShort(availability.confirmedTime) })
-            : verdict === 'noOverlap'
-                ? t('adminAvailability.noOverlap')
-                : verdict === 'waitingOne'
-                    ? t('adminAvailability.waitingOne', { name: silentName || t('adminAvailability.opponent') })
-                    : t('adminAvailability.waitingBoth');
+            : verdict === 'agreedOutside'
+                ? (availability.agreedOutsideAppByName
+                    ? t('adminAvailability.agreedOutsideAppBy', { name: availability.agreedOutsideAppByName })
+                    : t('adminAvailability.agreedOutsideApp'))
+                : verdict === 'noOverlap'
+                    ? t('adminAvailability.noOverlap')
+                    : verdict === 'waitingOne'
+                        ? t('adminAvailability.waitingOne', { name: silentName || t('adminAvailability.opponent') })
+                        : t('adminAvailability.waitingBoth');
 
+    // The time on an outside-app agreement is when it was marked, not a kick-off — said in the hint.
     const verdictHint =
-        verdict === 'noOverlap'
-            ? t('adminAvailability.noOverlapHint')
-            : verdict === 'waitingOne'
-                ? t('adminAvailability.waitingOneHint')
-                : verdict === 'waitingBoth'
-                    ? t('adminAvailability.waitingBothHint')
-                    : null;
+        verdict === 'agreedOutside'
+            ? t('adminAvailability.agreedOutsideAppHint', { time: formatDateTimeShort(availability.confirmedTime) })
+            : verdict === 'noOverlap'
+                ? t('adminAvailability.noOverlapHint')
+                : verdict === 'waitingOne'
+                    ? t('adminAvailability.waitingOneHint')
+                    : verdict === 'waitingBoth'
+                        ? t('adminAvailability.waitingBothHint')
+                        : null;
 
     return (
         <div className="bg-card rounded-xl border border-ink/10 overflow-hidden">
@@ -249,7 +263,7 @@ export function AdminAvailabilityPanel({
 
             {/* Undo. Only ever on a match that actually has a time — there is nothing to cancel
                 otherwise — and only for callers that pass the handler, which is the organizer view. */}
-            {onClearSchedule && verdict === 'scheduled' && (
+            {onClearSchedule && (verdict === 'scheduled' || verdict === 'agreedOutside') && (
                 <div className="px-4 pt-3 pb-4 border-t border-ink/[0.06]">
                     <button
                         type="button"

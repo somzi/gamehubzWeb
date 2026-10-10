@@ -13,6 +13,13 @@ interface HourlyAvailabilityPickerProps {
     initialSlots?: string[];
     onSubmit: (selectedSlots: string[], dateTimeSlots: string[]) => void | Promise<void>;
     onMarkScheduled?: () => void | Promise<void>;
+    /**
+     * The host asked for the slot editor itself (the locked chat's "Open calendar"), not just this
+     * card. Opened once, then handed back through onOpenRequestHandled so a later visit does not
+     * open it again.
+     */
+    openRequested?: boolean;
+    onOpenRequestHandled?: () => void;
 }
 
 // Generate hours from 00:00 to 23:00
@@ -79,6 +86,8 @@ export function HourlyAvailabilityPicker({
     initialSlots = [],
     onSubmit,
     onMarkScheduled,
+    openRequested = false,
+    onOpenRequestHandled,
 }: HourlyAvailabilityPickerProps) {
     const { t, i18n } = useTranslation('match');
     const { t: tw } = useTranslation('web');
@@ -160,6 +169,14 @@ export function HourlyAvailabilityPicker({
         setSelectedDateIndex(0);
         setPickerVisible(true);
     };
+
+    useEffect(() => {
+        if (!openRequested) return;
+        onOpenRequestHandled?.();
+        // Nothing to pick once the deadline has passed; the closed card says so on its own.
+        if (days.length > 0) openPicker();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [openRequested]);
 
     const toggleDraftSlot = (dayKey: string, hour: number) => {
         const slotDate = new Date(dayKey);

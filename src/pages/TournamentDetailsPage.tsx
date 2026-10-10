@@ -3,12 +3,13 @@ import i18n from '../i18n';
 import type { RoundFormatChange } from '../components/modals/RoundScheduleModal';
 import { JoinByCodeModal } from '../components/modals/JoinByCodeModal';
 import { isRejectedTournamentJoinCode } from '../lib/tournamentJoinCode';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
     AlertCircle,
     ArrowLeft,
+    BarChart3,
     CheckCheck,
     FileDown,
     GitMerge,
@@ -40,6 +41,8 @@ import type { AdminHelpRequestItem } from '../components/modals/AdminHelpRequest
 import { PendingApprovalsModal } from '../components/modals/PendingApprovalsModal';
 import type { PendingApprovalItem } from '../components/modals/PendingApprovalsModal';
 import { ShareTournamentCardModal } from '../components/modals/ShareTournamentCardModal';
+import { RoundProgressModal } from '../components/modals/RoundProgressModal';
+import { SourceNotificationsButton } from '../components/ui/SourceNotificationsButton';
 import { TournamentHero } from '../components/tournament/TournamentHero';
 import { OverviewTab } from '../components/tournament/OverviewTab';
 import { BracketTab } from '../components/tournament/BracketTab';
@@ -57,6 +60,8 @@ import { rosterInfo } from '../lib/roster';
 import { SEEDING_CHOICE_FORMATS, getSwappableBracketTeams } from '../lib/bracket';
 import { isPlatformAdminToken } from '../lib/platformRole';
 import { joinTeam, requestJoinTeam } from '../lib/teamApi';
+import { decideVerificationPhone, fetchPendingVerificationPhones } from '../lib/tournamentVerificationPhones';
+import type { TournamentPhoneRequest } from '../lib/tournamentVerificationPhones';
 import { BracketSeedingMode, TournamentFormat, getTournamentFormatLabel } from '../types/tournament';
 import type { BracketDrawOptions, BracketDrawPlan } from '../types/tournament';
 import { StageType } from '../types/bracket';
@@ -227,8 +232,14 @@ export default function TournamentDetailsPage() {
     const [returnToTeamMatchId, setReturnToTeamMatchId] = useState<string | null>(null);
 
     const [adminHelpRequests, setAdminHelpRequests] = useState<AdminHelpRequestItem[]>([]);
+    // New phones waiting for approval share the inbox with the help requests (result verification).
+    const [phoneRequests, setPhoneRequests] = useState<TournamentPhoneRequest[]>([]);
+    const [adminHelpError, setAdminHelpError] = useState<string | null>(null);
     const [showAdminHelpModal, setShowAdminHelpModal] = useState(false);
     const [isLoadingAdminHelp, setIsLoadingAdminHelp] = useState(false);
+
+    // Organizer's round-by-round view of which fixtures are still open.
+    const [showProgressModal, setShowProgressModal] = useState(false);
 
     const [pendingApprovals, setPendingApprovals] = useState<PendingApprovalItem[]>([]);
     const [showApprovalsModal, setShowApprovalsModal] = useState(false);
@@ -252,6 +263,25 @@ export default function TournamentDetailsPage() {
     // same two flags from the same place.
     const structureQuery = useTournamentStructure(id, activeTab === 'bracket');
     const stages = structureQuery.data?.stages ?? EMPTY_STAGES;
+
+    // How much of the tournament is played: every fixture of every stage, done once it has a result
+    // (Completed 4) or was closed without one (NoShow 5). Drives the organizer's Progress pill.
+    const progressSummary = useMemo(() => {
+        let done = 0;
+        let total = 0;
+        const tally = (matches: any[] | undefined) => {
+            for (const m of matches ?? []) {
+                total += 1;
+                const status = m.status ?? m.Status;
+                if (status === 4 || status === 5) done += 1;
+            }
+        };
+        for (const stage of stages as any[]) {
+            for (const round of (stage.rounds ?? stage.Rounds ?? [])) tally(round.matches ?? round.Matches);
+            for (const group of (stage.groups ?? stage.Groups ?? [])) tally(group.matches ?? group.Matches);
+        }
+        return { done, total, remaining: total - done };
+    }, [stages]);
 
     // Owner-level permission for this tournament: hub owner, hub admin or platform admin.
     // Resolved by the v3 overview endpoint, OR'd with the structure response exactly as on mobile
@@ -295,6 +325,8 @@ export default function TournamentDetailsPage() {
     const pendingRegCount = tournamentApprovals(id)?.registrations ?? 0;
     // Open admin-help requests live in the bracket → badge the Bracket tab with them.
     const adminHelpCount = tournamentApprovals(id)?.adminHelp ?? 0;
+    // Players' new phones waiting for approval — they share the requests inbox with admin help.
+    const phoneRequestCount = tournamentApprovals(id)?.verificationPhones ?? 0;
     // Matches with a proposed result awaiting the organizer's approval.
     const pendingApprovalsBadgeCount = tournamentApprovals(id)?.resultApprovals ?? 0;
     // Whether this tournament was created with "results require approval" on. When it's off there
@@ -718,11 +750,12 @@ export default function TournamentDetailsPage() {
     const fetchAdminHelpRequests = useCallback(async () => {
         if (!id) return;
         setIsLoadingAdminHelp(true);
-        try {
+        setAdminHelpError(null);
+        const loadHelpRequests = async (): Promise<AdminHelpRequestItem[]> => {
             const response = await authenticatedFetch(ENDPOINTS.GET_ADMIN_HELP_REQUESTS(id));
-            if (!response.ok) return;
+            if (!response.ok) throw new Error(await response.text().catch(() => '') || i18n.t('common:loadFailed'));
             const data = await response.json();
-            setAdminHelpRequests((Array.isArray(data) ? data : []).map((it: any): AdminHelpRequestItem => ({
+            return (Array.isArray(data) ? data : []).map((it: any): AdminHelpRequestItem => ({
                 matchId: it.matchId || it.MatchId,
                 teamMatchId: it.teamMatchId ?? it.TeamMatchId ?? null,
                 roundNumber: it.roundNumber ?? it.RoundNumber ?? null,
@@ -740,13 +773,33 @@ export default function TournamentDetailsPage() {
                 awayUserId: it.awayUserId ?? it.AwayUserId ?? null,
                 awayUsername: it.awayUsername ?? it.AwayUsername ?? null,
                 awayAvatarUrl: it.awayAvatarUrl ?? it.AwayAvatarUrl ?? null,
-            })));
-        } catch (err) {
-            console.error('Admin help requests fetch error:', err);
-        } finally {
-            setIsLoadingAdminHelp(false);
+            }));
+        };
+
+        // Two lists that stand on their own: one failing must not hide the other.
+        const [help, phones] = await Promise.allSettled([loadHelpRequests(), fetchPendingVerificationPhones(id)]);
+        if (help.status === 'fulfilled') setAdminHelpRequests(help.value);
+        if (phones.status === 'fulfilled') setPhoneRequests(phones.value);
+        const failure = help.status === 'rejected' ? help.reason : phones.status === 'rejected' ? phones.reason : null;
+        if (failure) {
+            console.error('Requests inbox fetch error:', failure);
+            setAdminHelpError(getErrorMessage(failure) || i18n.t('tournament:phoneRequests.failed'));
         }
+        setIsLoadingAdminHelp(false);
     }, [id]);
+
+    /** Approve or reject a player's new phone. Errors are thrown back to the card, which shows them. */
+    const handlePhoneDecision = async (request: TournamentPhoneRequest, approve: boolean) => {
+        try {
+            await decideVerificationPhone(id, request, approve);
+            setPhoneRequests(items => items.filter(item => item.id !== request.id || item.requestedPhone.userDeviceId !== request.requestedPhone.userDeviceId));
+            refreshBadges();
+        } catch (err) {
+            // The request may have been replaced or decided elsewhere — show the inbox as it is now.
+            await fetchAdminHelpRequests();
+            throw err;
+        }
+    };
 
     const fetchPendingApprovals = async () => {
         if (!id || !canManage || !requiresApproval) return;
@@ -1093,7 +1146,7 @@ export default function TournamentDetailsPage() {
             // Result approvals (when required) + open admin-help requests both live in the bracket.
             // Both counts come from BadgesContext (SignalR-fed) so this stays live without any extra
             // fetching.
-            badge: ((canManage && requiresApproval ? pendingApprovalsBadgeCount : 0) + adminHelpCount) || undefined,
+            badge: ((canManage && requiresApproval ? pendingApprovalsBadgeCount : 0) + adminHelpCount + phoneRequestCount) || undefined,
             badgeTone: 'alert',
         },
         isTeamTournament
@@ -1122,23 +1175,45 @@ export default function TournamentDetailsPage() {
      * fetching — deliberately NOT Math.max'd with the loaded lists: after an approve the push drops
      * the badge, but the stale list would keep the old higher number on screen.
      */
+    const requestsInboxCount = adminHelpRequests.length + phoneRequests.length;
+    const progressPercent = progressSummary.total > 0 ? Math.round((progressSummary.done / progressSummary.total) * 100) : 0;
     const adminPills = canManage ? (
         <div className="flex flex-row items-center gap-1.5 flex-wrap">
+            {/* Which fixtures each round still owes — opens the round-by-round sheet. */}
+            {progressSummary.total > 0 && (
+                <button
+                    type="button"
+                    onClick={() => setShowProgressModal(true)}
+                    className={cn(
+                        'flex flex-row items-center gap-2 h-8 px-3 rounded-lg border text-sm transition-colors',
+                        progressSummary.remaining > 0
+                            ? 'bg-card border-ink/10 text-ink-2 hover:border-ink/20 hover:text-ink'
+                            : 'bg-primary/[0.08] border-primary/30 text-primary',
+                    )}
+                >
+                    {progressSummary.remaining > 0 ? <BarChart3 size={14} className="text-info" /> : <CheckCheck size={14} />}
+                    <span className="font-medium">{i18n.t("tournament:details.progress")}</span>
+                    <span className="text-xs font-semibold tabular-nums">{progressPercent}%</span>
+                    <span aria-hidden className="h-1.5 w-10 overflow-hidden rounded-full bg-ink/[0.08]">
+                        <span className={cn('block h-full rounded-full', progressSummary.remaining > 0 ? 'bg-info' : 'bg-primary')} style={{ width: `${progressPercent}%` }} />
+                    </span>
+                </button>
+            )}
             <button
                 type="button"
                 onClick={() => { setShowAdminHelpModal(true); fetchAdminHelpRequests(); }}
                 className={cn(
                     'flex flex-row items-center gap-2 h-8 px-3 rounded-lg border text-sm transition-colors',
-                    adminHelpRequests.length > 0
+                    requestsInboxCount > 0
                         ? 'bg-warning/[0.08] border-warning/30 text-warning'
                         : 'bg-card border-ink/10 text-ink-3 hover:border-ink/20 hover:text-ink',
                 )}
             >
                 <Hand size={14} />
-                <span className="font-medium">{i18n.t("tournament:details.helpRequests")}</span>
-                {adminHelpRequests.length > 0 && (
+                <span className="font-medium">{i18n.t("tournament:phoneRequests.inboxTitle")}</span>
+                {requestsInboxCount > 0 && (
                     <span className="min-w-[18px] h-[18px] px-1 rounded-md bg-warning flex items-center justify-center text-[11px] font-semibold text-white">
-                        {adminHelpRequests.length}
+                        {requestsInboxCount}
                     </span>
                 )}
             </button>
@@ -1184,6 +1259,20 @@ export default function TournamentDetailsPage() {
                     <button type="button" onClick={handleRefresh} aria-label={i18n.t("web:refresh")} title={i18n.t("web:refresh")} className="web-icon-button disabled:opacity-50">
                         <RefreshCw size={16} className={cn(isRefreshing && 'animate-spin')} />
                     </button>
+                    {/* Nothing more is sent about a finished or cancelled tournament, so nothing to mute. */}
+                    {Number(tournament.status) < 4 && (
+                        <SourceNotificationsButton
+                            kind="tournaments"
+                            id={id}
+                            name={tournament.name || i18n.t('tournament:details.headerTournament')}
+                            avatarUrl={(tournament.hubAvatarUrl ?? tournament.HubAvatarUrl) as string | null | undefined}
+                            hubId={tournament.hubId}
+                            hubName={tournament.hubName}
+                            // Same "your tournaments" as Settings → Notifications: organising, playing or signed up.
+                            involved={canManage || isUserRegistered || !!userTeam || (!!user?.username && participants.some(p =>
+                                (p.username || (p as any).Username)?.toLowerCase() === user.username.toLowerCase()))}
+                        />
+                    )}
                     <button type="button" onClick={handleShare} aria-label={i18n.t("tournament:details.shareTournament")} title={i18n.t("tournament:details.shareTournament")} className="web-icon-button disabled:opacity-50">
                         <Share2 size={16} />
                     </button>
@@ -1508,6 +1597,29 @@ export default function TournamentDetailsPage() {
                 requests={adminHelpRequests}
                 isLoading={isLoadingAdminHelp}
                 onSelect={handleHelpRequestSelect}
+                phoneRequests={phoneRequests}
+                onPhoneDecision={handlePhoneDecision}
+                onOpenProfile={userId => { setShowAdminHelpModal(false); navigate(`/player/${userId}`); }}
+                error={adminHelpError}
+                onRefresh={fetchAdminHelpRequests}
+            />
+
+            <RoundProgressModal
+                visible={showProgressModal}
+                onClose={() => setShowProgressModal(false)}
+                stages={stages}
+                isTeamTournament={isTeamTournament}
+                onOpenMatch={match => {
+                    // Hand the fixture to the same handlers the bracket uses, so the guards (round
+                    // locked, missing participants) and the team / solo split stay in one place.
+                    // Closing first keeps the two dialogs from stacking.
+                    setShowProgressModal(false);
+                    if (isTeamTournament) handleTeamMatchClick(match);
+                    else handleMatchClick(match);
+                }}
+                canManage={canManage}
+                // Re-reading the structure is what turns a closed round green in the open sheet.
+                onRefresh={() => invalidate(tournamentKeys.structure(id))}
             />
 
             <PendingApprovalsModal

@@ -23,6 +23,12 @@
     "groupsBracket": "Grupy + drabinka",
     "swiss": "System szwajcarski"
   },
+  "formatGroupHint": {
+    "league": "Każdy z każdym",
+    "bracket": "Drabinka pucharowa",
+    "groupsBracket": "Grupy, potem drabinka",
+    "swiss": "Pary według wyników w rundzie"
+  },
   "form": {
     "newTournament": "Nowy turniej",
     "createTournament": "Utwórz turniej",
@@ -126,7 +132,6 @@
     "swissDirectHint": "Top {{size}} z tabeli trafia do drabinki z rozstawieniem (1 vs {{size}}, 2 vs {{second}}, …).",
     "groupStage": "Faza grupowa",
     "manageTournament": "Zarządzaj turniejem",
-    "lockedNotice": "Turniej już się rozpoczął — można zmienić tylko opis, zasady i zatwierdzanie wyników.",
     "rulesPlaceholderShort": "Zasady turnieju...",
     "requireApprovalHintShort": "Przeciwnik musi potwierdzić zgłoszony wynik. Właściciel / admin może to obejść.",
     "regDeadlinePlain": "Koniec zapisów",
@@ -147,6 +152,11 @@
     "resultVerification": "Weryfikacja wyników",
     "resultVerificationHint": "Przed zgłoszeniem wyniku gracze potwierdzają tożsamość przez Face ID lub odcisk palca na zarejestrowanym telefonie i dołączają nagranie ekranu z wynikiem końcowym. Organizatorzy zawsze mogą wpisać wynik.",
     "summaryResultVerification": "Weryfikowane wyniki",
+    "allowOutsideApp": "Uzgodnienie poza aplikacją",
+    "allowOutsideAppHint": "Gracze mogą oznaczyć termin uzgodniony gdzie indziej. Wyłączone: tylko kalendarz w aplikacji.",
+    "chatAfterAvailability": "Czat po podaniu dostępności",
+    "chatAfterAvailabilityHint": "Czat meczu otwiera się dla gracza dopiero po zaznaczeniu wolnych godzin w kalendarzu, więc terminy ustala się najpierw tam.",
+    "summaryCalendarOnly": "Tylko kalendarz",
     "visibility": "Widoczność",
     "visibilityPublic": "Publiczny",
     "visibilityPrivate": "Prywatny",
@@ -464,8 +474,8 @@
     "unknown": "Nieznany"
   },
   "swissKnockout": {
-    "none": "Brak (zwycięzca wg tabeli)",
-    "top2": "Top 2 (finał)",
+    "none": "Brak",
+    "top2": "Top 2",
     "top4": "Top 4",
     "top8": "Top 8",
     "top16": "Top 16",
@@ -627,5 +637,18 @@
     "codeApplied": "Kod zaproszenia {{code}} jest aktywny",
     "teamCodeLabel": "Kod turnieju",
     "teamCodeHint": "Ten turniej jest prywatny — wpisz 6-cyfrowy kod od organizatora, aby utworzyć drużynę."
+  },
+  "phoneRequests": {
+    "inboxTitle": "Prośby",
+    "title": "Zatwierdzenie telefonu",
+    "current": "Powiązany telefon",
+    "requested": "Nowy telefon",
+    "noPhone": "Brak powiązanego telefonu",
+    "possiblePlayers": "Może grać",
+    "approve": "Zatwierdź",
+    "reject": "Odrzuć",
+    "failed": "Nie udało się zaktualizować prośby. Spróbuj ponownie.",
+    "refresh": "Odśwież prośby",
+    "empty": "Brak oczekujących próśb"
   }
 }

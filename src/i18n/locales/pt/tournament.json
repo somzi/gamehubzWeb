@@ -23,6 +23,12 @@
     "groupsBracket": "Grupos + Chaveamento",
     "swiss": "Suíço"
   },
+  "formatGroupHint": {
+    "league": "Todos contra todos",
+    "bracket": "Chave eliminatória",
+    "groupsBracket": "Grupos e depois mata-mata",
+    "swiss": "Pares por desempenho a cada rodada"
+  },
   "form": {
     "newTournament": "Novo torneio",
     "createTournament": "Criar torneio",
@@ -124,7 +130,6 @@
     "swissDirectHint": "Os {{size}} primeiros da classificação entram no chaveamento como cabeças de chave (1 vs {{size}}, 2 vs {{second}}, …).",
     "groupStage": "Fase de grupos",
     "manageTournament": "Gerenciar torneio",
-    "lockedNotice": "O torneio já começou — só a descrição, as regras e a aprovação de resultados ainda podem mudar.",
     "rulesPlaceholderShort": "Regras do torneio...",
     "requireApprovalHintShort": "O adversário precisa confirmar o resultado reportado. Dono / admin pode anular.",
     "regDeadlinePlain": "Prazo de inscr.",
@@ -138,13 +143,18 @@
     "swissPlayInHintShort": "Os {{direct}} primeiros vão direto para o chaveamento. As posições {{from}}–{{to}} jogam uma rodada de play-in pelas {{spots}} vagas restantes.",
     "thirdPlaceHintEdit": "Adiciona uma disputa de terceiro lugar entre os perdedores das semifinais. É pulada se o chaveamento ficar com menos de 4 participantes. Vale a partir da geração do chaveamento.",
     "readyCheck": "Check-in de presença",
-    "readyCheckHint": "Os jogadores confirmam que estão no teclado assim que o horário da partida é combinado. Quem aparecer sozinho vence por W.O.; se ninguém aparecer, a partida é anulada.",
+    "readyCheckHint": "Assim que o horário da partida é combinado, os jogadores confirmam que estão prontos para jogar. Quem aparecer sozinho vence por W.O.; se ninguém aparecer, a partida é anulada.",
     "checkInGrace": "Tolerância",
     "checkInGraceHint": "Minutos que o adversário tem para fazer check-in antes de levar W.O., contados a partir do horário combinado.",
     "summaryReadyCheck": "Check-in de presença",
     "resultVerification": "Verificação do resultado",
     "resultVerificationHint": "Antes de informar um resultado, os jogadores confirmam a identidade com Face ID ou digital em um celular registrado e anexam uma gravação de tela do placar final. Os organizadores sempre podem lançar resultados.",
     "summaryResultVerification": "Resultados verificados",
+    "allowOutsideApp": "Combinado fora do app",
+    "allowOutsideAppHint": "Os jogadores podem marcar um horário combinado em outro lugar. Desativado: só pelo calendário do app.",
+    "chatAfterAvailability": "Chat após a disponibilidade",
+    "chatAfterAvailabilityHint": "O chat da partida só abre para cada jogador depois de informar a disponibilidade no calendário, assim os horários são combinados lá primeiro.",
+    "summaryCalendarOnly": "Só calendário",
     "visibility": "Visibilidade",
     "visibilityPublic": "Público",
     "visibilityPrivate": "Privado",
@@ -448,8 +458,8 @@
     "unknown": "Desconhecido"
   },
   "swissKnockout": {
-    "none": "Nenhum (vence quem liderar a classificação)",
-    "top2": "Top 2 (final)",
+    "none": "Nenhum",
+    "top2": "Top 2",
     "top4": "Top 4",
     "top8": "Top 8",
     "top16": "Top 16",
@@ -591,5 +601,18 @@
     "codeApplied": "Código de convite {{code}} aplicado",
     "teamCodeLabel": "Código do torneio",
     "teamCodeHint": "Este torneio é privado: digite o código de 6 dígitos do organizador para criar um time."
+  },
+  "phoneRequests": {
+    "inboxTitle": "Solicitações",
+    "title": "Aprovação de telefone",
+    "current": "Telefone vinculado",
+    "requested": "Novo telefone",
+    "noPhone": "Nenhum telefone vinculado",
+    "possiblePlayers": "Pode estar jogando",
+    "approve": "Aprovar",
+    "reject": "Rejeitar",
+    "failed": "Não foi possível atualizar a solicitação. Tente novamente.",
+    "refresh": "Atualizar solicitações",
+    "empty": "Nenhuma solicitação pendente"
   }
 }

@@ -62,6 +62,9 @@ test('notification routes preserve solo, team, chat and organizer destinations',
     assert.equal(route({ type: 'adminhelp', tournamentId: 'cup' }), '/tournament/cup?adminHelp=1');
     assert.equal(route({ type: 'MatchMessage', tournamentId: 'cup', matchId: 'game', teamMatchId: 'tie' }), '/tournament/cup?teamMatch=tie&match=game&tab=chat');
     assert.equal(route({ type: 'checkin', tournamentId: 'cup', matchId: 'game' }), '/tournament/cup?match=game&tab=match');
+    // "Agreed outside the app" by the other side opens the match; the availability-matched push has no tournament.
+    assert.equal(route({ type: 'matchScheduled', tournamentId: 'cup', matchId: 'game' }), '/tournament/cup?match=game&tab=match');
+    assert.equal(route({ type: 'matchScheduled', matchId: 'game' }), '/my-matches');
     assert.equal(route({ type: 'teamtiebreak', tournamentId: 'cup', teamMatchId: 'tie' }), '/tournament/cup?teamMatch=tie&tab=match');
     assert.equal(route({ hubId: 'hub' }), '/hub/hub');
     assert.equal(route(null), null);

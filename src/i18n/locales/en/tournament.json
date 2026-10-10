@@ -23,6 +23,12 @@
     "groupsBracket": "Groups + Bracket",
     "swiss": "Swiss"
   },
+  "formatGroupHint": {
+    "league": "Everyone plays everyone",
+    "bracket": "Knockout bracket",
+    "groupsBracket": "Groups, then a knockout",
+    "swiss": "Paired by record each round"
+  },
   "form": {
     "newTournament": "New Tournament",
     "createTournament": "Create Tournament",
@@ -124,7 +130,6 @@
     "swissDirectHint": "Top {{size}} from the standings are seeded into the bracket (1 vs {{size}}, 2 vs {{second}}, …).",
     "groupStage": "Group Stage",
     "manageTournament": "Manage Tournament",
-    "lockedNotice": "The tournament has started — only the description, rules and result approval can still be changed.",
     "rulesPlaceholderShort": "Tournament rules...",
     "requireApprovalHintShort": "Opponent must confirm a reported result. Owner / admin can override.",
     "regDeadlinePlain": "Reg. Deadline",
@@ -138,13 +143,18 @@
     "swissPlayInHintShort": "Top {{direct}} go straight to the bracket. Standings {{from}}–{{to}} play one play-in round for the remaining {{spots}} spots.",
     "thirdPlaceHintEdit": "Adds a third place match between the semi-final losers. Skipped if the bracket ends up with fewer than 4 entrants. Takes effect when the bracket is generated.",
     "readyCheck": "Ready check",
-    "readyCheckHint": "Players confirm they're at the keyboard once a match time is agreed. Whoever shows up alone wins by walkover; if neither does, the match is written off.",
+    "readyCheckHint": "Once a match time is agreed, players confirm they're ready to play. Whoever shows up alone wins by walkover; if neither does, the match is written off.",
     "checkInGrace": "Grace period",
     "checkInGraceHint": "Minutes the opponent has to check in before forfeiting, counted from the agreed time.",
     "summaryReadyCheck": "Ready check",
     "resultVerification": "Result verification",
     "resultVerificationHint": "Before reporting a result, players confirm it's them with Face ID or fingerprint on a registered phone and attach a screen recording of the final score. Organizers can always enter results.",
     "summaryResultVerification": "Verified results",
+    "allowOutsideApp": "Agreed outside the app",
+    "allowOutsideAppHint": "Players can mark a match time they agreed elsewhere. Off: times come only from the in-app calendar.",
+    "chatAfterAvailability": "Chat after availability",
+    "chatAfterAvailabilityHint": "A player's match chat opens only once they've set their availability in the calendar, so times get agreed there first.",
+    "summaryCalendarOnly": "Calendar only",
     "visibility": "Visibility",
     "visibilityPublic": "Public",
     "visibilityPrivate": "Private",
@@ -448,8 +458,8 @@
     "unknown": "Unknown"
   },
   "swissKnockout": {
-    "none": "None (winner by standings)",
-    "top2": "Top 2 (final)",
+    "none": "None",
+    "top2": "Top 2",
     "top4": "Top 4",
     "top8": "Top 8",
     "top16": "Top 16",
@@ -591,5 +601,18 @@
     "codeApplied": "Invite code {{code}} applied",
     "teamCodeLabel": "Tournament code",
     "teamCodeHint": "This tournament is private — enter the organizer's 6-digit code to create a team."
+  },
+  "phoneRequests": {
+    "inboxTitle": "Requests",
+    "title": "Phone approval",
+    "current": "Current phone",
+    "requested": "Requested phone",
+    "noPhone": "No phone linked",
+    "possiblePlayers": "May be playing",
+    "approve": "Approve",
+    "reject": "Reject",
+    "failed": "Could not update the phone request. Try again.",
+    "refresh": "Refresh requests",
+    "empty": "No pending requests"
   }
 }

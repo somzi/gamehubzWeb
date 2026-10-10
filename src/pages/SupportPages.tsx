@@ -2,11 +2,12 @@ import { withAlpha } from '../lib/utils';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
 import { useState } from 'react';
-import { ChevronDown, ChevronRight, ChevronUp, HelpCircle, Info, Mail, MessageCircle, MessagesSquare } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, ChevronUp, Copy, HelpCircle, Info, Mail, MessageCircle, MessagesSquare } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { SectionLabel } from '../components/ui/SectionLabel';
 import { COLORS } from '../lib/theme';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 
 /**
  * Web port of gamehubz-mobile/src/screens/SupportScreens.tsx — Help Center, About Us and
@@ -79,21 +80,26 @@ function ContactRow({
     iconColor,
     title,
     value,
+    valueClassName,
     external,
+    accessory,
 }: {
     href: string;
     icon: React.ReactNode;
     iconColor: string;
     title: string;
     value: string;
+    valueClassName?: string;
     external?: boolean;
+    /** A control of its own beside the row (e.g. copy) — outside the link, so it never opens it. */
+    accessory?: React.ReactNode;
 }) {
     useTranslation();
-    return (
+    const link = (
         <a
             href={href}
             {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-            className="bg-card p-4 rounded-xl border border-ink/[0.06] flex flex-row items-center gap-3 hover:opacity-80 transition-opacity"
+            className="flex-1 min-w-0 p-4 flex flex-row items-center gap-3 hover:opacity-80 transition-opacity"
         >
             <span
                 className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center border"
@@ -107,10 +113,16 @@ function ContactRow({
             </span>
             <span className="flex-1 min-w-0">
                 <span className="block text-ink font-bold text-sm">{title}</span>
-                <span className="block text-ink-4 text-xs mt-0.5 truncate">{value}</span>
+                <span className={valueClassName ?? 'block text-ink-4 text-xs mt-0.5 truncate'}>{value}</span>
             </span>
-            <ChevronRight size={16} className="text-ink-5 shrink-0" />
+            {!accessory && <ChevronRight size={16} className="text-ink-5 shrink-0" />}
         </a>
+    );
+    return (
+        <div className="bg-card rounded-xl border border-ink/[0.06] flex flex-row items-center">
+            {link}
+            {accessory && <div className="pr-4 shrink-0">{accessory}</div>}
+        </div>
     );
 }
 
@@ -178,6 +190,8 @@ export function AboutUsPage() {
 export function ContactUsPage() {
     useTranslation();
     useDocumentTitle(i18n.t("support:contactUs"));
+    // The address on its own, for people whose browser has no mail app behind mailto:.
+    const { copied, copy } = useCopyToClipboard(1600);
     return (
         <div className="pb-10">
             <PageHeader title={i18n.t("support:contactUs")} showBack backTo="/settings" />
@@ -194,7 +208,19 @@ export function ContactUsPage() {
                         icon={<Mail size={18} />}
                         iconColor={COLORS.primary}
                         title={i18n.t("support:emailSupport")}
-                        value={SUPPORT_EMAIL}
+                        value={copied ? i18n.t("common:app.copied") : SUPPORT_EMAIL}
+                        valueClassName={copied ? 'block text-primary text-xs font-semibold mt-0.5 truncate' : undefined}
+                        accessory={
+                            <button
+                                type="button"
+                                onClick={() => copy(SUPPORT_EMAIL)}
+                                aria-label={i18n.t("support:copyEmail")}
+                                title={i18n.t("support:copyEmail")}
+                                className="w-9 h-9 rounded-lg flex items-center justify-center border border-ink/10 bg-ink/[0.03] text-ink-3 hover:text-ink hover:border-ink/20 transition-colors"
+                            >
+                                {copied ? <Check size={16} className="text-primary" /> : <Copy size={16} />}
+                            </button>
+                        }
                     />
                     <ContactRow
                         href={DISCORD_INVITE}

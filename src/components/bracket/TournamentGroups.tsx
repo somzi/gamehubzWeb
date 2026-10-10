@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, Clock, LayoutGrid, Lock } from 'lucide-react';
-import { BracketMatch, teamProgressFrom } from './BracketMatch';
+import { BracketMatch, teamProgressFrom, missingEvidenceFrom } from './BracketMatch';
 import { SeriesFormatChip, roundSeriesFormat } from './SeriesFormatChip';
 import { cn, parseUtcDate } from '../../lib/utils';
 import { EMPTY_GUID } from '../../types/tournament';
@@ -90,8 +90,9 @@ export function TournamentGroups({
                 // Sits between Pts and W/D/L since it ranks tied players right after Pts.
                 const showBuchholz = group.standings.some(s => s.opponentPointsSum != null);
 
-                const roundAllDecided = currentRoundMatches.every(m => m.status === 3 || m.status === 4 || m.status === 5);
-                const canEditRoundSchedule = isAdmin && tournamentStatus !== 4 && !roundAllDecided;
+                // Not tied to this group being done with the round: the schedule is the whole round's,
+                // across every group, and one group finishing early must not hide it from the organizer.
+                const canEditRoundSchedule = isAdmin && tournamentStatus !== 4 && currentRoundMatches.length > 0;
 
                 return (
                     <div key={group.groupId} className="flex flex-col gap-6">
@@ -254,6 +255,7 @@ export function TournamentGroups({
                                                 isTeamTournament={isTeamTournament}
                                                 proposedByUserId={(match as any).proposedByUserId ?? (match as any).ProposedByUserId ?? null}
                                                 teamProgress={teamProgressFrom(match)}
+                                                noEvidence={missingEvidenceFrom(match, tournamentStatus)}
                                             />
                                         ))}
                                     </div>

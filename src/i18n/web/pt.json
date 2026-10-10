@@ -107,9 +107,6 @@
     "tiebreakNoteTail": "sempre vão ao desempate; partidas de liga, grupos e suíço registram empate.",
     "roundOverrideHint": "Cada rodada pode ser alterada separadamente depois que a chave for criada."
   },
-  "series": {
-    "tapToPlayTiebreak": "Clique para jogar um desempate — melhor de {{n}}."
-  },
   "evidence": {
     "videoTooLarge": "O vídeo é muito grande: {{names}}. O tamanho máximo é {{max}}.",
     "videoUnsupported": "Este formato de vídeo não é compatível: {{names}}. Use MP4, MOV ou WebM."
@@ -231,5 +228,8 @@
   "socialPage": {
     "pickTitle": "Escolha uma conversa",
     "pickHint": "Abra um chat da lista ou mande mensagem para um amigo."
+  },
+  "tournamentForm": {
+    "lockedNotice": "O torneio já começou — só a descrição, as regras e a aprovação de resultados ainda podem mudar."
   }
 }

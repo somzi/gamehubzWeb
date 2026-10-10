@@ -107,9 +107,6 @@
     "tiebreakNoteTail": "mečevi uvek imaju tajbrejk; u ligi, grupama i švajcarskom formatu beleži se remi.",
     "roundOverrideHint": "Svaka runda može posebno da se promeni kada žreb bude napravljen."
   },
-  "series": {
-    "tapToPlayTiebreak": "Klikni da odigraš tajbrejk — Best-of {{n}}."
-  },
   "evidence": {
     "videoTooLarge": "Video je prevelik: {{names}}. Najveća veličina je {{max}}.",
     "videoUnsupported": "Format videa nije podržan: {{names}}. Koristi MP4, MOV ili WebM."
@@ -231,5 +228,8 @@
   "socialPage": {
     "pickTitle": "Izaberi razgovor",
     "pickHint": "Otvori čet sa liste ili pošalji poruku nekome od prijatelja."
+  },
+  "tournamentForm": {
+    "lockedNotice": "Turnir je počeo — još se mogu menjati samo opis, pravila i potvrda rezultata."
   }
 }

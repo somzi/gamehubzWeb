@@ -3,7 +3,7 @@ import i18n from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import type { HubConnection } from '@microsoft/signalr';
-import { Loader2, Lock, MessageCircle, Send } from 'lucide-react';
+import { AlertCircle, CalendarDays, Loader2, Lock, MessageCircle, RotateCw, Send } from 'lucide-react';
 import { API_BASE_URL, ENDPOINTS, authenticatedFetch } from '../../lib/api';
 import { getItem, STORAGE_KEYS } from '../../lib/storage';
 import { useAuth } from '../../context/AuthContext';
@@ -28,7 +28,22 @@ interface MatchChatPanelProps {
     avatarsByUserId?: Record<string, string | undefined>;
     /** Completed matches keep the history visible but hide the composer. */
     readOnly?: boolean;
+    /**
+     * The tournament keeps a player's chat shut until their side has set availability. Only then
+     * does the panel ask the server whether that applies to this viewer. Null = the setting is not
+     * known yet, so the panel waits instead of showing a chat it may have to take away.
+     */
+    requireAvailability?: boolean | null;
+    /** Takes the viewer to the availability calendar from the locked chat. */
+    onOpenAvailability?: () => void;
+    /**
+     * Bumped by the host after the viewer saved availability. The docked chat stays on screen
+     * beside the calendar, so it cannot wait for the next time it is opened to ask again.
+     */
+    accessRefreshKey?: number;
 }
+
+type ChatAccess = 'checking' | 'open' | 'locked' | 'failed';
 
 /**
  * Self-contained match chat: history via REST, live updates via the /hubs/chat SignalR group, and
@@ -45,6 +60,9 @@ export function MatchChatPanel({
     participantIds = [],
     avatarsByUserId = {},
     readOnly = false,
+    requireAvailability = false,
+    onOpenAvailability,
+    accessRefreshKey = 0,
 }: MatchChatPanelProps) {
     useTranslation();
     const { user } = useAuth();
@@ -64,6 +82,41 @@ export function MatchChatPanel({
     const normalizedParticipantIds = participantIds
         .filter(Boolean)
         .map(id => (id as string).toLowerCase());
+
+    // Asked again every time the panel comes into view and after the viewer saves availability:
+    // the way out of a locked chat is the calendar, so that is exactly when the answer changes. A
+    // lock is re-checked behind a spinner rather than shown stale; an open chat stays open while it
+    // is re-checked. A failed check offers a retry, not the chat: the server would refuse every
+    // message from a locked side, and the way to the calendar would be gone.
+    // The verdict carries the match it was given for: the panel is reused when the modal switches
+    // matches, and an "open" from the previous fixture must not let this one's history load early.
+    const [accessState, setAccessState] = useState<{ matchId: string; value: ChatAccess } | null>(null);
+    const [accessAttempt, setAccessAttempt] = useState(0);
+    const access: ChatAccess = requireAvailability === false
+        ? 'open'
+        : accessState?.matchId === matchId ? accessState.value : 'checking';
+    useEffect(() => {
+        if (requireAvailability !== true || !active || !matchId) return;
+        let cancelled = false;
+        const settle = (value: ChatAccess) => setAccessState({ matchId, value });
+        setAccessState(current => (current?.matchId === matchId && current.value === 'open' ? current : { matchId, value: 'checking' }));
+        (async () => {
+            try {
+                const response = await authenticatedFetch(ENDPOINTS.MATCH_CHAT_ACCESS(matchId));
+                if (!response.ok) throw new Error(`MATCH_CHAT_ACCESS failed: ${response.status}`);
+                const body = await response.json();
+                const locked = Boolean(body?.lockedUntilAvailability ?? body?.LockedUntilAvailability);
+                if (!cancelled) settle(locked ? 'locked' : 'open');
+            } catch (error) {
+                console.error('[MatchChatPanel] Error checking chat access:', error);
+                if (!cancelled) setAccessState(current => (current?.matchId === matchId && current.value === 'open' ? current : { matchId, value: 'failed' }));
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [matchId, active, requireAvailability, accessAttempt, accessRefreshKey]);
+
+    // A locked chat neither loads the conversation nor marks it read: the viewer has not seen it.
+    const isOpen = active && access === 'open';
 
     const scrollToEnd = () => {
         const el = scrollRef.current;
@@ -147,14 +200,14 @@ export function MatchChatPanel({
     };
 
     useEffect(() => {
-        if (!active || !matchId) return;
+        if (!isOpen || !matchId) return;
         didInitialScrollRef.current = false;
         setComments([]);
         setHasMore(false);
         fetchComments();
         markRead();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [matchId, active]);
+    }, [matchId, isOpen]);
 
     // Keep the view pinned to the newest message until the user starts paging back.
     useEffect(() => {
@@ -163,7 +216,7 @@ export function MatchChatPanel({
 
     // ─── SignalR live updates ────────────────────────────────────────────
     useEffect(() => {
-        if (!matchId || !active) return;
+        if (!matchId || !isOpen) return;
 
         let isActive = true;
 
@@ -228,7 +281,7 @@ export function MatchChatPanel({
             connectionRef.current = null;
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [matchId, active]);
+    }, [matchId, isOpen]);
 
     const handleSend = async () => {
         if (!newComment.trim() || !matchId || isSending) return;
@@ -264,6 +317,53 @@ export function MatchChatPanel({
         const isToday = date.toDateString() === new Date().toDateString();
         return isToday ? time : `${date.toLocaleDateString()} ${time}`;
     };
+
+    if (access === 'checking') {
+        return (
+            <div className="flex-1 min-h-0 flex items-center justify-center" role="progressbar" aria-label={i18n.t('common:loading')}>
+                <Loader2 size={20} className="animate-spin text-primary" />
+            </div>
+        );
+    }
+
+    if (access === 'failed') {
+        return (
+            <div className="flex-1 min-h-0 flex flex-col items-center justify-center px-6 text-center">
+                <span className="w-14 h-14 rounded-full bg-destructive/10 border border-destructive/20 flex items-center justify-center mb-3 text-destructive">
+                    <AlertCircle size={24} />
+                </span>
+                <p className="text-sm font-semibold text-ink">{i18n.t('common:loadFailed')}</p>
+                <button
+                    type="button"
+                    onClick={() => setAccessAttempt(attempt => attempt + 1)}
+                    className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-ink/10 bg-card text-sm font-semibold text-ink-2 hover:border-ink/20 hover:text-ink transition-colors"
+                >
+                    <RotateCw size={14} />{i18n.t('common:retry')}
+                </button>
+            </div>
+        );
+    }
+
+    if (access === 'locked') {
+        return (
+            <div className="flex-1 min-h-0 flex flex-col items-center justify-center px-6 text-center">
+                <span className="w-14 h-14 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center mb-3 text-primary">
+                    <CalendarDays size={24} />
+                </span>
+                <p className="text-sm font-semibold text-ink">{i18n.t('match:chatPanel.lockedTitle')}</p>
+                <p className="text-xs text-ink-3 mt-1.5 max-w-xs leading-5">{i18n.t('match:chatPanel.lockedBody')}</p>
+                {onOpenAvailability && (
+                    <button
+                        type="button"
+                        onClick={onOpenAvailability}
+                        className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
+                    >
+                        <CalendarDays size={15} />{i18n.t('match:chatPanel.lockedAction')}
+                    </button>
+                )}
+            </div>
+        );
+    }
 
     return (
         <div className="flex-1 min-h-0 flex flex-col px-5">

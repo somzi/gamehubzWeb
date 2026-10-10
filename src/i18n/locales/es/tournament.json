@@ -23,6 +23,12 @@
     "groupsBracket": "Grupos + Eliminatoria",
     "swiss": "Suizo"
   },
+  "formatGroupHint": {
+    "league": "Todos contra todos",
+    "bracket": "Cuadro eliminatorio",
+    "groupsBracket": "Grupos y luego eliminatoria",
+    "swiss": "Emparejados según resultados"
+  },
   "form": {
     "newTournament": "Nuevo torneo",
     "createTournament": "Crear torneo",
@@ -124,7 +130,6 @@
     "swissDirectHint": "Los {{size}} primeros de la clasificación entran al cuadro como cabezas de serie (1 vs {{size}}, 2 vs {{second}}, …).",
     "groupStage": "Fase de grupos",
     "manageTournament": "Administrar torneo",
-    "lockedNotice": "El torneo ya ha empezado — solo se pueden cambiar la descripción, las reglas y la aprobación de resultados.",
     "rulesPlaceholderShort": "Reglas del torneo...",
     "requireApprovalHintShort": "El rival debe confirmar el resultado informado. El propietario o un administrador puede anularlo.",
     "regDeadlinePlain": "Cierre de inscr.",
@@ -138,13 +143,18 @@
     "swissPlayInHintShort": "Los {{direct}} primeros pasan directos al cuadro. Los puestos {{from}}–{{to}} juegan una ronda de repechaje por las {{spots}} plazas restantes.",
     "thirdPlaceHintEdit": "Agrega un partido por el tercer puesto entre los perdedores de semifinales. Se omite si el cuadro acaba con menos de 4 participantes. Se aplica al generar el cuadro.",
     "readyCheck": "Confirmación de listos",
-    "readyCheckHint": "Los jugadores confirman que están frente al teclado cuando hay una hora acordada. Quien aparezca solo gana por incomparecencia; si no aparece nadie, la partida se anula.",
+    "readyCheckHint": "Cuando hay una hora acordada, los jugadores confirman que están listos para jugar. Quien aparezca solo gana por incomparecencia; si no aparece nadie, la partida se anula.",
     "checkInGrace": "Periodo de gracia",
     "checkInGraceHint": "Minutos que tiene el rival para confirmar antes de perder, contados desde la hora acordada.",
     "summaryReadyCheck": "Confirmación de listos",
     "resultVerification": "Verificación del resultado",
     "resultVerificationHint": "Antes de reportar un resultado, los jugadores confirman su identidad con Face ID o huella en un teléfono registrado y adjuntan una grabación de pantalla del marcador final. Los organizadores siempre pueden cargar resultados.",
     "summaryResultVerification": "Resultados verificados",
+    "allowOutsideApp": "Acuerdo fuera de la app",
+    "allowOutsideAppHint": "Los jugadores pueden marcar un horario acordado por otro medio. Desactivado: solo con el calendario de la app.",
+    "chatAfterAvailability": "Chat tras la disponibilidad",
+    "chatAfterAvailabilityHint": "El chat del partido se abre para cada jugador solo cuando indica su disponibilidad en el calendario, así los horarios se acuerdan allí primero.",
+    "summaryCalendarOnly": "Solo calendario",
     "visibility": "Visibilidad",
     "visibilityPublic": "Público",
     "visibilityPrivate": "Privado",
@@ -448,8 +458,8 @@
     "unknown": "Desconocido"
   },
   "swissKnockout": {
-    "none": "Ninguna (gana el líder de la clasificación)",
-    "top2": "Top 2 (final)",
+    "none": "Ninguna",
+    "top2": "Top 2",
     "top4": "Top 4",
     "top8": "Top 8",
     "top16": "Top 16",
@@ -591,5 +601,18 @@
     "codeApplied": "Código de invitación {{code}} aplicado",
     "teamCodeLabel": "Código del torneo",
     "teamCodeHint": "Este torneo es privado: ingresa el código de 6 dígitos del organizador para crear un equipo."
+  },
+  "phoneRequests": {
+    "inboxTitle": "Solicitudes",
+    "title": "Aprobación de teléfono",
+    "current": "Teléfono vinculado",
+    "requested": "Teléfono solicitado",
+    "noPhone": "Sin teléfono vinculado",
+    "possiblePlayers": "Podría estar jugando",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "failed": "No se pudo actualizar la solicitud. Inténtalo de nuevo.",
+    "refresh": "Actualizar solicitudes",
+    "empty": "No hay solicitudes pendientes"
   }
 }

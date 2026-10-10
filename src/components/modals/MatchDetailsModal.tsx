@@ -4,6 +4,7 @@ import { MatchCheckInPanel, type MatchCheckInState } from '../match/MatchCheckIn
 import { MatchInsightsPanel } from '../match/MatchInsightsPanel';
 import { ResultVerificationCard } from '../match/ResultVerificationCard';
 import { fetchVerificationPanel } from '../../lib/resultVerification';
+import { buildVerificationSlots, verificationBlocksReport as proofsMissing } from '../../lib/verificationGames';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -70,6 +71,16 @@ export interface MatchResultDetailDto extends MatchCheckInState {
     checkInGraceMinutes?: number | null;
     requireResultVerification?: boolean;
     hasVerificationRecords?: boolean;
+    /**
+     * Tournament setting: a participant may mark the match as agreed outside the app. Off = the
+     * shortcut is hidden and the time has to come from the availability calendar.
+     */
+    allowScheduleOutsideApp?: boolean;
+    /**
+     * Tournament setting: a player's chat stays shut until their side has set availability. Whether
+     * that applies to the viewer is the chat panel's question to the server.
+     */
+    requireAvailabilityForChat?: boolean;
     /**
      * Backend MatchStatus (1 Pending / 2 Scheduled / 3 Live / 4 Completed / 5 NoShow /
      * 6 TieBreakRequired). Optional — older backends don't send it; used to detect a settled match
@@ -233,6 +244,12 @@ export function MatchDetailsModal({
     const [confirmedTimeIso, setConfirmedTimeIso] = useState<string | undefined>(undefined);
     const [currentStatus, setCurrentStatus] = useState<MatchStatus>(status);
     const [localDeadline, setLocalDeadline] = useState<string>(deadline);
+    /** The locked chat's "Open calendar": the slot editor opens as soon as the picker is on screen. */
+    const [calendarRequested, setCalendarRequested] = useState(false);
+    // A request the picker never got to (closed while loading) must not pop the editor next time.
+    useEffect(() => { if (!visible) setCalendarRequested(false); }, [visible]);
+    /** Bumped after the viewer saves availability, so a locked chat on screen asks again. */
+    const [availabilityVersion, setAvailabilityVersion] = useState(0);
 
     // Reporting state
     const [homeScore, setHomeScore] = useState('');
@@ -242,6 +259,8 @@ export function MatchDetailsModal({
     const [seriesGames, setSeriesGames] = useState<SeriesGame[]>([]);
     const [seriesOutcome, setSeriesOutcome] = useState<SeriesOutcome | null>(null);
     const [isSeriesComplete, setIsSeriesComplete] = useState(false);
+    // False while a just-opened tiebreak is empty: the level series in front of it is already reported.
+    const [seriesHasNewGames, setSeriesHasNewGames] = useState(true);
     const [error, setError] = useState<string | null>(null);
     // Files already validated and ready to send (images, and clips that passed the size and length
     // checks), so the pending strip shows exactly what will be uploaded.
@@ -426,6 +445,10 @@ export function MatchDetailsModal({
             requireMatchCheckIn: data?.requireMatchCheckIn ?? data?.RequireMatchCheckIn,
             checkInGraceMinutes: data?.checkInGraceMinutes ?? data?.CheckInGraceMinutes,
             requireResultVerification: data?.requireResultVerification ?? data?.RequireResultVerification,
+            // Tournament-wide, so on a team tie both sit on the parent DTO like the ready check.
+            // Only an explicit false turns the shortcut off — a server that predates it sends nothing.
+            allowScheduleOutsideApp: (data?.allowScheduleOutsideApp ?? data?.AllowScheduleOutsideApp) !== false,
+            requireAvailabilityForChat: Boolean(data?.requireAvailabilityForChat ?? data?.RequireAvailabilityForChat ?? false),
             hasVerificationRecords: sub?.hasVerificationRecords ?? sub?.HasVerificationRecords,
             homeCheckedInOn: sub?.homeCheckedInOn ?? sub?.HomeCheckedInOn,
             awayCheckedInOn: sub?.awayCheckedInOn ?? sub?.AwayCheckedInOn,
@@ -503,6 +526,8 @@ export function MatchDetailsModal({
                         requireMatchCheckIn: data.requireMatchCheckIn ?? data.RequireMatchCheckIn,
                         checkInGraceMinutes: data.checkInGraceMinutes ?? data.CheckInGraceMinutes,
                         requireResultVerification: data.requireResultVerification ?? data.RequireResultVerification,
+                        allowScheduleOutsideApp: (data.allowScheduleOutsideApp ?? data.AllowScheduleOutsideApp) !== false,
+                        requireAvailabilityForChat: Boolean(data.requireAvailabilityForChat ?? data.RequireAvailabilityForChat ?? false),
                         hasVerificationRecords: data.hasVerificationRecords ?? data.HasVerificationRecords,
                         homeCheckedInOn: data.homeCheckedInOn ?? data.HomeCheckedInOn,
                         awayCheckedInOn: data.awayCheckedInOn ?? data.AwayCheckedInOn,
@@ -696,16 +721,49 @@ export function MatchDetailsModal({
     const checkInBlocksReport = checkInLive && !bothCheckedIn && !isPrivileged;
     const showVerification = !!(matchDetails?.requireResultVerification || matchDetails?.hasVerificationRecords);
     const verification = useQuery({ queryKey: ['match-verification', matchId], queryFn: () => fetchVerificationPanel(matchId), enabled: visible && showVerification, staleTime: 0, refetchInterval: visible && showVerification ? 15_000 : false });
-    const verificationBlocksReport = !isPrivileged && !!matchDetails?.requireResultVerification && (verification.isPending || verification.isError || verification.fetchStatus === 'paused' || !verification.data || verification.data.reportBlocked);
+    // Result verification: the server's gate, run on the score being typed — a proof of every game in
+    // it, except a parked tiebreak's level series, which is on record already. Unknown reads as blocked
+    // here: the web cannot record a proof, so it never offers a report the server may refuse. An organizer
+    // entering the match from the bracket is exempt (AsOrganizer), even in a match they play.
+    const verificationBlocksReport = !isPrivileged && !!matchDetails?.requireResultVerification && (
+        verification.isPending || verification.isError || verification.fetchStatus === 'paused' || !verification.data
+        || proofsMissing(verification.data, seriesFormat, seriesGames.length > 0 ? seriesGames : proposedGames, reportedGames));
     const reportGated = checkInBlocksReport || verificationBlocksReport;
-    const showInsightsTab = !!(matchDetails?.homeUserId && matchDetails?.awayUserId);
+    // Matchup form is for the two players only — spectators and organizers don't get the tab. It also
+    // needs both sides known; the left side is always "you".
+    const showInsightsTab = isParticipant && !!(matchDetails?.homeUserId && matchDetails?.awayUserId);
     useEffect(() => {
         if (!visible || !checkInLive || bothCheckedIn || isEditMode || isSubmitting) return;
         const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void fetchMatchDetails(true); }, 5000);
         return () => window.clearInterval(timer);
     }, [visible, matchId, checkInLive, bothCheckedIn, isEditMode, isSubmitting]);
     useEffect(() => { if (activeTab === 'insights' && !showInsightsTab) setActiveTab('match'); }, [activeTab, showInsightsTab]);
-    const verificationCard = showVerification ? <ResultVerificationCard panel={verification.data} loading={verification.isPending && verification.fetchStatus !== 'paused'} failed={verification.isError || verification.fetchStatus === 'paused'} onRefresh={() => { void verification.refetch(); }} onPreview={setPreviewItem} /> : null;
+    // What the card shows each game as: the completed view reviews the result on record; the open one
+    // reads the score being typed, else a pending proposal, else the parked tiebreak's level series.
+    const verificationReview = effectiveStatus === 'completed';
+    const verificationSlots = verification.data
+        ? buildVerificationSlots(
+            verification.data,
+            seriesFormat,
+            verificationReview ? reportedGames
+                : seriesGames.length > 0 ? seriesGames : proposedGames.length > 0 ? proposedGames : reportedGames,
+            verificationReview || (seriesGames.length > 0 ? isSeriesComplete : reportedGames.length > 0 || proposedGames.length > 0),
+            verificationReview ? [] : reportedGames,
+        )
+        : null;
+    const verificationCard = showVerification ? (
+        <ResultVerificationCard
+            panel={verification.data}
+            loading={verification.isFetching && verification.fetchStatus !== 'paused'}
+            failed={verification.isError || verification.fetchStatus === 'paused'}
+            onRefresh={() => { void verification.refetch(); }}
+            onPreview={setPreviewItem}
+            slots={verificationSlots}
+            currentUserId={user?.id}
+            // Wrapped: navigateToProfile is declared further down this component.
+            onOpenProfile={userId => navigateToProfile(userId)}
+        />
+    ) : null;
 
     // Opponent (or any privileged user) can confirm; the proposer cannot self-approve.
     const canDecideOnProposal = hasPendingProposal && !isProposer && (isParticipant || isPrivileged);
@@ -766,6 +824,18 @@ export function MatchDetailsModal({
     // Completed matches keep the conversation visible but block new messages. A no-show stays
     // writable: it's the state players contest and the admin can still reopen it.
     const isChatReadOnly = effectiveStatus === 'completed' && !isNoShow;
+    // Details kept from an earlier opening may predate an organizer switching the lock, so the chat
+    // waits (null) until this opening's load settles; a failed load lets the chat ask the server,
+    // which knows the setting too. Only a match still waiting for a time can be locked — the server
+    // answers the rest: the viewer's side, organizers who are not playing.
+    const chatRequiresAvailability: boolean | null = isLoadingDetails
+        ? null
+        : !matchDetails || (!!matchDetails.requireAvailabilityForChat && currentStatus === 'pending_availability');
+    // The calendar is the Match tab's own content while a time is pending; the slot editor opens
+    // straight away. With the chat docked the Match tab is already beside it.
+    const openAvailabilityFromChat = () => { setCalendarRequested(true); setActiveTab('match'); };
+    // Hidden until the tournament setting is known, and whenever it is off.
+    const allowScheduleOutsideApp = !!matchDetails && matchDetails.allowScheduleOutsideApp !== false;
     const adminHelpRequestedByMe = !!user?.id
         && matchDetails?.adminHelpRequestedByUserId?.toLowerCase() === user.id.toLowerCase();
 
@@ -839,7 +909,9 @@ export function MatchDetailsModal({
                 setError(t('details.enterAtLeastOneGame'));
                 return;
             }
-            if (!isSeriesComplete) {
+            // A tiebreak opened after a reported level series asks for its games: resending the series
+            // as it stands would change nothing.
+            if (!isSeriesComplete || !seriesHasNewGames) {
                 setError(t('details.enterRemainingGames'));
                 return;
             }
@@ -861,6 +933,11 @@ export function MatchDetailsModal({
                     MatchId: matchId,
                     TournamentId: tournamentId,
                     Cascade: cascade,
+                    // Only the bracket hands this modal canManage / the hub owner: there an organizer
+                    // enters even their own match as the organizer, outside result verification.
+                    // From Home and My Matches they report as the player they are. The server checks
+                    // the rights and ignores it for anyone who does not manage the tournament.
+                    AsOrganizer: isPrivileged,
                     Games: seriesGames.map(g => ({
                         HomeScore: g.homeScore,
                         AwayScore: g.awayScore,
@@ -873,6 +950,7 @@ export function MatchDetailsModal({
                     AwayScore: parseInt(awayScore, 10),
                     TournamentId: tournamentId,
                     Cascade: cascade,
+                    AsOrganizer: isPrivileged,
                 };
 
             const response = await authenticatedFetch(endpoint, {
@@ -916,6 +994,8 @@ export function MatchDetailsModal({
                 clearSelectedImages();
                 setIsEditMode(false);
                 await fetchMatchDetails();
+                // The tiebreak it now waits for is a series the panel did not list yet.
+                if (awaitingTiebreak && showVerification) void verification.refetch();
             } else {
                 finishAfterSettle(isEditMode ? t('details.resultUpdated') : t('details.resultSaved'));
             }
@@ -1333,10 +1413,14 @@ export function MatchDetailsModal({
             allowTiebreak={!!matchDetails?.allowsTieBreak}
             initialGames={entrySeedGames}
             editable={sides.editable ?? true}
-            onChange={(games, outcome, complete) => {
+            // Only from the result on record, never from a pending proposal's games: a level series
+            // already reported opens straight onto its tiebreak.
+            openTiebreak={reportedGames.length > 0}
+            onChange={(games, outcome, complete, isNew) => {
                 setSeriesGames(games);
                 setSeriesOutcome(outcome);
                 setIsSeriesComplete(complete);
+                setSeriesHasNewGames(isNew);
             }}
         />
     );
@@ -2044,6 +2128,9 @@ export function MatchDetailsModal({
                             participantIds={[home?.userId, away?.userId, matchDetails?.homeUserId, matchDetails?.awayUserId]}
                             avatarsByUserId={chatAvatars}
                             readOnly={isChatReadOnly}
+                            requireAvailability={chatRequiresAvailability}
+                            onOpenAvailability={openAvailabilityFromChat}
+                            accessRefreshKey={availabilityVersion}
                         />
                     ) : (
                         <div className="flex-1 min-h-0 overflow-y-auto pb-10">
@@ -2052,7 +2139,10 @@ export function MatchDetailsModal({
                             ) : (effectiveStatus === 'scheduled' || effectiveStatus === 'ready_phase') ? (
                                 renderScheduledMatch()
                             ) : currentStatus === 'pending_availability' ? (
-                                <div className="px-5 mt-4">
+                                // The scheduling choices wait for the details (the loader above
+                                // stands in), so the "agreed outside the app" shortcut never pops in
+                                // above a calendar card that is already on screen.
+                                isLoadingDetails && !matchDetails ? null : <div className="px-5 mt-4">
                                     <HourlyAvailabilityPicker
                                         deadline={localDeadline}
                                         opponentName={opponentName}
@@ -2082,6 +2172,9 @@ export function MatchDetailsModal({
                                                     setConfirmedTimeIso(result.data.confirmedTime);
                                                     setCurrentStatus('scheduled');
                                                 }
+                                                // This side has offered hours now — a chat locked until
+                                                // then asks the server again.
+                                                setAvailabilityVersion(version => version + 1);
                                                 if (onMatchUpdate) onMatchUpdate();
                                             } catch (err) {
                                                 console.error('Error submitting availability:', err);
@@ -2090,7 +2183,9 @@ export function MatchDetailsModal({
                                                 setIsSubmitting(false);
                                             }
                                         }}
-                                        onMarkScheduled={isParticipant ? async () => {
+                                        openRequested={calendarRequested}
+                                        onOpenRequestHandled={() => setCalendarRequested(false)}
+                                        onMarkScheduled={isParticipant && allowScheduleOutsideApp ? async () => {
                                             // "Already agreed on a time?" — the mobile MatchScheduleCard's own copy of
                                             // this modal owns this call; MatchDetailsModal never passed it. Wired here so
                                             // the single web modal covers both entry points.
@@ -2155,6 +2250,9 @@ export function MatchDetailsModal({
                                 participantIds={[home?.userId, away?.userId, matchDetails?.homeUserId, matchDetails?.awayUserId]}
                                 avatarsByUserId={chatAvatars}
                                 readOnly={isChatReadOnly}
+                                requireAvailability={chatRequiresAvailability}
+                                onOpenAvailability={openAvailabilityFromChat}
+                                accessRefreshKey={availabilityVersion}
                             />
                         </aside>
                     )}

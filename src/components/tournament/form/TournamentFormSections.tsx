@@ -126,6 +126,7 @@ export function TournamentFormSections({
             ? `Bo${v.bestOf} · ${v.seriesWinCondition === 1 ? t('form.summaryTotalScore') : t('form.summaryGamesWon')}`
             : t('form.summarySingleGame'),
         v.requireResultApproval ? t('form.summaryResultApproval') : null,
+        v.allowScheduleOutsideApp ? null : t('form.summaryCalendarOnly'),
         d.canShowThirdPlace && v.hasThirdPlaceMatch ? t('form.summaryThirdPlace') : null,
         d.isLeagueOrGroup && v.doubleRoundRobin ? t('form.summaryDoubleRoundRobin') : null,
     ].filter(Boolean).join(' · ') || t('form.summaryDefaults');
@@ -158,7 +159,7 @@ export function TournamentFormSections({
             {!isCreate && !canEditAll && (
                 <div className="flex flex-row items-start gap-2.5 bg-amber-500/[0.06] border border-amber-500/20 rounded-xl p-3.5 lg:col-span-2">
                     <Lock size={14} className="text-warning mt-0.5 shrink-0" />
-                    <p className="text-xs leading-4 text-warning">{t('form.lockedNotice')}</p>
+                    <p className="text-xs leading-4 text-warning">{tw('tournamentForm.lockedNotice')}</p>
                 </div>
             )}
 
@@ -518,6 +519,17 @@ export function TournamentFormSections({
                         isTeamTournament={v.isTeamTournament}
                     />
 
+                    {/* "Agreed outside the app" — on by default. Off, every kick-off has to come from
+                        the two availability lists meeting in the calendar. Safe to switch
+                        mid-tournament: it only gates matches still waiting for a time. */}
+                    <Field label={t('form.allowOutsideApp')} hint={t('form.allowOutsideAppHint')}>
+                        <SegmentedToggle label={t('form.allowOutsideApp')} options={yesNoOptions} value={v.allowScheduleOutsideApp ? 'yes' : 'no'} onChange={val => set('allowScheduleOutsideApp', val === 'yes')} />
+                    </Field>
+                    {/* Chat after availability — a player's match chat stays shut until their side
+                        has marked its free hours, so times get arranged in the calendar first. */}
+                    <Field label={t('form.chatAfterAvailability')} hint={t('form.chatAfterAvailabilityHint')}>
+                        <SegmentedToggle label={t('form.chatAfterAvailability')} options={yesNoOptions} value={v.requireAvailabilityForChat ? 'yes' : 'no'} onChange={val => set('requireAvailabilityForChat', val === 'yes')} />
+                    </Field>
                     <Field label={t('form.readyCheck')} hint={t('form.readyCheckHint')}>
                         <SegmentedToggle label={t('form.readyCheck')} options={yesNoOptions} value={v.requireMatchCheckIn ? 'yes' : 'no'} onChange={val => set('requireMatchCheckIn', val === 'yes')} />
                     </Field>

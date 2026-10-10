@@ -91,6 +91,8 @@ export interface BadgeCounts {
     hubJoinRequests: number;
     /** Open match "admin help" requests in tournaments the user manages. */
     adminHelpRequests: number;
+    /** New phones waiting for approval in result-verification tournaments the user manages. */
+    pendingVerificationPhones?: number;
     /** Pending tournament registrations awaiting approval in the user's hubs. */
     pendingRegistrations: number;
     /** Matches with a proposed result awaiting the organizer's approval in the user's hubs. */
@@ -98,9 +100,9 @@ export interface BadgeCounts {
     socialTotal: number;
     /** unreadMatchMessages + matchesToSchedule + resultsToConfirm */
     matchesTotal: number;
-    /** teamJoinRequests + hubJoinRequests + adminHelpRequests + pendingRegistrations + pendingResultApprovals */
+    /** teamJoinRequests + hubJoinRequests + adminHelpRequests + pendingVerificationPhones + pendingRegistrations + pendingResultApprovals */
     organizerTotal: number;
-    /** hubJoinRequests + adminHelpRequests + pendingRegistrations + pendingResultApprovals (drives the
+    /** hubJoinRequests + adminHelpRequests + pendingVerificationPhones + pendingRegistrations + pendingResultApprovals (drives the
      *  Hubs dot; equals the sum of the per-hub counts in ApprovalsBreakdown). */
     hubManageTotal: number;
 }
@@ -121,9 +123,11 @@ export interface TournamentApprovalCount {
     status: number;
     registrations: number;
     adminHelp: number;
+    /** New phones waiting for approval (result-verification tournaments). Absent on older backends. */
+    verificationPhones?: number;
     /** Matches with a proposed result awaiting the organizer's approval (approval-mode tournaments). */
     resultApprovals: number;
-    /** registrations + adminHelp + resultApprovals — the tournament's full pending-approval count. */
+    /** registrations + adminHelp + verificationPhones + resultApprovals — the tournament's full pending-approval count. */
     total: number;
 }
 
@@ -140,4 +144,26 @@ export interface ApprovalsBreakdown {
 export interface NotificationSettings {
     /** Notify me about match chats I only moderate. Never affects the user's own matches. */
     moderatedChatNotifications: boolean;
+    /** Muted hubs (their tournaments and matches included). Absent on a server without source muting. */
+    mutedHubIds?: string[];
+    mutedTournamentIds?: string[];
+}
+
+export type NotificationSourceKind = 'hubs' | 'tournaments';
+
+/** One of the caller's hubs or tournaments in the mute list. Mirrors backend NotificationSourceDto. */
+export interface NotificationSource {
+    id: string;
+    name: string;
+    /** The hub's avatar — a tournament wears its hub's. */
+    avatarUrl?: string | null;
+    /** A tournament being played right now — listed first. */
+    isLive?: boolean;
+    hubId: string | null;
+    hubName: string | null;
+}
+
+export interface NotificationSourcePage {
+    items: NotificationSource[];
+    nextPage: number | null;
 }

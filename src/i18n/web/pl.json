@@ -107,9 +107,6 @@
     "tiebreakNoteTail": "zawsze kończą się dogrywką; mecze ligowe, grupowe i szwajcarskie zapisują remis.",
     "roundOverrideHint": "Każdą rundę można zmienić osobno po utworzeniu drabinki."
   },
-  "series": {
-    "tapToPlayTiebreak": "Kliknij, aby rozegrać dogrywkę — do {{n}} gier."
-  },
   "evidence": {
     "videoTooLarge": "Film jest za duży: {{names}}. Maksymalny rozmiar to {{max}}.",
     "videoUnsupported": "Ten format filmu nie jest obsługiwany: {{names}}. Użyj MP4, MOV lub WebM."
@@ -231,5 +228,8 @@
   "socialPage": {
     "pickTitle": "Wybierz rozmowę",
     "pickHint": "Otwórz czat z listy albo napisz do kogoś ze znajomych."
+  },
+  "tournamentForm": {
+    "lockedNotice": "Turniej już się rozpoczął — można zmienić tylko opis, zasady i zatwierdzanie wyników."
   }
 }

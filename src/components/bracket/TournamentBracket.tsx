@@ -3,7 +3,7 @@ import { Fragment, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, Clock } from 'lucide-react';
-import { BracketMatch, teamProgressFrom } from './BracketMatch';
+import { BracketMatch, teamProgressFrom, missingEvidenceFrom } from './BracketMatch';
 import { BracketZoomControls } from './BracketZoomControls';
 import { SeriesFormatChip, roundSeriesFormat } from './SeriesFormatChip';
 import {
@@ -176,6 +176,7 @@ export function TournamentBracket({
                                             isTeamTournament={isTeamTournament}
                                             proposedByUserId={(match as any).proposedByUserId ?? (match as any).ProposedByUserId ?? null}
                                             teamProgress={teamProgressFrom(match)}
+                                            noEvidence={missingEvidenceFrom(match, tournamentStatus)}
                                             className={myPathIds.has(match.id) ? 'border-indigo-500/30' : undefined}
                                         />
                                     </div>

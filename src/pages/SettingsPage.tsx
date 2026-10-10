@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Loader2 } from 'lucide-react';
@@ -12,8 +12,9 @@ import { ConfirmationModal } from '../components/modals/ConfirmationModal';
 import { StatusModal } from '../components/modals/StatusModal';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../i18n/useLanguage';
-import { authenticatedFetch, ENDPOINTS } from '../lib/api';
-import type { NotificationSettings } from '../types/social';
+import { useNotificationSettings } from '../hooks/useNotificationSettings';
+import { supportsSourceMuting } from '../lib/notificationSettings';
+import { NotificationSourcesList } from '../components/settings/NotificationSourcesList';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 type StatusConfig = { type: 'success' | 'error' | 'info'; title: string; message: string };
@@ -33,46 +34,13 @@ export default function SettingsPage() {
     const [confirm, setConfirm] = useState<Confirm>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [statusModal, setStatusModal] = useState<StatusConfig | null>(null);
-    const [notificationError, setNotificationError] = useState(false);
-    const [notificationLoading, setNotificationLoading] = useState(true);
-    const [notificationRetry, setNotificationRetry] = useState(0);
 
-    // Load real preferences; do not guess a toggle state while the request is pending.
-    const [notificationSettings, setNotificationSettings] = useState<NotificationSettings | null>(null);
-    const [isSavingNotifications, setIsSavingNotifications] = useState(false);
-
-    useEffect(() => {
-        let cancelled = false;
-        setNotificationLoading(true);
-        setNotificationError(false);
-        (async () => {
-            try {
-                const response = await authenticatedFetch(ENDPOINTS.NOTIFICATION_SETTINGS);
-                if (!response.ok) throw new Error(tc('unexpectedError'));
-                const data = (await response.json()) as NotificationSettings;
-                if (!cancelled) setNotificationSettings(data);
-            } catch { if (!cancelled) setNotificationError(true); }
-            finally { if (!cancelled) setNotificationLoading(false); }
-        })();
-        return () => { cancelled = true; };
-    }, [notificationRetry]);
-
-    const handleToggleModeratedChats = async (enabled: boolean) => {
-        if (isSavingNotifications || !notificationSettings) return;
-        const previous = notificationSettings;
-        setNotificationSettings({ ...previous, moderatedChatNotifications: enabled });
-        setIsSavingNotifications(true);
-        try {
-            const response = await authenticatedFetch(ENDPOINTS.NOTIFICATION_SETTINGS, {
-                method: 'PUT',
-                body: JSON.stringify({ ...previous, moderatedChatNotifications: enabled }),
-            });
-            if (!response.ok) throw new Error(t('notifications.saveFailedTitle'));
-        } catch {
-            setNotificationSettings(previous);
-            setStatusModal({ type: 'error', title: t('notifications.saveFailedTitle'), message: t('notifications.saveFailedMessage') });
-        } finally { setIsSavingNotifications(false); }
-    };
+    // Real preferences only — no guessed toggle state while the request is pending. Shared with the
+    // bell on hub and tournament pages through the query cache, and always refetched on this page.
+    const notifications = useNotificationSettings({ enabled: section === 'notifications', staleTime: 0 });
+    const notificationSettings = notifications.settings;
+    const isSavingNotifications = notifications.isSaving || notifications.query.isFetching;
+    const supportsSources = !!notificationSettings && supportsSourceMuting(notificationSettings);
 
     const handleDeleteAccount = async () => {
         setIsDeleting(true);
@@ -90,11 +58,14 @@ export default function SettingsPage() {
             {![ 'notifications', 'preferences', 'support', 'account' ].includes(section) && <ProfileSettingsForm />}
             {section === 'notifications' && <section className="max-w-3xl">
                 <h2 className="text-2xl font-medium tracking-tight text-ink">{t('notifications.title')}</h2>
-                {notificationLoading ? <div className="py-12"><Loader2 size={20} className="animate-spin text-primary" /></div> : notificationError ? <div role="alert" className="py-10"><p className="mb-4 text-sm text-ink-3">{tc('unexpectedError')}</p><button type="button" className="desktop-secondary-button" onClick={() => setNotificationRetry(value => value + 1)}>{tc('retry')}</button></div> : notificationSettings && <>
+                {notifications.query.isPending ? <div className="py-12"><Loader2 size={20} className="animate-spin text-primary" /></div> : !notificationSettings ? <div role="alert" className="py-10"><p className="mb-4 text-sm text-ink-3">{tc('unexpectedError')}</p><button type="button" className="desktop-secondary-button" onClick={() => { void notifications.query.refetch(); }}>{tc('retry')}</button></div> : <>
                     <div className="mt-8 flex items-center justify-between gap-8 border-y border-ink/10 py-6">
                         <div><h3 className="font-medium text-ink">{t('notifications.moderatedChats')}</h3><p className="mt-2 max-w-lg text-sm leading-6 text-ink-3">{t('notifications.moderatedChatsHint')}</p></div>
-                        <Toggle value={notificationSettings.moderatedChatNotifications} onValueChange={handleToggleModeratedChats} disabled={isSavingNotifications} label={t('notifications.moderatedChats')} />
+                        <Toggle value={notificationSettings.moderatedChatNotifications} onValueChange={enabled => { void notifications.save(current => ({ ...current, moderatedChatNotifications: enabled })); }} disabled={isSavingNotifications} label={t('notifications.moderatedChats')} />
                     </div><p className="mt-4 text-xs leading-5 text-ink-4">{tw('copy.matchMuteHint')}</p>
+                    {supportsSources
+                        ? <NotificationSourcesList settings={notificationSettings} onSave={update => { void notifications.save(update); }} disabled={isSavingNotifications} />
+                        : <p className="mt-8 text-sm text-ink-3">{t('notifications.sourcesUnavailable')}</p>}
                 </>}
             </section>}
             {section === 'preferences' && <section className="max-w-3xl">
@@ -141,6 +112,14 @@ export default function SettingsPage() {
                 confirmText={tc('delete')}
                 isDestructive
                 isLoading={isDeleting}
+            />
+
+            <StatusModal
+                visible={notifications.saveFailed}
+                onClose={notifications.dismissSaveFailed}
+                type="error"
+                title={t('notifications.saveFailedTitle')}
+                message={t('notifications.saveFailedMessage')}
             />
 
             <StatusModal

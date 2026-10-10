@@ -8,7 +8,7 @@ export const VERIFICATION_BIOMETRIC_OK = 1;
 export const VERIFICATION_VERIFIED = 2;
 export const VERIFICATION_FAILED = 3;
 
-export type VerificationFlag = 'newDevice' | 'freshKey' | 'sharedDevice' | 'emulator' | 'oldRecording';
+export type VerificationFlag = 'newDevice' | 'freshKey' | 'sharedDevice' | 'emulator' | 'oldRecording' | 'noRecordingTime';
 
 /** Another account registered on the phone a verification came from. Organizer view only. */
 export interface VerificationDeviceAccount {
@@ -37,6 +37,9 @@ export interface VerificationDevice {
 }
 
 export interface VerificationRecord {
+    /** The proven game; WHOLE_MATCH (0) for both on a proof of the whole match. */
+    seriesNumber: number;
+    gameNumber: number;
     /** Null for a player who has not verified — the row is still drawn, with their name. */
     id: string | null;
     userId: string;
@@ -62,9 +65,30 @@ export interface VerificationPanel {
     matchId: string;
     required: boolean;
     canVerify: boolean;
-    /** The server would refuse this viewer's report right now. Never re-derived on the client. */
+    /**
+     * The server would refuse this viewer's next report, judged before the score is known. Only read on a
+     * server from before per-game verification; otherwise verificationBlocksReport runs the same gate on
+     * the score being typed.
+     */
     reportBlocked: boolean;
     isManager: boolean;
+    /** The viewer plays this match — an organizer who does reports it with proofs. Null from an older server. */
+    isParticipant: boolean | null;
+    phoneApprovalPending: boolean;
+    /** The first game's proof and records — what a server from before per-game verification sends. */
+    mine: VerificationRecord | null;
+    records: VerificationRecord[];
+    /** Every game of the format, with its proofs. Empty from a server predating per-game verification. */
+    games: VerificationGame[];
+}
+
+export interface VerificationTarget {
+    seriesNumber: number;
+    gameNumber: number;
+}
+
+export interface VerificationGame extends VerificationTarget {
+    canVerify: boolean;
     mine: VerificationRecord | null;
     records: VerificationRecord[];
 }
@@ -106,6 +130,8 @@ function normalizeDevice(raw: any): VerificationDevice | null {
 export function normalizeRecord(raw: any): VerificationRecord {
     const evidence = pick(raw, 'evidence');
     return {
+        seriesNumber: Number(pick(raw, 'seriesNumber') ?? 1),
+        gameNumber: Number(pick(raw, 'gameNumber') ?? 1),
         id: pick(raw, 'id') ?? null,
         userId: pick(raw, 'userId') ?? '',
         username: pick(raw, 'username') ?? '',
@@ -138,8 +164,17 @@ export function normalizePanel(raw: any): VerificationPanel {
         canVerify: Boolean(pick(raw, 'canVerify')),
         reportBlocked: Boolean(pick(raw, 'reportBlocked')),
         isManager: Boolean(pick(raw, 'isManager')),
+        isParticipant: pick(raw, 'isParticipant') == null ? null : Boolean(pick(raw, 'isParticipant')),
+        phoneApprovalPending: Boolean(pick(raw, 'phoneApprovalPending')),
         mine: mine ? normalizeRecord(mine) : null,
         records: (pick(raw, 'records') ?? []).map(normalizeRecord),
+        games: ((pick(raw, 'games') ?? []) as any[]).map(game => ({
+            seriesNumber: Number(pick(game, 'seriesNumber') ?? 1),
+            gameNumber: Number(pick(game, 'gameNumber') ?? 1),
+            canVerify: Boolean(pick(game, 'canVerify')),
+            mine: pick(game, 'mine') ? normalizeRecord(pick(game, 'mine')) : null,
+            records: (pick(game, 'records') ?? []).map(normalizeRecord),
+        })),
     };
 }
 
